@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="/css/theme.css?v=2026-09-06">
   <link rel="stylesheet" href="/css/app.css?v=2026-11-10-social-contrast">
 
-  <link rel="stylesheet" href="/css/album.css?v=2026-11-10">
+  <link rel="stylesheet" href="/css/album.css?v=2026-11-11-media-status">
 </head>
 <body>
 
@@ -137,10 +137,15 @@
           </div>
           <p id="photoCount" class="photo-count" role="status" aria-live="polite"></p>
         </div>
+        <div id="albumMediaStatus" class="hidden album-media-status" role="status" aria-live="polite">
+          <i class="fas fa-clock" aria-hidden="true"></i>
+          <p id="albumMediaStatusText"></p>
+          <button id="refreshAlbumBtn" class="btn btn-ghost btn-sm" type="button">Check for updates</button>
+        </div>
         <div id="emptyAlbum" class="panel empty-album hidden">
           <i class="fas fa-images" aria-hidden="true"></i>
-          <h3>Your photos are being prepared</h3>
-          <p>There aren’t any pictures in this album yet. Please check back soon or message us for an update.</p>
+          <h3 id="emptyAlbumHeading">No photos or videos yet</h3>
+          <p id="emptyAlbumText">Ready photos and videos will appear here. Please check back soon or message us for an update.</p>
           <a class="btn btn-ghost" href="/wa"><i class="fab fa-whatsapp" aria-hidden="true"></i> Message us</a>
         </div>
         <div id="grid" class="photo-grid" role="list" aria-label="Event photos and videos"></div>
@@ -227,6 +232,6 @@
 <script src="/js/site.js?v=2026-09-06"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/lightgallery.umd.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/plugins/zoom/lg-zoom.umd.js"></script>
-<script src="/js/album.js?v=2026-11-10"></script>
+<script src="/js/album.js?v=2026-11-11-media-status"></script>
 </body>
 </html>

@@ -2377,19 +2377,29 @@ async function albumItems(albumId) {
     .eq('album_id', albumId).eq('is_hidden', false)
     .order('display_order', { ascending: true })
     .order('created_at', { ascending: true });
-  if (error || !items?.length) return [];
+  if (error) return { items: [], pendingCount: 0, failedCount: 0, error };
+  if (!items?.length) return { items: [], pendingCount: 0, failedCount: 0, error: null };
 
-  const { data: assets } = await supabase
+  const { data: assets, error: assetsError } = await supabase
     .from('media_asset_view')
     .select('id, kind, status, width, height, duration_ms, captured_at, master_purged, renditions')
     .in('id', items.map(i => i.asset_id));
+  if (assetsError) return { items: [], pendingCount: 0, failedCount: 0, error: assetsError };
 
   const byId = new Map((assets || []).map(a => [a.id, a]));
+  const pendingCount = items.filter((item) => {
+    const status = byId.get(item.asset_id)?.status;
+    return status === 'uploading' || status === 'queued' || status === 'processing';
+  }).length;
+  const failedCount = items.filter((item) => {
+    const status = byId.get(item.asset_id)?.status;
+    return !status || status === 'failed';
+  }).length;
 
   // flatMap rather than reduce-and-push: the accumulator version silently
   // returned undefined from the branch that appended, so the whole album came
   // back with no items key at all.
-  return items.flatMap((item) => {
+  const readyItems = items.flatMap((item) => {
     const asset = byId.get(item.asset_id);
     if (!asset || asset.status !== 'ready') return [];
     return [{
@@ -2407,6 +2417,7 @@ async function albumItems(albumId) {
       renditions: renditionUrls(asset.renditions),
     }];
   });
+  return { items: readyItems, pendingCount, failedCount, error: null };
 }
 
 // ── Public: the client's own album ─────────────────────────────────────────
@@ -2442,6 +2453,9 @@ app.get('/api/albums/:token', albumLimiter, async (req, res) => {
     p_ua: String(req.headers['user-agent'] || '').slice(0, 300),
   });
 
+  const albumMedia = await albumItems(album.id);
+  if (albumMedia.error) return handleError(res, albumMedia.error);
+
   res.set('Cache-Control', 'private, no-store');
   res.json({
     success: true,
@@ -2457,7 +2471,9 @@ app.get('/api/albums/:token', albumLimiter, async (req, res) => {
       originalsUntil: view?.originals_until,
       // The loop back to bookings: what was actually set up at this event.
       services: view?.services || [],
-      items: await albumItems(album.id),
+      items: albumMedia.items,
+      pendingCount: albumMedia.pendingCount,
+      failedCount: albumMedia.failedCount,
     },
   });
 });

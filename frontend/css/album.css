@@ -145,6 +145,22 @@
   color: var(--text-muted);
   font-size: 13px;
 }
+.album-media-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid rgba(56,189,248,.24);
+  border-radius: var(--r-md);
+  background: rgba(56,189,248,.06);
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.album-media-status > i { flex: none; color: var(--cool); }
+.album-media-status p { flex: 1; margin: 0; }
+.album-media-status .btn { flex: none; min-height: 40px; }
 .photo-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -330,6 +346,8 @@
 @media (max-width: 520px) {
   .photos-heading { align-items: flex-start; flex-direction: column; gap: 6px; }
   .photo-count { margin: 0; }
+  .album-media-status { align-items: flex-start; flex-wrap: wrap; }
+  .album-media-status .btn { margin-left: 24px; }
   .state-actions, .state-actions .btn { width: 100%; }
   .consent-panel { gap: 12px; }
 }

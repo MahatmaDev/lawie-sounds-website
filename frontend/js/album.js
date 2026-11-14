@@ -138,6 +138,27 @@
     $('grid').innerHTML = items.map(photoHtml).join('');
     $('grid').classList.toggle('hidden', items.length === 0);
     $('emptyAlbum').classList.toggle('hidden', items.length !== 0);
+    const pendingCount = Number.isSafeInteger(album.pendingCount) ? Math.max(0, album.pendingCount) : 0;
+    const failedCount = Number.isSafeInteger(album.failedCount) ? Math.max(0, album.failedCount) : 0;
+    const mediaStatus = [];
+    if (pendingCount) {
+      mediaStatus.push(`${pendingCount} ${pendingCount === 1 ? 'item is' : 'items are'} still being prepared.`);
+    }
+    if (failedCount) {
+      mediaStatus.push(`We’re having trouble preparing ${failedCount} ${failedCount === 1 ? 'item' : 'items'}. Please message us and we’ll help.`);
+    }
+    $('albumMediaStatusText').textContent = mediaStatus.join(' ');
+    $('albumMediaStatus').classList.toggle('hidden', mediaStatus.length === 0);
+    $('emptyAlbumHeading').textContent = pendingCount
+      ? 'Your media is being prepared'
+      : failedCount
+        ? 'Some media need our help'
+        : 'No photos or videos yet';
+    $('emptyAlbumText').textContent = pendingCount
+      ? 'Your photos and videos will appear here as soon as they’re ready.'
+      : failedCount
+        ? 'Please message us so we can help get these photos ready for you.'
+        : 'Ready photos and videos will appear here. Please check back soon or message us for an update.';
 
     $('retention').classList.toggle('hidden', !album.originalsUntil);
     if (album.originalsUntil) {
@@ -349,5 +370,16 @@
   }
 
   $('retryBtn').addEventListener('click', load);
+  $('refreshAlbumBtn').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    try {
+      await load();
+    } finally {
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+    }
+  });
   load();
 })();

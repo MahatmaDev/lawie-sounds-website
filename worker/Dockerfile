@@ -18,7 +18,7 @@
 #  then four hundred photographs on a Sunday night. That combination is exactly
 #  what serverless is worst at and what a scale-to-zero container is best at.
 #
-#  The same image is what `docker compose up` runs locally against MinIO, so
+#  The same image is what Docker Compose runs locally against RustFS, so
 #  the encoder that produced a rendition on a laptop is byte-for-byte the one
 #  that produces it in production. That reproducibility is the second reason
 #  for the container, and on a media pipeline it is not a small one: ffmpeg

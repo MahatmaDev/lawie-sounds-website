@@ -128,12 +128,12 @@
       </div>
     </section>
 
-    <section class="photos-section" aria-labelledby="photosHeading">
+    <section class="photos-section" aria-labelledby="albumMediaHeading">
       <div class="wrap">
         <div class="photos-heading">
           <div>
-            <h2 id="photosHeading">Your photos and videos</h2>
-            <p class="photos-hint">Select a photo to view it larger. Use the download button to save a copy.</p>
+            <h2 id="albumMediaHeading">Your photos</h2>
+            <p id="albumMediaHint" class="photos-hint">Select a photo to view it larger. Use the download button to save a copy.</p>
           </div>
           <p id="photoCount" class="photo-count" role="status" aria-live="polite"></p>
         </div>
@@ -148,7 +148,14 @@
           <p id="emptyAlbumText">Ready photos and videos will appear here. Please check back soon or message us for an update.</p>
           <a class="btn btn-ghost" href="/wa"><i class="fab fa-whatsapp" aria-hidden="true"></i> Message us</a>
         </div>
-        <div id="grid" class="photo-grid" role="list" aria-label="Event photos and videos"></div>
+        <div id="photoGroup" class="media-group hidden">
+          <h3 id="photoGroupHeading" class="media-group-heading hidden">Photos</h3>
+          <div id="grid" class="photo-grid" role="list" aria-label="Event photos"></div>
+        </div>
+        <div id="videoGroup" class="media-group hidden">
+          <h3 id="videoGroupHeading" class="media-group-heading hidden">Videos</h3>
+          <div id="videoGrid" class="video-grid" role="list" aria-label="Event videos"></div>
+        </div>
       </div>
     </section>
 

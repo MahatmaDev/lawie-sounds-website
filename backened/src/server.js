@@ -125,7 +125,7 @@ const map = {
   // Callers pass either an album_view row or a raw albums row (the latter comes
   // back from insert/update). pin_required exists only on the view, so it is
   // derived when absent — and pin_hash itself is never copied out either way.
-  album: (r) => r && ({ id: r.id, title: r.title, clientName: r.client_name, eventDate: r.event_date, status: r.status, tokenHint: r.token_hint, message: r.message, expiresAt: r.expires_at, pinRequired: r.pin_required !== undefined ? r.pin_required : r.pin_hash != null, passcodeType: r.passcode_type || null, passcodeUpdateRequired: Number(r.passcode_version ?? 1) < 2, publicConsent: r.public_consent === true && r.consent_version === ALBUM_CONSENT_VERSION, consentAt: r.consent_at, consentVersion: r.consent_version || null, viewCount: r.view_count ?? 0, lastViewedAt: r.last_viewed_at, itemCount: r.item_count ?? 0, hiddenCount: r.hidden_count ?? 0, services: r.services || [], originalsUntil: r.originals_until ?? null, bookingId: r.booking_id, coverAssetId: r.cover_asset_id, createdAt: r.created_at, createdBy: r.created_by }),
+  album: (r) => r && ({ id: r.id, title: r.title, clientName: r.client_name, eventDate: r.event_date, status: r.status, tokenHint: r.token_hint, message: r.message, expiresAt: r.expires_at, pinRequired: r.pin_required !== undefined ? r.pin_required : r.pin_hash != null, passcodeType: r.passcode_type || null, passcodeUpdateRequired: Number(r.passcode_version ?? 1) < 2, publicConsent: r.public_consent === true && r.consent_version === ALBUM_CONSENT_VERSION, consentAt: r.consent_at, consentVersion: r.consent_version || null, viewCount: r.view_count ?? 0, lastViewedAt: r.last_viewed_at, itemCount: r.item_count ?? 0, hiddenCount: r.hidden_count ?? 0, mediaType: r.media_type || null, services: r.services || [], originalsUntil: r.originals_until ?? null, bookingId: r.booking_id, coverAssetId: r.cover_asset_id, createdAt: r.created_at, createdBy: r.created_by }),
   // renditions is attached by attachAssets() before mapping, not read from the
   // gallery table. A row with renditions should be rendered from them; imageUrl
   // stays as the fallback for every row written before the media pipeline.
@@ -2613,6 +2613,7 @@ app.get('/api/albums/:token', albumLimiter, async (req, res) => {
       expiresAt: album.expires_at,
       message: view?.message,
       publicConsent: view?.public_consent === true && view?.consent_version === ALBUM_CONSENT_VERSION,
+      mediaType: view?.media_type || null,
       originalsUntil: view?.originals_until,
       // The loop back to bookings: what was actually set up at this event.
       services: view?.services || [],
@@ -2884,8 +2885,41 @@ app.post('/api/admin/albums/:id/rotate', adminAuth, async (req, res) => {
 });
 
 app.post('/api/admin/albums/:id/items', adminAuth, async (req, res) => {
-  const assetIds = Array.isArray(req.body?.assetIds) ? req.body.assetIds.filter(Boolean) : [];
-  if (!assetIds.length) return res.status(400).json({ error: 'Choose at least one photo.' });
+  const assetIds = Array.isArray(req.body?.assetIds)
+    ? [...new Set(req.body.assetIds.filter(id => typeof id === 'string' && id))]
+    : [];
+  if (!assetIds.length) return res.status(400).json({ error: 'Choose at least one media item.' });
+
+  const { data: album, error: albumError } = await supabase
+    .from('album_view').select('id, media_type').eq('id', req.params.id).maybeSingle();
+  if (albumError) return handleError(res, albumError);
+  if (!album) return res.status(404).json({ error: 'Album not found.' });
+
+  const { data: assets, error: assetsError } = await supabase
+    .from('media_assets').select('id, kind').in('id', assetIds);
+  if (assetsError) return handleError(res, assetsError);
+  if (!assets || assets.length !== assetIds.length) {
+    return res.status(404).json({ error: 'One or more selected media items could not be found.' });
+  }
+
+  const selectedKinds = new Set(assets.map(asset => asset.kind));
+  if (album.media_type === 'mixed') {
+    return res.status(409).json({
+      error: 'This older album contains both photos and videos. Remove one media type before adding more.',
+    });
+  }
+  if (selectedKinds.size !== 1) {
+    return res.status(409).json({
+      error: 'A client album can contain photos or videos, not both. Create separate albums.',
+    });
+  }
+
+  const selectedKind = assets[0].kind;
+  if (album.media_type && album.media_type !== selectedKind) {
+    return res.status(409).json({
+      error: `This is a ${album.media_type === 'video' ? 'video' : 'photo'} album. Create a separate ${selectedKind === 'video' ? 'video' : 'photo'} album for these items.`,
+    });
+  }
 
   const { data: last } = await supabase.from('album_items')
     .select('display_order').eq('album_id', req.params.id)
@@ -2899,7 +2933,12 @@ app.post('/api/admin/albums/:id/items', adminAuth, async (req, res) => {
       // owner selecting a batch twice should not have to care.
       { onConflict: 'album_id,asset_id', ignoreDuplicates: true }
     ).select();
-  if (error) return handleError(res, error);
+  if (error) {
+    const status = /(both photos and videos|can contain photos or videos|only contain photos or videos)/i.test(error.message || '')
+      ? 409
+      : 500;
+    return handleError(res, error, status);
+  }
   res.status(201).json({ success: true, data: { added: data?.length || 0 } });
 });
 

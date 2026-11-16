@@ -3344,8 +3344,13 @@ async function renderAlbums() {
   const unopened = a.filter(x => x.status === 'live' && !x.viewCount).length;
   const consented = a.filter(x => x.publicConsent).length;
   const pendingMedia = Number(albumsUI.storage?.pending);
+  const uploadingMedia = Number(albumsUI.storage?.uploading);
+  const queuedMedia = Number(albumsUI.storage?.queued);
+  const processingMedia = Number(albumsUI.storage?.processing);
   const queuedJobs = Number(albumsUI.storage?.jobsQueued);
+  const claimedJobs = Number(albumsUI.storage?.jobsClaimed);
   const failedJobs = Number(albumsUI.storage?.jobsFailed);
+  const hasMediaBreakdown = [uploadingMedia, queuedMedia, processingMedia].every(Number.isFinite);
   const mediaStatus = albumsUI.storageError
     ? `<div class="bg-yellow-500/10 border border-yellow-600/30 rounded-xl p-4 mb-6 text-sm text-yellow-200" role="status">
          <i class="fas fa-circle-exclamation mr-1"></i>
@@ -3360,12 +3365,24 @@ async function renderAlbums() {
          </div>`
       : `<div class="bg-green-500/10 border border-green-600/30 rounded-xl p-4 mb-6 text-sm text-green-200" role="status">
            <i class="fas fa-check-circle mr-1"></i>
-           AWS S3 credentials are configured for the API. They are not exposed here.
-           ${Number.isFinite(pendingMedia) && pendingMedia > 0
-             ? `<span class="text-yellow-200">${Math.floor(pendingMedia)} media item${pendingMedia === 1 ? ' is' : 's are'} queued or processing; a separate media worker must process them.</span>`
+           AWS S3 credentials are configured for the API; this does not verify media worker availability.
+           ${hasMediaBreakdown && uploadingMedia > 0
+             ? `<span class="text-yellow-200">${Math.floor(uploadingMedia)} upload${uploadingMedia === 1 ? ' is' : 's are'} awaiting completion and have not entered the worker queue.</span>`
+             : ''}
+           ${hasMediaBreakdown && queuedMedia > 0
+             ? `<span class="text-yellow-200">${Math.floor(queuedMedia)} media item${queuedMedia === 1 ? ' is' : 's are'} queued for processing.</span>`
+             : ''}
+           ${hasMediaBreakdown && processingMedia > 0
+             ? `<span class="text-yellow-200">${Math.floor(processingMedia)} media item${processingMedia === 1 ? ' is' : 's are'} processing.</span>`
+             : ''}
+           ${!hasMediaBreakdown && Number.isFinite(pendingMedia) && pendingMedia > 0
+             ? `<span class="text-yellow-200">${Math.floor(pendingMedia)} media item${pendingMedia === 1 ? ' is' : 's are'} pending; this status does not distinguish incomplete uploads from worker jobs.</span>`
              : ''}
            ${Number.isFinite(queuedJobs) && queuedJobs > 0
              ? `<span class="text-yellow-200">${Math.floor(queuedJobs)} job${queuedJobs === 1 ? ' is' : 's are'} waiting in the worker queue.</span>`
+             : ''}
+           ${Number.isFinite(claimedJobs) && claimedJobs > 0
+             ? `<span class="text-yellow-200">${Math.floor(claimedJobs)} job${claimedJobs === 1 ? ' is' : 's are'} claimed by the worker.</span>`
              : ''}
            ${Number.isFinite(failedJobs) && failedJobs > 0
              ? `<span class="text-red-300">${Math.floor(failedJobs)} media job${failedJobs === 1 ? ' has' : 's have'} failed; check the worker logs.</span>`

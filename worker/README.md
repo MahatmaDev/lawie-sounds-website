@@ -80,10 +80,18 @@ enforced object ownership, and enable default SSE-S3 encryption. S3 lifecycle
 rules do not purge masters: the database retention queue and worker do that
 only after a verified archival rendition exists.
 
+Permanent deletion from the admin dashboard requires applying
+`database/migrations/2026-11-16_media_asset_admin_deletion.sql` before deploying
+the updated API and dashboard. Deletion waits until an upload URL can no longer
+be used and remains retryable if any S3 object version cannot be removed.
+
 Create an IAM principal restricted to `s3:GetObject`, `s3:PutObject` and
-`s3:DeleteObject` on these two bucket ARNs. Do not grant `s3:*` or account-wide
-access. Store its access key in Vercel environment variables and AWS Secrets
-Manager for the worker; never put credentials in the browser or repository.
+`s3:DeleteObject` on these two bucket ARNs. The API and worker also need
+`s3:ListBucketVersions` and `s3:DeleteObjectVersion` to permanently remove all
+versions and delete markers when an administrator deletes media. Do not grant
+`s3:*` or account-wide access. Store its access key in Vercel environment
+variables and AWS Secrets Manager for the worker; never put credentials in the
+browser or repository.
 
 Add an S3 CORS rule allowing `PUT` from `https://www.lawiesounds.com`,
 `https://lawiesounds.com`, and the local development origin in use. Allow the
@@ -116,20 +124,30 @@ intentional: the old password hash does not reveal whether the PIN met the new
 minimum length. The consent notice version is `public-use-v1`; update the API
 constant and the database gallery guard together if that wording changes.
 
-Example IAM policy for the two object prefixes (replace both bucket names with
-the exact names you created):
+Example IAM policy for the two buckets (replace both bucket names with the
+exact names you created):
 
 ```json
 {
   "Version": "2012-10-17",
-  "Statement": [{
-    "Effect": "Allow",
-    "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
-    "Resource": [
-      "arn:aws:s3:::lawie-masters/*",
-      "arn:aws:s3:::lawie-derivatives/*"
-    ]
-  }]
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:DeleteObjectVersion"],
+      "Resource": [
+        "arn:aws:s3:::lawie-masters/*",
+        "arn:aws:s3:::lawie-derivatives/*"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["s3:ListBucketVersions"],
+      "Resource": [
+        "arn:aws:s3:::lawie-masters",
+        "arn:aws:s3:::lawie-derivatives"
+      ]
+    }
+  ]
 }
 ```
 

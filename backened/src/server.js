@@ -697,6 +697,87 @@ async function removeGalleryObject(storagePath) {
   if (error) console.error(`[GALLERY] orphaned object ${storagePath}: ${error.message}`);
 }
 
+class MediaDeletionError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function permanentlyDeleteMediaAsset(assetId) {
+  const { data: asset, error: assetError } = await supabase
+    .from('media_assets')
+    .select('id, kind, master_bucket, master_key')
+    .eq('id', assetId)
+    .maybeSingle();
+  if (assetError) throw assetError;
+  if (!asset) return false;
+
+  const { data: renditions, error: renditionsError } = await supabase
+    .from('media_renditions')
+    .select('bucket, key')
+    .eq('asset_id', assetId);
+  if (renditionsError) throw renditionsError;
+
+  const { data: started, error: startError } = await supabase.rpc('begin_media_asset_deletion', {
+    p_asset: assetId,
+  });
+  if (startError?.code === '55P03') {
+    throw new MediaDeletionError(startError.message, 409);
+  }
+  if (startError) throw startError;
+  if (!started) return false;
+
+  const { data: latestRenditions, error: latestRenditionsError } = await supabase
+    .from('media_renditions')
+    .select('bucket, key')
+    .eq('asset_id', assetId);
+  if (latestRenditionsError) throw latestRenditionsError;
+
+  const objects = new Map();
+  const addObject = (bucket, key) => {
+    if (bucket && key) objects.set(`${bucket}\u0000${key}`, { bucket, key });
+  };
+  addObject(asset.master_bucket, asset.master_key);
+  for (const rendition of [...(renditions || []), ...(latestRenditions || [])]) {
+    addObject(rendition.bucket, rendition.key);
+  }
+
+  const derivativeBucket = media.config().derivatives;
+  const expectedRenditions = asset.kind === 'video'
+    ? [['poster', 'webp'], ['preview', 'mp4']]
+    : [['thumb', 'webp'], ['card', 'webp'], ['web', 'webp']];
+  for (const [variant, format] of expectedRenditions) {
+    addObject(derivativeBucket, media.renditionKey(assetId, variant, format));
+  }
+
+  const results = await Promise.allSettled(
+    [...objects.values()].map(({ bucket, key }) => media.deleteObjectPermanently(bucket, key))
+  );
+  const failures = results.filter(result => result.status === 'rejected');
+  if (failures.length) {
+    console.error(`[MEDIA] could not delete ${failures.length} S3 object(s) for ${assetId}:`,
+      failures.map(result => result.reason?.message || String(result.reason)));
+    throw new MediaDeletionError(
+      'Some S3 objects or versions could not be deleted. Check the API storage permissions, then retry.',
+      502
+    );
+  }
+
+  const { error: finishError } = await supabase.rpc('finish_media_asset_deletion', {
+    p_asset: assetId,
+  });
+  if (finishError) throw finishError;
+  return true;
+}
+
+function respondToMediaDeletionError(res, error) {
+  if (error instanceof MediaDeletionError) {
+    return res.status(error.status).json({ error: error.message });
+  }
+  return handleError(res, error);
+}
+
 // WhatsApp admin alerts use Meta's Cloud API. Since alerts can arrive outside a
 // 24-hour customer-service window, the configured template must be approved and
 // each admin recipient must have opted in to receive these messages.
@@ -1848,11 +1929,29 @@ app.post('/api/admin/gallery/bulk', adminAuth, async (req, res) => {
   };
 
   if (action === 'delete') {
-    // Read paths first: once the rows are gone we cannot find the objects.
-    const { data: rows } = await supabase.from('gallery').select('storage_path').in('id', ids);
-    const { error } = await supabase.from('gallery').delete().in('id', ids);
+    const { data: rows, error: readError } = await supabase.from('gallery')
+      .select('id, storage_path, asset_id').in('id', ids);
+    if (readError) return handleError(res, readError);
+
+    const assetIds = [...new Set((rows || []).map(row => row.asset_id).filter(Boolean))];
+    if (assetIds.length && req.admin?.role !== 'admin') {
+      return res.status(403).json({ error: 'Administrator access is required to permanently delete AWS media.' });
+    }
+
+    for (const assetId of assetIds) {
+      try {
+        await permanentlyDeleteMediaAsset(assetId);
+      } catch (error) {
+        return respondToMediaDeletionError(res, error);
+      }
+    }
+
+    const legacyRows = (rows || []).filter(row => !row.asset_id);
+    const { error } = legacyRows.length
+      ? await supabase.from('gallery').delete().in('id', legacyRows.map(row => row.id))
+      : { error: null };
     if (error) return handleError(res, error);
-    await Promise.allSettled((rows || []).map(r => removeGalleryObject(r.storage_path)));
+    await Promise.allSettled(legacyRows.map(row => removeGalleryObject(row.storage_path)));
     return res.json({ success: true, data: { affected: ids.length } });
   }
 
@@ -1936,9 +2035,22 @@ app.patch('/api/admin/gallery/:id/publish', adminAuth, async (req, res) => {
 });
 
 app.delete('/api/admin/gallery/:id', adminAuth, async (req, res) => {
-  const { data: cur } = await supabase.from('gallery')
-    .select('storage_path').eq('id', req.params.id).maybeSingle();
+  const { data: cur, error: readError } = await supabase.from('gallery')
+    .select('storage_path, asset_id').eq('id', req.params.id).maybeSingle();
+  if (readError) return handleError(res, readError);
   if (!cur) return res.status(404).json({ error: 'Gallery item not found' });
+
+  if (cur.asset_id) {
+    if (req.admin?.role !== 'admin') {
+      return res.status(403).json({ error: 'Administrator access is required to permanently delete AWS media.' });
+    }
+    try {
+      await permanentlyDeleteMediaAsset(cur.asset_id);
+      return res.json({ success: true, data: { deleted: true, assetId: cur.asset_id } });
+    } catch (error) {
+      return respondToMediaDeletionError(res, error);
+    }
+  }
 
   const { error } = await supabase.from('gallery').delete().eq('id', req.params.id);
   if (error) return handleError(res, error);
@@ -2082,6 +2194,11 @@ app.post('/api/admin/media/upload-url', adminAuth, mediaConfigured, async (req, 
       .from('media_assets').select('id, status').eq('checksum_sha256', checksum.toLowerCase())
       .maybeSingle();
     if (existing) {
+      if (existing.status === 'deleting') {
+        return res.status(409).json({
+          error: 'This media item is being permanently deleted. Try again after deletion finishes.',
+        });
+      }
       const { data: kindRow } = await supabase
         .from('media_assets').select('kind').eq('id', existing.id).maybeSingle();
       return res.json({
@@ -2131,6 +2248,9 @@ app.post('/api/admin/media/:id/complete', adminAuth, mediaConfigured, async (req
     .from('media_assets').select('*').eq('id', req.params.id).maybeSingle();
   if (error) return handleError(res, error);
   if (!asset) return res.status(404).json({ error: 'Unknown asset.' });
+  if (asset.status === 'deleting') {
+    return res.status(410).json({ error: 'This media item is being permanently deleted.' });
+  }
 
   // Idempotent: a retried call on an asset already in the queue is a success,
   // not a duplicate job. The unique partial index would refuse the second job
@@ -2147,10 +2267,23 @@ app.post('/api/admin/media/:id/complete', adminAuth, mediaConfigured, async (req
   }
   if (!confirmed.ok) return res.status(409).json({ error: confirmed.reason });
 
-  const { error: upErr } = await supabase.from('media_assets')
+  const { data: queuedAsset, error: upErr } = await supabase.from('media_assets')
     .update({ status: 'queued', master_bytes: confirmed.bytes })
-    .eq('id', asset.id);
+    .eq('id', asset.id)
+    .eq('status', 'uploading')
+    .select('id')
+    .maybeSingle();
   if (upErr) return handleError(res, upErr);
+  if (!queuedAsset) {
+    const { data: latest, error: latestError } = await supabase
+      .from('media_assets').select('status').eq('id', asset.id).maybeSingle();
+    if (latestError) return handleError(res, latestError);
+    if (!latest) return res.status(404).json({ error: 'Unknown asset.' });
+    if (latest.status === 'deleting') {
+      return res.status(410).json({ error: 'This media item is being permanently deleted.' });
+    }
+    return res.json({ success: true, data: { assetId: asset.id, status: latest.status } });
+  }
 
   const { error: jobErr } = await supabase.from('media_jobs')
     .insert({ asset_id: asset.id, job_type: 'derive' });
@@ -2194,6 +2327,16 @@ app.get('/api/admin/media/:id', adminAuth, mediaConfigured, async (req, res) => 
   });
 });
 
+app.delete('/api/admin/media/:id', adminAuth, adminOnly, mediaConfigured, async (req, res) => {
+  try {
+    const deleted = await permanentlyDeleteMediaAsset(req.params.id);
+    if (!deleted) return res.status(404).json({ error: 'Media item not found.' });
+    res.json({ success: true, data: { assetId: req.params.id, deleted: true } });
+  } catch (error) {
+    return respondToMediaDeletionError(res, error);
+  }
+});
+
 // The pool an album is built from: processed assets, newest first. Distinct
 // from /api/admin/gallery, which lists what is on the public website — most of
 // what an event produces is handed to the client and never published.
@@ -2201,8 +2344,9 @@ app.get('/api/admin/media', adminAuth, mediaConfigured, async (req, res) => {
   const { limit, offset } = pageParams(req.query, 60);
 
   let q = supabase.from('media_asset_view').select('*', { count: 'exact' });
-  if (req.query.status) q = q.eq('status', req.query.status);
-  else                  q = q.eq('status', 'ready');
+  if (req.query.status !== 'all') {
+    q = q.eq('status', req.query.status || 'ready');
+  }
   if (req.query.kind)   q = q.eq('kind', req.query.kind);
 
   const { data, error, count } = await q
@@ -2215,6 +2359,7 @@ app.get('/api/admin/media', adminAuth, mediaConfigured, async (req, res) => {
     data: (data || []).map(a => ({
       assetId: a.id, kind: a.kind, status: a.status,
       width: a.width, height: a.height, capturedAt: a.captured_at,
+      masterBytes: a.master_bytes, renditionBytes: a.rendition_bytes,
       originalName: a.original_name, createdAt: a.created_at,
       renditions: renditionUrls(a.renditions),
     })),

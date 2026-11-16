@@ -144,11 +144,23 @@ function signed(method, bucket, key, expiresIn, query) {
   });
 }
 
+function signedBucket(method, bucket, query) {
+  const c = requireConfig();
+  return presign({
+    method, bucket, key: '', bucketOperation: true, expiresIn: 300, query,
+    endpoint:        c.endpoint,
+    accessKeyId:     c.accessKeyId,
+    secretAccessKey: c.secretAccessKey,
+    region:          c.region,
+    pathStyle:       c.pathStyle,
+  });
+}
+
 // 15 minutes. Long enough for a 500 MB upload on a Nairobi connection, short
 // enough that a URL copied out of devtools is worthless by the time it is used.
 const uploadUrl   = (bucket, key) => signed('PUT', bucket, key, 900);
 const downloadUrl = (bucket, key, ttl = 900, query) => signed('GET', bucket, key, ttl, query);
-const deleteUrl   = (bucket, key) => signed('DELETE', bucket, key, 300);
+const deleteUrl   = (bucket, key, query) => signed('DELETE', bucket, key, 300, query);
 
 // A download the browser saves rather than displays, with a filename the client
 // will recognise. response-content-disposition is signed along with everything
@@ -224,10 +236,94 @@ async function deleteObject(bucket, key) {
   return true;
 }
 
+function xmlValue(xml, tag) {
+  const match = xml.match(new RegExp('<' + tag + '>([\\s\\S]*?)</' + tag + '>'));
+  if (!match) return null;
+  return match[1]
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&');
+}
+
+function decodeS3Key(value) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    throw new Error('S3 returned an invalid URL-encoded object key.');
+  }
+}
+
+function parseObjectVersions(xml) {
+  const versions = [];
+  const entryPattern = /<(Version|DeleteMarker)>([\s\S]*?)<\/\1>/g;
+  let match;
+  while ((match = entryPattern.exec(xml))) {
+    const key = xmlValue(match[2], 'Key');
+    const versionId = xmlValue(match[2], 'VersionId');
+    if (key !== null && versionId !== null) {
+      versions.push({ key: decodeS3Key(key), versionId });
+    }
+  }
+  return {
+    versions,
+    truncated: xmlValue(xml, 'IsTruncated') === 'true',
+    nextKeyMarker: xmlValue(xml, 'NextKeyMarker'),
+    nextVersionIdMarker: xmlValue(xml, 'NextVersionIdMarker'),
+  };
+}
+
+async function listObjectVersions(bucket, key, keyMarker, versionIdMarker) {
+  const query = { versions: '', prefix: key, 'encoding-type': 'url' };
+  if (keyMarker) query['key-marker'] = keyMarker;
+  if (versionIdMarker) query['version-id-marker'] = versionIdMarker;
+
+  const res = await fetch(signedBucket('GET', bucket, query));
+  if (!res.ok) {
+    throw new Error(`ListObjectVersions ${bucket}/${key} failed: ${res.status}`);
+  }
+  return parseObjectVersions(await res.text());
+}
+
+async function deleteObjectPermanently(bucket, key) {
+  let keyMarker = null;
+  let versionIdMarker = null;
+  const versions = [];
+
+  do {
+    const page = await listObjectVersions(bucket, key, keyMarker, versionIdMarker);
+    versions.push(...page.versions.filter(item => item.key === key));
+
+    if (!page.truncated) break;
+    if (!page.nextKeyMarker && !page.nextVersionIdMarker) {
+      throw new Error(`ListObjectVersions ${bucket}/${key} was truncated without a continuation marker.`);
+    }
+    const nextKeyMarker = page.nextKeyMarker ? decodeS3Key(page.nextKeyMarker) : null;
+    const nextVersionIdMarker = page.nextVersionIdMarker;
+    if (nextKeyMarker === keyMarker && nextVersionIdMarker === versionIdMarker) {
+      throw new Error(`ListObjectVersions ${bucket}/${key} did not advance its continuation marker.`);
+    }
+    keyMarker = nextKeyMarker;
+    versionIdMarker = nextVersionIdMarker;
+  } while (true);
+
+  for (const item of versions) {
+    const res = await fetch(deleteUrl(bucket, key, { versionId: item.versionId }), {
+      method: 'DELETE',
+    });
+    if (!res.ok && res.status !== 404) {
+      throw new Error(`DELETE ${bucket}/${key} version failed: ${res.status}`);
+    }
+  }
+
+  return true;
+}
+
 module.exports = {
   config, isConfigured, requireConfig,
   masterKey, renditionKey, newAssetId, masterExpiry,
   uploadUrl, downloadUrl, deleteUrl, publicUrl, privateUrl, attachmentUrl,
-  head, getObject, putObject, deleteObject,
+  head, getObject, putObject, deleteObject, deleteObjectPermanently, parseObjectVersions,
   kindForMime, MIME_EXT, MAX_UPLOAD_BYTES, MASTER_RETENTION_MONTHS,
 };

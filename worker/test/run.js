@@ -17,6 +17,7 @@ const { planImage, planVideo, archivalVariant, scaledHeight } = require('../../b
 const store = require('../../backened/src/media/store');
 
 let passed = 0, failed = 0;
+const asyncTests = [];
 
 function test(name, fn) {
   try {
@@ -28,6 +29,10 @@ function test(name, fn) {
     console.error(`  FAIL ${name}`);
     console.error(`       ${e.message}`);
   }
+}
+
+function testAsync(name, fn) {
+  asyncTests.push({ name, fn });
 }
 
 console.log('\nSigV4 presigner');
@@ -102,6 +107,23 @@ test('encodes multi-byte characters as UTF-8 bytes', () => {
 test('path separators survive in the canonical URI but not in query values', () => {
   assert.strictEqual(uriEncode('a/b', false), 'a/b');
   assert.strictEqual(uriEncode('a/b', true), 'a%2Fb');
+});
+
+test('signs bucket-level version-list requests in both addressing styles', () => {
+  const common = {
+    method: 'GET', bucket: 'private-masters', key: '', bucketOperation: true,
+    endpoint: 'https://s3.amazonaws.com',
+    accessKeyId: 'AK', secretAccessKey: 'SK', region: 'us-east-1',
+    query: { versions: '', prefix: 'masters/a.jpg' },
+    now: VECTOR.now,
+  };
+  const pathStyle = new URL(presign({ ...common, pathStyle: true }));
+  const virtualHost = new URL(presign({ ...common, pathStyle: false }));
+  assert.strictEqual(pathStyle.pathname, '/private-masters');
+  assert.strictEqual(pathStyle.searchParams.get('versions'), '');
+  assert.strictEqual(virtualHost.hostname, 'private-masters.s3.amazonaws.com');
+  assert.strictEqual(virtualHost.pathname, '/');
+  assert.strictEqual(virtualHost.searchParams.get('prefix'), 'masters/a.jpg');
 });
 
 test('refuses an expiry S3 would reject', () => {
@@ -267,5 +289,91 @@ test('image and video mime types are classified correctly', () => {
   assert.strictEqual(store.kindForMime('application/pdf'), null);
 });
 
-console.log(`\n${passed} passed, ${failed} failed\n`);
-process.exit(failed ? 1 : 0);
+testAsync('permanent deletion removes every S3 object version and delete marker', async () => {
+  const names = [
+    'MEDIA_S3_ENDPOINT', 'MEDIA_S3_REGION', 'MEDIA_S3_ACCESS_KEY_ID',
+    'MEDIA_S3_SECRET_ACCESS_KEY', 'MEDIA_S3_PATH_STYLE',
+  ];
+  const saved = Object.fromEntries(names.map(name => [name, process.env[name]]));
+  const savedFetch = global.fetch;
+  const deletedVersions = [];
+  const calls = [];
+  let listPage = 0;
+  const key = 'masters/2026/11/test photo.jpg';
+  const encodedKey = 'masters%2F2026%2F11%2Ftest%20photo.jpg';
+  Object.assign(process.env, {
+    MEDIA_S3_ENDPOINT: 'https://s3.example.test',
+    MEDIA_S3_REGION: 'us-east-1',
+    MEDIA_S3_ACCESS_KEY_ID: 'test-access',
+    MEDIA_S3_SECRET_ACCESS_KEY: 'test-secret',
+    MEDIA_S3_PATH_STYLE: 'true',
+  });
+  global.fetch = async (input, options = {}) => {
+    const url = new URL(input);
+    if (options.method === 'DELETE') {
+      calls.push('delete');
+      deletedVersions.push(url.searchParams.get('versionId'));
+      return { ok: true, status: 204 };
+    }
+
+    calls.push('list');
+    listPage++;
+    assert.strictEqual(url.searchParams.get('versions'), '');
+    assert.strictEqual(url.searchParams.get('prefix'), key);
+    if (listPage === 2) {
+      assert.strictEqual(url.searchParams.get('key-marker'), key);
+      assert.strictEqual(url.searchParams.get('version-id-marker'), 'delete-marker');
+    }
+    if (listPage === 1) {
+      return {
+        ok: true, status: 200,
+        text: async () => `<ListVersionsResult>
+          <Version><Key>${encodedKey}</Key><VersionId>new+version</VersionId></Version>
+          <DeleteMarker><Key>${encodedKey}</Key><VersionId>delete-marker</VersionId></DeleteMarker>
+          <IsTruncated>true</IsTruncated>
+          <NextKeyMarker>${encodedKey}</NextKeyMarker>
+          <NextVersionIdMarker>delete-marker</NextVersionIdMarker>
+        </ListVersionsResult>`,
+      };
+    }
+    return {
+      ok: true, status: 200,
+      text: async () => `<ListVersionsResult>
+        <Version><Key>${encodedKey}</Key><VersionId>old-version</VersionId></Version>
+        <IsTruncated>false</IsTruncated>
+      </ListVersionsResult>`,
+    };
+  };
+
+  try {
+    await store.deleteObjectPermanently('private-masters', key);
+    assert.strictEqual(listPage, 2);
+    assert.deepStrictEqual(deletedVersions, ['new+version', 'delete-marker', 'old-version']);
+    assert.deepStrictEqual(calls, ['list', 'list', 'delete', 'delete', 'delete']);
+  } finally {
+    global.fetch = savedFetch;
+    for (const [name, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+});
+
+(async () => {
+  for (const { name, fn } of asyncTests) {
+    try {
+      await fn();
+      passed++;
+      console.log(`  ok   ${name}`);
+    } catch (e) {
+      failed++;
+      console.error(`  FAIL ${name}`);
+      console.error(`       ${e.message}`);
+    }
+  }
+  console.log(`\n${passed} passed, ${failed} failed\n`);
+  process.exitCode = failed ? 1 : 0;
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

@@ -169,7 +169,7 @@ async function processPurge(asset) {
 
   // Unconditional and idempotent: deleting an absent key succeeds, which is
   // what makes a retry after a half-finished purge safe.
-  await store.deleteObject(asset.master_bucket, asset.master_key);
+  await store.deleteObjectPermanently(asset.master_bucket, asset.master_key);
   log(`purged master for ${asset.id} (${Math.round((asset.master_bytes || 0) / 1048576)} MB reclaimed)`);
 }
 
@@ -183,6 +183,7 @@ async function runJob(job) {
   // The asset was deleted while the job waited. Nothing to do, and retrying
   // will never help.
   if (!asset) return;
+  if (asset.status === 'deleting') return;
 
   if (job.job_type === 'derive') return processDerive(asset);
   if (job.job_type === 'purge-master') return processPurge(asset);

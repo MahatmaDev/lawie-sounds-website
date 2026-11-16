@@ -44,8 +44,8 @@ accept the unbounded curve.
   (libvips, ffmpeg) with a violently bursty load — nothing for six days, then
   four hundred photographs on a Sunday night. That is the worst possible shape
   for serverless and the best possible shape for a scale-to-zero container.
-- **And as the local fixture.** `docker compose up` runs the same image against
-  MinIO standing in for S3, so the encoder that produced a rendition on a laptop
+- **And as the local fixture.** Docker Compose runs the same image against
+  RustFS standing in for S3, so the encoder that produced a rendition on a laptop
   is the one that produces it in production. ffmpeg output differs between
   versions; that reproducibility is not a small thing on a media pipeline.
 
@@ -153,11 +153,14 @@ exact names you created):
 
 ### 3. Run it
 
-Locally, with MinIO instead of S3:
+Locally, with RustFS instead of S3:
 
 ```bash
-docker compose up          # minio + bucket bootstrap + worker
+docker compose --env-file .env.local up --build  # RustFS + bucket bootstrap + worker
 ```
+
+The Compose stack uses its own RustFS volumes and does not reuse an earlier
+MinIO data volume.
 
 In production, build the image for an AWS ECS Fargate service. Keep one task
 running initially; the worker polls the database queue and exits cleanly on

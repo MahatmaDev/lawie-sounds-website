@@ -96,6 +96,7 @@ function signingKey(secret, dateStamp, region, service) {
  * @param {string}  o.endpoint          https://<account>.r2.cloudflarestorage.com
  * @param {string}  o.bucket
  * @param {string}  o.key
+ * @param {boolean} [o.bucketOperation=false]  Sign a bucket-level request such as ListObjectVersions.
  * @param {string}  o.accessKeyId
  * @param {string}  o.secretAccessKey
  * @param {string}  [o.region='auto']   R2 requires 'auto'; MinIO usually us-east-1
@@ -113,14 +114,15 @@ function presign(o) {
     accessKeyId, secretAccessKey,
     region = 'auto', service = 's3',
     expiresIn = 900, now = new Date(),
-    pathStyle = true,
+    pathStyle = true, bucketOperation = false,
     query = {}, sessionToken,
   } = o;
 
-  const required = { method, endpoint, key, accessKeyId, secretAccessKey };
-  // In virtual-host style the bucket may already be part of the endpoint host,
-  // so it is only mandatory when we have to place it in the path ourselves.
-  if (pathStyle) required.bucket = bucket;
+  const required = { method, endpoint, accessKeyId, secretAccessKey };
+  if (!bucketOperation) required.key = key;
+  // Bucket-level operations always need a bucket; object requests only need it
+  // when path-style addressing places the bucket in the URI.
+  if (pathStyle || bucketOperation) required.bucket = bucket;
   for (const [name, value] of Object.entries(required)) {
     if (!value) throw new Error(`presign: ${name} is required`);
   }
@@ -141,8 +143,10 @@ function presign(o) {
   // Canonical URI. Each segment is encoded, the separators are not — S3 is the
   // one service that does NOT double-encode the path.
   const basePath = url.pathname.replace(/\/+$/, '');
-  const objectPath = pathStyle && bucket ? `${basePath}/${bucket}/${key}` : `${basePath}/${key}`;
-  const canonicalUri = uriEncode(objectPath, false);
+  const objectPath = bucketOperation
+    ? (pathStyle ? `${basePath}/${bucket}` : (basePath || '/'))
+    : (pathStyle && bucket ? `${basePath}/${bucket}/${key}` : `${basePath}/${key}`);
+  const canonicalUri = uriEncode(objectPath || '/', false);
 
   const params = {
     ...query,

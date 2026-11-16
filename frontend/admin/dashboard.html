@@ -3396,6 +3396,11 @@ async function renderAlbums() {
         <p class="text-gray-400 text-sm mt-1">Private photo hand-overs. Each album is one client, one link.</p>
       </div>
       <div class="flex gap-2">
+        ${albumsUI.storage?.configured
+          ? `<button type="button" onclick="openMediaManager()" class="px-3 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-200 text-sm transition">
+               <i class="fas fa-box-archive mr-1"></i> Manage media
+             </button>`
+          : ''}
         <button type="button" onclick="reloadAlbums()" class="px-3 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-200 text-sm transition" aria-label="Refresh albums and media status">
           <i class="fas fa-rotate-right" aria-hidden="true"></i>
         </button>
@@ -3441,6 +3446,111 @@ function reloadAlbums() {
   albumsUI.storageLoaded = false;
   albumsUI.storageError = '';
   renderAlbums();
+}
+
+async function confirmPermanentMediaDelete(label) {
+  const result = await Swal.fire({
+    title: 'Permanently delete media?',
+    html: `<p style="color:#9ca3af">This permanently removes <strong>${escapeHtml(label)}</strong> from AWS and removes it from every client album and the public gallery. This cannot be undone.</p>
+           <p style="color:#fca5a5;margin-top:8px">Type DELETE to confirm.</p>`,
+    input: 'text',
+    inputPlaceholder: 'Type DELETE',
+    inputAttributes: { 'aria-label': 'Type DELETE to confirm' },
+    inputValidator: value => value === 'DELETE' ? undefined : 'Type DELETE to confirm.',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#dc2626',
+    confirmButtonText: 'Delete permanently',
+    background: '#1e1e2a',
+    color: '#fff',
+  });
+  return result.isConfirmed;
+}
+
+async function openMediaManager(offset = 0) {
+  const limit = 100;
+  const response = await apiRequest('GET', `/api/admin/media?status=all&limit=${limit}&offset=${offset}`);
+  if (response?._error) {
+    return Swal.fire({
+      icon: 'error', title: 'Could not load media',
+      text: response.message || 'Please try again.',
+      background: '#1e1e2a', color: '#fff',
+    });
+  }
+
+  const assets = response.data || [];
+  const canDelete = (window._adminRole || sessionStorage.getItem('adminRole') || 'admin') === 'admin';
+  const formatBytes = value => {
+    const bytes = Number(value);
+    if (!Number.isFinite(bytes) || bytes <= 0) return '—';
+    const units = ['B', 'KB', 'MB', 'GB'];
+    const exponent = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+    return `${(bytes / (1024 ** exponent)).toFixed(exponent ? 1 : 0)} ${units[exponent]}`;
+  };
+  const rows = assets.map(asset => `
+    <div style="display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #272737">
+      <div style="width:52px;height:52px;background:#11111b;border-radius:6px;overflow:hidden">
+        ${albumThumb(asset.renditions) ? `<img src="${escapeHtml(albumThumb(asset.renditions))}" alt="" style="width:100%;height:100%;object-fit:cover">` : ''}
+      </div>
+      <div style="min-width:0;text-align:left">
+        <div style="color:#e5e7eb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(asset.originalName || asset.assetId)}</div>
+        <div style="color:#9ca3af;font-size:11px">${escapeHtml(asset.status)} · ${formatBytes(asset.masterBytes)} master · ${formatBytes(asset.renditionBytes)} renditions</div>
+        <div style="color:#6b7280;font-size:10px">${escapeHtml(new Date(asset.createdAt).toLocaleString())}</div>
+      </div>
+      ${canDelete
+        ? `<button type="button" data-delete-asset="${escapeHtml(asset.assetId)}" style="border:0;border-radius:6px;padding:7px 9px;background:#7f1d1d;color:#fecaca;cursor:pointer">
+             <i class="fas fa-trash"></i> ${asset.status === 'deleting' ? 'Retry delete' : 'Delete everywhere'}
+           </button>`
+        : '<span style="color:#6b7280;font-size:11px">Admin only</span>'}
+    </div>`).join('');
+  const hasMore = response.meta?.hasMore === true;
+
+  Swal.fire({
+    title: 'Stored media',
+    width: 820,
+    html: `<p style="color:#9ca3af;font-size:12px;text-align:left;margin:0 0 10px">Deleting an item removes its AWS master and renditions, every album link, and every gallery entry.</p>
+           <div style="max-height:58vh;overflow:auto;padding-right:6px">
+             ${rows || '<p style="color:#9ca3af;padding:20px">No stored media found.</p>'}
+           </div>
+           ${hasMore ? '<button type="button" data-load-more style="margin-top:12px;border:0;border-radius:6px;padding:7px 12px;background:#272737;color:#e5e7eb;cursor:pointer">Load more</button>' : ''}`,
+    background: '#1e1e2a',
+    color: '#fff',
+    showConfirmButton: false,
+    showCloseButton: true,
+    didOpen: () => {
+      const root = Swal.getHtmlContainer();
+      root.addEventListener('click', async event => {
+        const deleteButton = event.target.closest('button[data-delete-asset]');
+        if (deleteButton) {
+          const asset = assets.find(item => item.assetId === deleteButton.dataset.deleteAsset);
+          if (!asset) return;
+          const label = asset.originalName || asset.assetId;
+          if (!await confirmPermanentMediaDelete(label)) return openMediaManager(offset);
+
+          const deletion = await apiRequest('DELETE', `/api/admin/media/${asset.assetId}`);
+          if (deletion?._error) {
+            await Swal.fire({
+              icon: 'error', title: 'Delete failed',
+              text: deletion.message || 'The item could not be fully deleted. You can retry.',
+              background: '#1e1e2a', color: '#fff',
+            });
+          } else {
+            store.gallery = store.gallery.filter(item => item.assetId !== asset.assetId);
+            albumsUI.loaded = false;
+            albumsUI.storageLoaded = false;
+            albumsUI.poolLoaded = false;
+            await renderAlbums();
+            showToast('Media permanently deleted', 'success');
+          }
+          return openMediaManager(offset);
+        }
+
+        if (event.target.closest('button[data-load-more]')) {
+          return openMediaManager(offset + limit);
+        }
+      });
+    },
+  });
 }
 
 function albumStat(label, value, icon, tone) {
@@ -3823,6 +3933,7 @@ function albumItemTile(i, coverAssetId) {
   const isCover = coverAssetId && i.assetId === coverAssetId;
   const src = albumThumb(i.renditions);
   const ready = i.status === 'ready';
+  const canDeleteAssets = (window._adminRole || sessionStorage.getItem('adminRole') || 'admin') === 'admin';
 
   return `
     <div class="al-tile" data-item="${escapeHtml(i.id)}" data-asset="${escapeHtml(i.assetId)}"
@@ -3849,6 +3960,10 @@ function albumItemTile(i, coverAssetId) {
                 style="flex:1;padding:4px 0;border:none;border-radius:5px;background:#1f2937;color:#d1d5db;cursor:pointer;font-size:11px">
           <i class="fas fa-xmark"></i>
         </button>
+        ${canDeleteAssets ? `<button type="button" data-act="purge" title="Permanently delete from every album and gallery"
+                style="flex:1;padding:4px 0;border:none;border-radius:5px;background:#7f1d1d;color:#fecaca;cursor:pointer;font-size:11px">
+          <i class="fas fa-trash"></i>
+        </button>` : ''}
       </div>
 
       <input type="text" data-act="caption" value="${escapeHtml(i.caption || '')}" maxlength="160"
@@ -3940,6 +4055,28 @@ async function openAlbumItems(id) {
 
         const act = btn.dataset.act;
         btn.disabled = true;
+
+        if (act === 'purge') {
+          if (!await confirmPermanentMediaDelete(item.caption || item.assetId)) {
+            return openAlbumItems(id);
+          }
+          const deletion = await apiRequest('DELETE', `/api/admin/media/${item.assetId}`);
+          if (deletion?._error) {
+            await Swal.fire({
+              icon: 'error', title: 'Delete failed',
+              text: deletion.message || 'The item could not be fully deleted. You can retry.',
+              background: '#1e1e2a', color: '#fff',
+            });
+          } else {
+            store.gallery = store.gallery.filter(galleryItem => galleryItem.assetId !== item.assetId);
+            albumsUI.loaded = false;
+            albumsUI.storageLoaded = false;
+            albumsUI.poolLoaded = false;
+            await renderAlbums();
+            showToast('Media permanently deleted', 'success');
+          }
+          return openAlbumItems(id);
+        }
 
         if (act === 'remove') {
           const del = await apiRequest('DELETE', `/api/admin/albums/${id}/items/${itemId}`);
@@ -4332,6 +4469,8 @@ function galleryCard(item, draggable) {
   const isVideo   = item.type === 'video';
   const selected  = galleryUI.selected.has(item.id);
   const draft     = item.isPublished === false;
+  const canDeleteAsset = !item.assetId ||
+    (window._adminRole || sessionStorage.getItem('adminRole') || 'admin') === 'admin';
   // A video tile shows its poster. Pointing a <video> at the source just to
   // paint a thumbnail downloads the whole file.
   const thumb     = isVideo ? (item.thumbUrl || '') : item.imageUrl;
@@ -4384,10 +4523,10 @@ function galleryCard(item, draggable) {
             class="flex-1 py-1 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg text-xs transition flex items-center justify-center gap-1">
             <i class="fas fa-pen text-xs"></i> Edit
           </button>
-          <button type="button" onclick="deleteGalleryItem('${item.id}')" title="Delete"
+          ${canDeleteAsset ? `<button type="button" onclick="deleteGalleryItem('${item.id}')" title="Delete"
             class="flex-none px-2 py-1 bg-red-600/10 hover:bg-red-600/25 text-red-400 rounded-lg text-xs transition">
             <i class="fas fa-trash"></i>
-          </button>
+          </button>` : ''}
         </div>
       </div>
     </div>`;
@@ -4420,6 +4559,44 @@ async function bulkGallery(action) {
   if (!ids.length) return;
 
   if (action === 'delete') {
+    const selected = store.gallery.filter(item => ids.includes(item.id));
+    const assetIds = [...new Set(selected.map(item => item.assetId).filter(Boolean))];
+    if (assetIds.length) {
+      const legacyIds = selected.filter(item => !item.assetId).map(item => item.id);
+      const deleteLabel = `${assetIds.length} selected AWS media item${assetIds.length === 1 ? '' : 's'}` +
+        (legacyIds.length ? ` and ${legacyIds.length} legacy gallery item${legacyIds.length === 1 ? '' : 's'}` : '');
+      if (!await confirmPermanentMediaDelete(deleteLabel)) return;
+
+      const deletions = await Promise.all([
+        ...assetIds.map(assetId => apiRequest('DELETE', `/api/admin/media/${assetId}`)),
+        ...(legacyIds.length
+          ? [apiRequest('POST', '/api/admin/gallery/bulk', { action: 'delete', ids: legacyIds })]
+          : []),
+      ]);
+      const failed = deletions.find(result => result?._error);
+      if (failed) {
+        const fresh = await apiRequest('GET', '/api/admin/gallery');
+        if (!fresh?._error) store.gallery = fresh.data || [];
+        galleryUI.selected.clear();
+        renderGallery();
+        return Swal.fire({
+          icon: 'error', title: 'Some items could not be deleted',
+          text: failed.message || 'Refresh the gallery and retry the remaining items.',
+          background: '#1e1e2a', color: '#fff',
+        });
+      }
+
+      store.gallery = store.gallery.filter(item => !ids.includes(item.id) && !assetIds.includes(item.assetId));
+      galleryUI.selected.clear();
+      albumsUI.loaded = false;
+      albumsUI.storageLoaded = false;
+      albumsUI.poolLoaded = false;
+      renderGallery();
+      updateStats();
+      showToast('Selected media permanently deleted', 'success');
+      return;
+    }
+
     const ok = await Swal.fire({
       title: `Delete ${ids.length} item${ids.length !== 1 ? 's' : ''}?`,
       text: 'The photos are removed from the website and from storage. This cannot be undone.',
@@ -4501,20 +4678,25 @@ async function toggleGalleryPublish(id) {
 
 async function deleteGalleryItem(id) {
   const item = store.gallery.find(i => i.id === id);
-  const result = await Swal.fire({
-    title: 'Delete this photo?',
-    html: `<p style="color:#9ca3af">“${escapeHtml(item?.title || '')}” will be removed from the website and from storage.</p>`,
-    icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444',
-    confirmButtonText: 'Delete', background: '#1e1e2a', color: '#fff',
-  });
-  if (!result.isConfirmed) return;
+  const isPipelineAsset = Boolean(item?.assetId);
+  const confirmed = isPipelineAsset
+    ? await confirmPermanentMediaDelete(item?.title || item.assetId)
+    : (await Swal.fire({
+        title: 'Delete this photo?',
+        html: `<p style="color:#9ca3af">“${escapeHtml(item?.title || '')}” will be removed from the website and from storage.</p>`,
+        icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444',
+        confirmButtonText: 'Delete', background: '#1e1e2a', color: '#fff',
+      })).isConfirmed;
+  if (!confirmed) return;
 
-  const res = await apiRequest('DELETE', `/api/admin/gallery/${id}`);
+  const res = isPipelineAsset
+    ? await apiRequest('DELETE', `/api/admin/media/${item.assetId}`)
+    : await apiRequest('DELETE', `/api/admin/gallery/${id}`);
   if (res?._error) { Swal.fire({ icon: 'error', title: 'Delete failed', text: res.message, background: '#1e1e2a', color: '#fff' }); return; }
 
   // Only drop it locally once the server confirms — the old code removed it
   // from the grid first, so a failed delete looked like a success until reload.
-  store.gallery = store.gallery.filter(i => i.id !== id);
+  store.gallery = store.gallery.filter(i => isPipelineAsset ? i.assetId !== item.assetId : i.id !== id);
   galleryUI.selected.delete(id);
   renderGallery();
   updateStats();

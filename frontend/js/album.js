@@ -6,6 +6,7 @@
   const ALBUM_TIME_ZONE = 'Africa/Nairobi';
   let token = '';
   let sessionKey = '';
+  let shareText = 'Event media from Lawie Sounds';
 
   try {
     token = decodeURIComponent((location.pathname.split('/')[2] || '').trim());
@@ -77,29 +78,23 @@
   }
 
   function photoHtml(item, index) {
-    const isVideo = item.kind === 'video';
-    const thumb = mediaSrc(item, isVideo ? 'poster' : 'thumb');
-    const full = isVideo ? mediaSrc(item, 'preview') : mediaSrc(item, 'web');
-    const srcset = isVideo ? '' : mediaSrcset(item);
+    const thumb = mediaSrc(item, 'thumb');
+    const full = mediaSrc(item, 'web');
+    const srcset = mediaSrcset(item);
     const width = Number.isFinite(Number(item.width)) && Number(item.width) > 0 ? Math.max(1, Math.round(Number(item.width))) : 3;
     const height = Number.isFinite(Number(item.height)) && Number(item.height) > 0 ? Math.max(1, Math.round(Number(item.height))) : 2;
     const caption = String(item.caption || '').trim();
-    const label = caption || `${isVideo ? 'Video' : 'Photo'} ${index + 1} from your event`;
-    const downloadLabel = caption || `${isVideo ? 'video' : 'photo'} ${index + 1}`;
-    const viewLabel = `View ${label}${isVideo ? ' in the video player' : ' larger'}`;
-    const viewerAttrs = isVideo
-      ? `data-video='${esc(JSON.stringify({ source: [{ src: full, type: 'video/mp4' }], attributes: { preload: 'none', controls: true } }))}' data-poster="${esc(thumb)}"`
-      : `data-src="${esc(full)}"`;
+    const label = caption || `Photo ${index + 1} from your event`;
+    const downloadLabel = caption || `photo ${index + 1}`;
     const fullLink = full ? `href="${esc(full)}"` : 'href="#" aria-disabled="true"';
 
     return `
       <article class="photo" role="listitem" style="--ar:${width} / ${height}" data-index="${index}">
-        <a class="photo-viewer" ${fullLink} ${viewerAttrs} aria-label="${esc(viewLabel)}">
+        <a class="photo-viewer" ${fullLink} data-src="${esc(full)}" aria-label="View ${esc(label)} larger">
           <img src="${esc(thumb)}" ${srcset ? `srcset="${esc(srcset)}" sizes="(max-width:720px) 50vw, 25vw"` : ''}
                alt="${esc(label)}" width="${width}" height="${height}"
                loading="${index < 4 ? 'eager' : 'lazy'}" decoding="async" ${index < 4 ? 'fetchpriority="high"' : ''}>
           <span class="photo-fallback hidden" aria-hidden="true"><i class="fas fa-image"></i> Preview unavailable</span>
-          ${isVideo ? '<span class="play-badge" aria-hidden="true"><span><i class="fas fa-play"></i></span></span>' : ''}
         </a>
         <div class="photo-actions">
           <button class="icon-btn js-dl" type="button" data-asset="${esc(item.assetId)}" data-size="web"
@@ -115,8 +110,40 @@
       </article>`;
   }
 
+  function videoHtml(item, index) {
+    const poster = item.renditions?.poster?.url || '';
+    const video = item.renditions?.preview?.url || '';
+    const caption = String(item.caption || '').trim();
+    const label = caption || `Event video ${index + 1}`;
+    const downloadLabel = caption || `video ${index + 1}`;
+
+    return `
+      <article class="video-card" role="listitem">
+        <div class="video-frame">
+          ${video
+            ? `<video controls playsinline preload="metadata" ${poster ? `poster="${esc(poster)}"` : ''} aria-label="${esc(label)}">
+                <source src="${esc(video)}" type="video/mp4">
+                Your browser does not support video playback. Use the download button below to save a copy.
+              </video>`
+            : '<div class="video-unavailable" role="status"><i class="fas fa-circle-exclamation" aria-hidden="true"></i><span>This video preview is not available. Please contact us for help.</span></div>'}
+        </div>
+        <p class="video-caption">${esc(label)}</p>
+        <div class="video-actions">
+          <button class="icon-btn js-dl" type="button" data-asset="${esc(item.assetId)}" data-size="web"
+                  aria-label="Download ${esc(downloadLabel)}" title="Download a copy">
+            <i class="fas fa-download" aria-hidden="true"></i>
+          </button>
+          ${item.originalAvailable ? `
+          <button class="icon-btn js-dl" type="button" data-asset="${esc(item.assetId)}" data-size="original"
+                  aria-label="Download the full-resolution original of ${esc(downloadLabel)}" title="Download the full-resolution original">
+            <i class="fas fa-maximize" aria-hidden="true"></i>
+          </button>` : ''}
+        </div>
+      </article>`;
+  }
+
   function renderAlbum(album) {
-    if (!Array.isArray(album.items)) throw new Error('The album response did not include a photo list.');
+    if (!Array.isArray(album.items)) throw new Error('The album response did not include a media list.');
     const items = album.items;
     setDeadline('albumDeadline', 'albumDeadlineTime', album.expiresAt);
 
@@ -124,19 +151,38 @@
     $('albumTitle').textContent = album.title || 'Your album';
     document.title = `${album.title || 'Your album'} | Lawie Sounds`;
 
-    const photos = items.filter(item => item.kind !== 'video').length;
-    const videos = items.length - photos;
+    const photoItems = items.filter(item => item.kind !== 'video');
+    const videoItems = items.filter(item => item.kind === 'video');
+    const photos = photoItems.length;
+    const videos = videoItems.length;
+    const isMixed = photos > 0 && videos > 0;
+    const mediaType = isMixed ? 'mixed' : videos ? 'video' : photos ? 'image' : album.mediaType || 'image';
     const summary = [];
     if (album.eventDate) summary.push(prettyDate(album.eventDate));
     if (photos) summary.push(`${photos} ${photos === 1 ? 'photo' : 'photos'}`);
     if (videos) summary.push(`${videos} ${videos === 1 ? 'video' : 'videos'}`);
     $('albumMeta').textContent = summary.join(' · ');
-    $('photoCount').textContent = `${items.length} ${items.length === 1 ? 'item' : 'items'}`;
+    $('photoCount').textContent = [
+      photos ? `${photos} ${photos === 1 ? 'photo' : 'photos'}` : '',
+      videos ? `${videos} ${videos === 1 ? 'video' : 'videos'}` : '',
+    ].filter(Boolean).join(' · ');
+    $('albumMediaHeading').textContent = isMixed
+      ? 'Your event media'
+      : mediaType === 'video' ? 'Your event videos' : 'Your event photos';
+    $('albumMediaHint').textContent = isMixed
+      ? 'Photos and videos are presented separately below.'
+      : mediaType === 'video'
+        ? 'Play each video here. Use the download buttons to save a copy.'
+        : 'Select a photo to view it larger. Use the download button to save a copy.';
 
     $('albumNote').textContent = album.message || '';
     $('albumNote').classList.toggle('hidden', !album.message);
-    $('grid').innerHTML = items.map(photoHtml).join('');
-    $('grid').classList.toggle('hidden', items.length === 0);
+    $('grid').innerHTML = photoItems.map(photoHtml).join('');
+    $('videoGrid').innerHTML = videoItems.map(videoHtml).join('');
+    $('photoGroup').classList.toggle('hidden', photos === 0);
+    $('videoGroup').classList.toggle('hidden', videos === 0);
+    $('photoGroupHeading').classList.toggle('hidden', !isMixed);
+    $('videoGroupHeading').classList.toggle('hidden', !isMixed);
     $('emptyAlbum').classList.toggle('hidden', items.length !== 0);
     const pendingCount = Number.isSafeInteger(album.pendingCount) ? Math.max(0, album.pendingCount) : 0;
     const failedCount = Number.isSafeInteger(album.failedCount) ? Math.max(0, album.failedCount) : 0;
@@ -153,12 +199,12 @@
       ? 'Your media is being prepared'
       : failedCount
         ? 'Some media need our help'
-        : 'No photos or videos yet';
+        : 'No media yet';
     $('emptyAlbumText').textContent = pendingCount
-      ? 'Your photos and videos will appear here as soon as they’re ready.'
+      ? 'Your media will appear here as soon as it’s ready.'
       : failedCount
-        ? 'Please message us so we can help get these photos ready for you.'
-        : 'Ready photos and videos will appear here. Please check back soon or message us for an update.';
+        ? 'Please message us so we can help get your media ready.'
+        : 'Ready media will appear here. Please check back soon or message us for an update.';
 
     $('retention').classList.toggle('hidden', !album.originalsUntil);
     if (album.originalsUntil) {
@@ -180,11 +226,11 @@
       $('setup').classList.add('hidden');
     }
 
-    const shareText = `Photos from ${album.title || 'our event'} by Lawie Sounds`;
+    shareText = `${mediaType === 'video' ? 'Videos' : mediaType === 'mixed' ? 'Event media' : 'Photos'} from ${album.title || 'our event'} by Lawie Sounds`;
     $('waShare').href = `https://wa.me/?text=${encodeURIComponent(`${shareText} — ${location.href}`)}`;
     show('album');
 
-    if (window.lightGallery && items.length) {
+    if (window.lightGallery && photos) {
       try {
         window.lightGallery($('grid'), {
           selector: '.photo-viewer',
@@ -207,13 +253,10 @@
     photo.querySelector('.photo-fallback')?.classList.remove('hidden');
   }, true);
 
-  $('grid').addEventListener('click', async (event) => {
+  async function handleMediaDownload(event) {
     if (!(event.target instanceof Element)) return;
     const button = event.target.closest('.js-dl');
-    if (!button) {
-      if (event.target.closest('.photo-viewer[aria-disabled="true"]')) event.preventDefault();
-      return;
-    }
+    if (!button) return;
     event.preventDefault();
     event.stopPropagation();
     button.disabled = true;
@@ -237,7 +280,15 @@
       button.disabled = false;
       button.removeAttribute('aria-busy');
     }
-  }, true);
+  }
+
+  $('grid').addEventListener('click', (event) => {
+    if (event.target instanceof Element && event.target.closest('.photo-viewer[aria-disabled="true"]')) {
+      event.preventDefault();
+    }
+  });
+  $('grid').addEventListener('click', handleMediaDownload, true);
+  $('videoGrid').addEventListener('click', handleMediaDownload, true);
 
   $('consent').addEventListener('change', async (event) => {
     const checkbox = event.currentTarget;
@@ -263,7 +314,7 @@
   });
 
   $('shareBtn').addEventListener('click', async () => {
-    const data = { title: document.title, text: 'Our event photos', url: location.href };
+    const data = { title: document.title, text: shareText, url: location.href };
     if (navigator.share) {
       try {
         await navigator.share(data);
@@ -364,7 +415,7 @@
       renderAlbum(json.data);
     } catch (error) {
       console.error('The album response could not be displayed.', error);
-      $('problemText').textContent = 'We received the album but couldn’t display its photos. Please try again or message us for help.';
+      $('problemText').textContent = 'We received the album but couldn’t display its media. Please try again or message us for help.';
       show('problem');
     }
   }

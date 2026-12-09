@@ -37,14 +37,14 @@
        the timestamp atoms. This page adds only the sticky filter bar and
        the masonry strip, which exist nowhere else. -->
   <link rel="stylesheet" href="/css/theme.css?v=2026-12-09">
-  <link rel="stylesheet" href="/css/app.css?v=2026-12-10">
+  <link rel="stylesheet" href="/css/app.css?v=2026-12-11">
 
   <style>
     /* The filter bar stays reachable while the grid scrolls — with nine
        services and five categories, having to scroll back up to change
        the filter is the whole friction of this page. */
     .filter-bar {
-      position: sticky; top: var(--header-h); z-index: 40;
+      position: sticky; top: var(--hdr, var(--header-h)); z-index: 40;
       background: rgba(11,11,13,.96);
       backdrop-filter: blur(16px) saturate(140%);
       -webkit-backdrop-filter: blur(16px) saturate(140%);
@@ -53,7 +53,7 @@
     }
     .pkg-pill {
       display: inline-flex; align-items: center; gap: 5px;
-      padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      padding: 4px 9px; border-radius: 999px; font-size: 14px; font-weight: 600;
       background: rgba(255,255,255,.05); border: 1px solid var(--line); color: var(--text-muted);
     }
     /* Masonry, so portrait and landscape photographs both sit naturally
@@ -73,7 +73,7 @@
     .moments .tag {
       position: absolute; inset: auto 0 0 0; padding: 18px 12px 10px;
       background: linear-gradient(to top, rgba(0,0,0,.8), transparent);
-      font-size: 10.5px; font-weight: 800; letter-spacing: .06em; color: var(--gold);
+      font-size: 13px; font-weight: 800; letter-spacing: .06em; color: var(--gold);
     }
   </style>
 
@@ -105,32 +105,29 @@
       </span>
     </a>
 
-    <nav class="hidden lg:flex" style="gap:34px" aria-label="Main navigation">
+    <nav class="nav-desktop" aria-label="Main navigation">
       <a class="nav-link" href="/services">Services</a>
       <a class="nav-link" href="/gallery">Gallery</a>
-      <a class="nav-link" href="/reviews">Reviews</a>
-      <a class="nav-link" href="/contact">Contact</a>
+      <a class="nav-link" href="/reviews" data-sheet="reviews">Reviews</a>
+      <a class="nav-link" href="/contact" data-sheet="contact">Contact</a>
     </nav>
 
-    <div style="display:flex;align-items:center;gap:12px">
-      <a href="tel:+254703925826" class="hidden xl:inline-flex" style="color:var(--ivory);font-size:16px;font-weight:700;text-decoration:none;gap:9px;align-items:center">
-        <i class="fas fa-phone-alt gold"></i>0703 925 826
-      </a>
-      <a href="/book" class="btn btn-primary btn-sm hidden sm:inline-flex"><i class="fas fa-calendar-check"></i>Book now</a>
-      <button id="menuBtn" class="menu-btn lg:hidden" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav">
-        <i class="fas fa-bars"></i><span>Menu</span>
+    <div class="bar-actions">
+      <a href="tel:+254703925826" class="bar-phone"><i class="fas fa-phone-alt" aria-hidden="true"></i>0703 925 826</a>
+      <a href="/book" class="btn btn-primary btn-sm bar-book"><i class="fas fa-calendar-check" aria-hidden="true"></i>Book now</a>
+      <button type="button" id="menuBtn" class="menu-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="siteMenu">
+        <span class="burger" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span class="menu-label">Menu</span>
       </button>
     </div>
   </div>
 
-  <nav id="mobileNav" class="lg:hidden" hidden aria-label="Mobile navigation" style="border-top:1px solid var(--line);background:rgba(11,11,13,.98)">
-    <div class="wrap" style="padding-block:10px 18px;display:grid">
-      <a class="mnav" href="/services"><i class="fas fa-layer-group"></i>Services</a>
-      <a class="mnav" href="/gallery"><i class="fas fa-images"></i>Gallery</a>
-      <a class="mnav" href="/reviews"><i class="fas fa-star"></i>Reviews</a>
-      <a class="mnav" href="/contact"><i class="fas fa-phone-alt"></i>Contact</a>
-      <a href="/book" class="btn btn-primary" style="margin-top:16px"><i class="fas fa-calendar-check"></i>Book now</a>
-    </div>
+  <!-- Phones and tablets: the four destinations stay visible (NN/g) -->
+  <nav class="tabstrip" aria-label="Quick links">
+    <a href="/services">Services</a>
+    <a href="/gallery">Gallery</a>
+    <a href="/reviews" data-sheet="reviews">Reviews</a>
+    <a href="/contact" data-sheet="contact">Contact</a>
   </nav>
 </header>
 
@@ -143,16 +140,12 @@
       <a href="/">Home</a><i class="fas fa-chevron-right"></i><span>Services</span>
     </nav>
     <span class="eyebrow" style="margin-top:18px">What we bring</span>
-    <h1>Everything your event needs, <span class="gold">from one team</span></h1>
-    <p class="lead">
-      Sound, lighting, screens and media — specified together, delivered by one crew, billed on one
-      invoice. Pick what you need and we will price it as a package, or tell us about the day and
-      we will spec the rest.
-    </p>
-    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:24px">
-      <span class="chip"><i class="fas fa-star gold"></i>500+ events delivered</span>
+    <h1>Our <span class="gold">services</span></h1>
+    <p class="lead">Pick what you need — we'll price it as one package.</p>
+    <div class="chip-row" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:20px">
+      <span class="chip"><i class="fas fa-star gold"></i>500+ events</span>
       <span class="chip"><i class="fas fa-bolt gold"></i>Quote in 2 hours</span>
-      <span class="chip"><i class="fas fa-file-invoice gold"></i>One invoice, not five</span>
+      <span class="chip"><i class="fas fa-file-invoice gold"></i>One invoice</span>
       <span class="chip" id="freshChip" hidden></span>
     </div>
   </div>
@@ -303,18 +296,18 @@
         </div>
       </div>
 
-      <div>
-        <h4>Explore</h4>
+      <details class="foot-acc" open>
+        <summary><h4>Explore</h4><i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
         <div class="foot-links">
           <a href="/services">Services</a>
           <a href="/gallery">Gallery</a>
           <a href="/book">Book now</a>
           <a href="/review">Leave a review</a>
         </div>
-      </div>
+      </details>
 
-      <div>
-        <h4>Popular</h4>
+      <details class="foot-acc" open>
+        <summary><h4>Popular</h4><i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
         <div class="foot-links" id="footerServices">
           <a href="/s/dj-mc-services">DJ &amp; MC Services</a>
           <a href="/s/public-address">Public Address Systems</a>
@@ -322,7 +315,7 @@
           <a href="/s/led-screens">LED Screens</a>
           <a href="/s/photography">Photography</a>
         </div>
-      </div>
+      </details>
 
       <div>
         <h4>Contact</h4>
@@ -355,7 +348,7 @@
   <a href="/book"><i class="fas fa-calendar-check"></i>Book now</a>
 </div>
 
-<script src="/js/site.js?v=2026-12-10"></script>
+<script src="/js/site.js?v=2026-12-11"></script>
 <script>
 (() => {
   'use strict';
@@ -457,8 +450,8 @@
           <h3>${esc(s.name)}</h3>
           <p class="svc-desc">${esc(desc.length > 118 ? desc.slice(0, 118).trimEnd() + '…' : desc)}</p>
           ${feats.length ? `<ul class="svc-feats">${feats.map(f => `<li><i class="fas fa-check"></i>${esc(f)}</li>`).join('')}</ul>` : ''}
-          ${pkgs.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px">
-              ${pkgs.slice(0, 3).map(p => `<span class="pkg-pill"><i class="fas fa-box" style="font-size:9px"></i>${esc(p.name)}</span>`).join('')}
+          ${pkgs.length ? `<div class="pkg-row" style="display:flex;flex-wrap:wrap;gap:6px">
+              ${pkgs.slice(0, 3).map(p => `<span class="pkg-pill"><i class="fas fa-box" style="font-size:11px"></i>${esc(p.name)}</span>`).join('')}
               ${pkgs.length > 3 ? `<span class="pkg-pill">+${pkgs.length - 3} more</span>` : ''}
             </div>` : ''}
           ${priceBlock(s)}

@@ -184,90 +184,404 @@
   }
 
   // ══════════════════════════════════════════════════════════════════
-  // SHORT SECTION URLS
+  // NAVIGATION  (Dec 2026)
   //
-  // /how, /reviews, /faq and friends are real, shareable URLs: on the
-  // server they 301 to the matching homepage anchor. Here they are made
-  // to behave like anchors when the section is already on the page —
-  // smooth scroll, no navigation, and the address bar left showing the
-  // short URL rather than a hash. One href works on every page, which
-  // is what lets the header be shared markup at all.
+  // The rule, chosen so a visitor is never yanked somewhere unexpected:
+  //   · BIG destinations open their own page   — Services, Gallery.
+  //   · QUICK information opens over the page — Reviews, Contact (a
+  //     sheet that slides up). Close it and you are exactly where you
+  //     were; nothing scrolled away underneath you.
+  //
+  // Evidence it rests on:
+  //   · NN/g: with ≤ 4 top-level links, show them. Hidden-only menus were
+  //     used in 57% of mobile sessions vs 86% for visible + menu, and made
+  //     tasks 15% slower. So phones get a visible tab strip AND a menu.
+  //   · Samsung.com: a drawer that drills down (category → picture tiles)
+  //     with explicit "Back" and "Close menu" controls.
+  //   · W3C APG modal dialog: focus moves in, Tab is trapped, Escape
+  //     closes, focus returns to the opener, background is inert.
+  //   · WCAG 2.5.5: every target here is ≥ 48px.
   // ══════════════════════════════════════════════════════════════════
-  // On the homepage, /services and /gallery scroll to the matching
-  // section; on every other page they navigate to the full page. That is
-  // the client's path: welcome → services → gallery → full gallery.
-  // Canonical names come first: the first key that maps to an id is the
-  // one written back into the address bar.
-  const SECTIONS = {
-    services: 'services',
-    gallery:  'gallery',
-    latest:   'latest',
-    reviews:  'reviews',
-    contact:  'contact',
-    work:     'gallery',
-    how:      'services',
-    about:    'contact',
-    faq:      'contact',
-  };
-  const PAGE_ROUTES = new Set(['services', 'gallery']);
 
-  // A section that exists but is hidden (reviews before there are any)
-  // is not a scroll target — the link should navigate instead.
+  // Old short URLs that still land on a homepage section via a 301.
+  const SECTIONS = { latest: 'latest', work: 'gallery', how: 'services', about: 'contact', faq: 'contact' };
   const onPage = (id) => {
     const el = document.getElementById(id);
     return el && !el.hidden && el.getClientRects().length > 0 ? el : null;
   };
-
   function scrollToSection(id) {
     const target = onPage(id);
     if (!target) return false;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-    // Move focus too, or a keyboard user's next Tab continues from the
-    // top of the document rather than from where the page just moved.
     target.setAttribute('tabindex', '-1');
     target.focus({ preventScroll: true });
     return true;
   }
 
-  function wireSectionLinks() {
-    // /services and /gallery are also real pages, so on the homepage the
-    // address bar gets a #hash for them — a reload must stay on the home
-    // page, not jump to the full page.
-    const urlFor = (id) => {
-      const short = Object.keys(SECTIONS).find((k) => SECTIONS[k] === id);
-      return short && !PAGE_ROUTES.has(short) ? `/${short}` : `#${id}`;
-    };
+  const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // The standing catalogue, so the menu can show pictures instantly on
+  // every page. Replaced by the live list the first time the menu opens.
+  let MENU_SERVICES = [
+    { slug: 'dj-mc-services', name: 'DJ & MC',           img: '/IMAGES/DJ and MC Services/1.jpg' },
+    { slug: 'public-address', name: 'Sound (PA) Systems', img: '/IMAGES/Public Address Systems/1.jpg' },
+    { slug: 'power-lighting', name: 'Power & Lighting',  img: '/IMAGES/Power & Lighting/1.jpg' },
+    { slug: 'led-screens',    name: 'LED Screens',       img: '/IMAGES/LED Screens/1.jpg' },
+    { slug: 'photography',    name: 'Photography',       img: '/IMAGES/Photography/1.jpg' },
+    { slug: 'live-streaming', name: 'Live Streaming',    img: '/IMAGES/Live Streaming & Media/1.jpg' },
+    { slug: '360-booth',      name: '360 Booth',         img: '/IMAGES/360 Booth/1.jpg' },
+    { slug: 'drone-services', name: 'Drone',             img: '/IMAGES/Drone/1.jpg' },
+    { slug: 'pyrotechnics',   name: 'Pyrotechnics',      img: '/IMAGES/Pyrotechnics/1.jpg' },
+  ];
+  const IMG_BY_SLUG = Object.fromEntries(MENU_SERVICES.map((s) => [s.slug, s.img]));
+
+  // ── Modal layer manager ───────────────────────────────────────────
+  // One implementation for the drawer and every sheet: inert background,
+  // scroll lock, focus trap, Escape, focus restore.
+  const layers = [];
+  const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
+
+  function setBackgroundInert(on) {
+    for (const el of document.body.children) {
+      if (el.matches('.layer, script, style, #lightbox, .toast')) continue;
+      if (on) el.setAttribute('inert', ''); else el.removeAttribute('inert');
+    }
+  }
+
+  function openLayer(el, opener, { focus } = {}) {
+    if (layers.some((l) => l.el === el)) return;
+    layers.push({ el, opener: opener || document.activeElement });
+    el.hidden = false;
+    // Lock scroll without the page jumping sideways as the scrollbar goes.
+    const sbw = window.innerWidth - document.documentElement.clientWidth;
+    document.documentElement.style.setProperty('--sbw', `${sbw}px`);
+    document.documentElement.classList.add('layer-open');
+    setBackgroundInert(true);
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('open')));
+    const target = (focus && el.querySelector(focus)) || el.querySelector('[data-autofocus]') || el.querySelector(FOCUSABLE);
+    setTimeout(() => target?.focus({ preventScroll: true }), reduceMotion() ? 0 : 60);
+  }
+
+  function closeLayer(el, { restore = true } = {}) {
+    const i = layers.findIndex((l) => l.el === el);
+    if (i < 0) return;
+    const [{ opener }] = layers.splice(i, 1);
+    el.classList.remove('open');
+    const done = () => { if (!el.classList.contains('open')) el.hidden = true; };
+    if (reduceMotion()) done(); else setTimeout(done, 340);
+    if (!layers.length) {
+      document.documentElement.classList.remove('layer-open');
+      setBackgroundInert(false);
+    }
+    if (restore && opener && document.contains(opener)) opener.focus({ preventScroll: true });
+    el.dispatchEvent(new CustomEvent('layerclose'));
+  }
+
+  document.addEventListener('keydown', (e) => {
+    const top = layers[layers.length - 1];
+    if (!top) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeLayer(top.el); return; }
+    if (e.key !== 'Tab') return;
+    const f = $$(FOCUSABLE, top.el).filter((n) => n.offsetParent !== null && !n.closest('[hidden],[inert]'));
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+
+  // ── The drawer ────────────────────────────────────────────────────
+  const row = (href, icon, label, extra = '') =>
+    `<a class="dr-row" href="${href}" ${extra}><span class="dr-ic"><i class="fas ${icon}"></i></span><span class="dr-lbl">${label}</span><i class="fas fa-chevron-right dr-go" aria-hidden="true"></i></a>`;
+
+  function serviceTiles() {
+    return MENU_SERVICES.map((s) => `
+      <a class="dr-tile" href="/s/${esc(s.slug)}">
+        <img src="${esc(s.img || IMG_BY_SLUG[s.slug] || '/IMAGES/LOGO/2.jpg')}" alt="" loading="lazy" onerror="this.onerror=null;this.src='/IMAGES/LOGO/2.jpg'">
+        <span>${esc(s.name)}</span>
+      </a>`).join('');
+  }
+
+  function buildDrawer() {
+    const d = document.createElement('div');
+    d.id = 'siteMenu';
+    d.className = 'layer drawer';
+    d.hidden = true;
+    d.innerHTML = `
+      <div class="layer-scrim" data-close></div>
+      <div class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drTitle">
+        <div class="dr-viewport">
+          <!-- Level 1 -->
+          <section class="dr-level dr-l1" aria-labelledby="drTitle">
+            <header class="dr-head">
+              <a href="/" class="brand" aria-label="Lawie Sounds — home">
+                <img src="/IMAGES/LOGO/2.jpg" width="40" height="40" alt="">
+                <span class="brand-name">LAWIE <span class="gold">SOUNDS</span></span>
+              </a>
+              <h2 id="drTitle" class="sr-only">Menu</h2>
+              <button type="button" class="dr-close" data-close aria-label="Close menu"><i class="fas fa-xmark"></i><span>Close</span></button>
+            </header>
+            <div class="dr-body">
+              <nav aria-label="Menu">
+                ${row('/', 'fa-house', 'Home')}
+                <button type="button" class="dr-row" data-drill="services" aria-expanded="false" aria-controls="drServices">
+                  <span class="dr-ic"><i class="fas fa-layer-group"></i></span><span class="dr-lbl">Services</span>
+                  <span class="dr-hint">${MENU_SERVICES.length}</span><i class="fas fa-chevron-right dr-go" aria-hidden="true"></i>
+                </button>
+                ${row('/gallery', 'fa-images', 'Gallery')}
+                ${row('/reviews', 'fa-star', 'Reviews', 'data-sheet="reviews"')}
+                ${row('/contact', 'fa-phone-alt', 'Contact us', 'data-sheet="contact"')}
+                ${row('/review', 'fa-pen', 'Leave a review')}
+              </nav>
+              <a href="/book" class="btn btn-primary btn-lg dr-book"><i class="fas fa-calendar-check"></i>Book your event</a>
+              <div class="dr-quick">
+                <a href="tel:+254703925826" class="btn btn-ghost"><i class="fas fa-phone-alt"></i>Call</a>
+                <a href="/wa" class="btn btn-wa"><i class="fab fa-whatsapp"></i>WhatsApp</a>
+              </div>
+              <div class="dr-textsize" role="group" aria-labelledby="tsLbl">
+                <span id="tsLbl"><i class="fas fa-text-height"></i>Text size</span>
+                <div class="seg">
+                  <button type="button" data-ts="normal" aria-pressed="true">A</button>
+                  <button type="button" data-ts="large" aria-pressed="false" style="font-size:1.15em">A+</button>
+                  <button type="button" data-ts="xl" aria-pressed="false" style="font-size:1.3em">A++</button>
+                </div>
+              </div>
+              <p class="dr-tag">Turning moments into memories.</p>
+            </div>
+          </section>
+          <!-- Level 2: services -->
+          <section class="dr-level dr-l2" id="drServices" aria-labelledby="drSvcTitle" inert>
+            <header class="dr-head">
+              <button type="button" class="dr-back" data-back><i class="fas fa-chevron-left"></i><span>Back</span></button>
+              <h2 id="drSvcTitle" class="dr-title">Services</h2>
+              <button type="button" class="dr-close" data-close aria-label="Close menu"><i class="fas fa-xmark"></i></button>
+            </header>
+            <div class="dr-body">
+              <p class="dr-note">Tap a service to see photos, packages and prices.</p>
+              <div class="dr-tiles" id="drTiles">${serviceTiles()}</div>
+              <a href="/services" class="btn btn-primary dr-all"><i class="fas fa-hand-pointer"></i>Choose several services</a>
+            </div>
+          </section>
+        </div>
+      </div>`;
+    document.body.appendChild(d);
+
+    const viewport = d.querySelector('.dr-viewport');
+    const l1 = d.querySelector('.dr-l1'), l2 = d.querySelector('.dr-l2');
+    const drillBtn = d.querySelector('[data-drill]');
+
+    const drill = (on) => {
+      viewport.classList.toggle('at-l2', on);
+      l1.toggleAttribute('inert', on);
+      l2.toggleAttribute('inert', !on);
+      drillBtn.setAttribute('aria-expanded', String(on));
+      setTimeout(() => (on ? d.querySelector('[data-back]') : drillBtn).focus({ preventScroll: true }), reduceMotion() ? 0 : 280);
+      if (on) refreshMenuServices(d);
+    };
+    drillBtn.addEventListener('click', () => drill(true));
+    d.querySelector('[data-back]').addEventListener('click', () => drill(false));
+    d.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) closeLayer(d); });
+    d.addEventListener('layerclose', () => { if (viewport.classList.contains('at-l2')) setTimeout(() => drill(false), 340); });
+    // Any real navigation from inside the menu closes it first.
+    d.addEventListener('click', (e) => {
+      const a = e.target.closest('a[href]');
+      if (a && !a.dataset.sheet) closeLayer(d, { restore: false });
+    });
+
+    // Swipe right to close (thumb gesture people already know from apps).
+    let x0 = null, y0 = null;
+    const panel = d.querySelector('.drawer-panel');
+    panel.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    panel.addEventListener('touchend', (e) => {
+      if (x0 == null) return;
+      const dx = e.changedTouches[0].clientX - x0, dy = Math.abs(e.changedTouches[0].clientY - y0);
+      x0 = null;
+      if (dx > 80 && dy < 50) { viewport.classList.contains('at-l2') ? drill(false) : closeLayer(d); }
+    }, { passive: true });
+
+    wireTextSize(d);
+    return d;
+  }
+
+  let servicesFetched = false;
+  async function refreshMenuServices(d) {
+    if (servicesFetched) return;
+    servicesFetched = true;
+    const res = await api('/api/services');
+    const live = (res?.data || []).filter((s) => s.isActive !== false && s.slug);
+    if (!live.length) return;
+    MENU_SERVICES = live.map((s) => ({
+      slug: s.slug,
+      name: s.name,
+      img: (s.mainImage && !String(s.mainImage).includes('placehold.co')) ? s.mainImage : IMG_BY_SLUG[s.slug],
+    }));
+    const tiles = d.querySelector('#drTiles');
+    if (tiles) tiles.innerHTML = serviceTiles();
+    const hint = d.querySelector('.dr-hint');
+    if (hint) hint.textContent = String(MENU_SERVICES.length);
+  }
+
+  // ── Text size (inclusive design: let people choose, NN/g) ─────────
+  const TS_KEY = 'lawie_text_size';
+  function applyTextSize(v) {
+    document.documentElement.dataset.ts = v;
+    $$('[data-ts]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ts === v)));
+  }
+  function wireTextSize(root) {
+    root.querySelectorAll('[data-ts]').forEach((b) => b.addEventListener('click', () => {
+      applyTextSize(b.dataset.ts);
+      try { localStorage.setItem(TS_KEY, b.dataset.ts); } catch {}
+    }));
+    applyTextSize(document.documentElement.dataset.ts || 'normal');
+  }
+  try { const v = localStorage.getItem(TS_KEY); if (v) document.documentElement.dataset.ts = v; } catch {}
+
+  // ── Sheets: quick information over the page ───────────────────────
+  function buildSheet(id, title, icon) {
+    const s = document.createElement('div');
+    s.id = id;
+    s.className = 'layer sheet';
+    s.hidden = true;
+    s.innerHTML = `
+      <div class="layer-scrim" data-close></div>
+      <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="${id}T">
+        <div class="sheet-grip" aria-hidden="true"></div>
+        <header class="sheet-head">
+          <h2 id="${id}T"><i class="fas ${icon}"></i>${esc(title)}</h2>
+          <button type="button" class="dr-close" data-close aria-label="Close"><i class="fas fa-xmark"></i></button>
+        </header>
+        <div class="sheet-body"></div>
+      </div>`;
+    document.body.appendChild(s);
+    s.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) closeLayer(s); });
+    // Pull the sheet down to dismiss it.
+    const panel = s.querySelector('.sheet-panel');
+    let y0 = null;
+    panel.addEventListener('touchstart', (e) => { if (panel.querySelector('.sheet-body').scrollTop <= 0) y0 = e.touches[0].clientY; }, { passive: true });
+    panel.addEventListener('touchend', (e) => { if (y0 != null && e.changedTouches[0].clientY - y0 > 90) closeLayer(s); y0 = null; }, { passive: true });
+    return s;
+  }
+
+  function contactBody() {
+    const line = (href, icon, big, small, cls = '') =>
+      `<a class="ct-row ${cls}" href="${href}"><span class="dr-ic"><i class="${icon}"></i></span><span><b>${big}</b><small>${small}</small></span><i class="fas fa-chevron-right dr-go" aria-hidden="true"></i></a>`;
+    return `
+      <p class="sheet-lead">We reply within two hours, 8am – 8pm every day.</p>
+      ${line('tel:+254703925826', 'fas fa-phone-alt', '0703 925 826', 'Call us — main line')}
+      ${line('/wa', 'fab fa-whatsapp', 'WhatsApp', 'Chat with us now', 'ct-wa')}
+      ${line('tel:+254733925826', 'fas fa-mobile-screen', '0733 925 826', 'Second line')}
+      ${line('mailto:Lawiesounds@gmail.com', 'fas fa-envelope', 'Lawiesounds@gmail.com', 'Email')}
+      <div class="ct-row ct-static"><span class="dr-ic"><i class="fas fa-location-dot"></i></span><span><b>Nyeri, Kenya</b><small>We travel countrywide</small></span></div>
+      <a href="/book" class="btn btn-primary btn-lg" style="width:100%;margin-top:18px"><i class="fas fa-calendar-check"></i>Book online instead</a>`;
+  }
+
+  const starStr = (n) => { const k = Math.max(0, Math.min(5, Math.round(Number(n) || 0))); return '★'.repeat(k) + '☆'.repeat(5 - k); };
+  async function fillReviews(body) {
+    body.innerHTML = '<div class="skel" style="height:120px;margin-bottom:12px"></div><div class="skel" style="height:120px"></div>';
+    const [listRes, sumRes] = await Promise.all([api('/api/reviews?limit=6'), api('/api/reviews/summary')]);
+    if (!listRes) {
+      // A failed request is not the same fact as "no reviews" — say which.
+      body.innerHTML = `<p class="sheet-lead">We couldn't load reviews just now. Please check your connection and try again.</p>
+        <button type="button" class="btn btn-ghost btn-lg" style="width:100%;margin-top:12px" data-retry><i class="fas fa-rotate-right"></i>Try again</button>`;
+      body.querySelector('[data-retry]').addEventListener('click', () => fillReviews(body));
+      return;
+    }
+    const list = listRes?.data || [], sum = sumRes?.data;
+    const head = sum?.total > 0 && sum.average != null
+      ? `<div class="rv-sum"><span class="rv-stars" aria-hidden="true">${starStr(sum.average)}</span><span><b>${sum.average.toFixed(1)} out of 5</b><small>from ${sum.total} review${sum.total === 1 ? '' : 's'}</small></span></div>`
+      : '';
+    const cards = list.map((r) => `
+      <article class="rv-card">
+        <span class="rv-stars" aria-label="${esc(r.rating)} out of 5 stars">${starStr(r.rating)}</span>
+        ${r.comment ? `<p>${esc(r.comment)}</p>` : ''}
+        <footer><b>${esc(r.name || 'A client')}</b><span>${esc(r.eventType || 'Event')}</span>${stamp(r.createdAt, { icon: '' })}</footer>
+      </article>`).join('');
+    body.innerHTML = (head + (cards || '<p class="sheet-lead">No reviews have been published yet.</p>')) +
+      `<a href="/review" class="btn btn-ghost btn-lg" style="width:100%;margin-top:16px"><i class="fas fa-pen"></i>Leave a review</a>`;
+  }
+
+  const sheets = {};
+  function openSheet(kind, opener) {
+    const menu = $('siteMenu');
+    if (menu && layers.some((l) => l.el === menu)) closeLayer(menu, { restore: false });
+    if (!sheets[kind]) {
+      sheets[kind] = kind === 'contact'
+        ? buildSheet('sheetContact', 'Contact us', 'fa-phone-alt')
+        : buildSheet('sheetReviews', 'Client reviews', 'fa-star');
+      if (kind === 'contact') { sheets[kind].querySelector('.sheet-body').innerHTML = contactBody(); primeWhatsApp(); }
+    }
+    if (kind === 'reviews') fillReviews(sheets[kind].querySelector('.sheet-body'));
+    openLayer(sheets[kind], opener || menu?._opener, { focus: '.dr-close' });
+  }
+
+  // ── Header behaviour ──────────────────────────────────────────────
+  function wireNav() {
+    const header = document.querySelector('.site-header');
+    if (header) {
+      // Solid once scrolled; the tab strip tucks away on the way down and
+      // returns on the way up — the content gets the screen, navigation is
+      // one small flick away.
+      let lastY = window.scrollY;
+      const onScroll = () => {
+        const y = window.scrollY;
+        header.classList.toggle('stuck', y > 24);
+        if (Math.abs(y - lastY) > 6) {
+          header.classList.toggle('tabs-away', y > lastY && y > 160);
+          lastY = y;
+        }
+      };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+      // Publish the header's real height so sticky bars and anchor
+      // offsets sit exactly beneath it as the tab strip comes and goes.
+      const publish = () => document.documentElement.style.setProperty('--hdr', `${Math.round(header.getBoundingClientRect().height)}px`);
+      if ('ResizeObserver' in window) new ResizeObserver(publish).observe(header);
+      publish();
+    }
+
+    const menuBtn = $('menuBtn');
+    if (menuBtn) {
+      let drawer = null;
+      menuBtn.addEventListener('click', () => {
+        drawer = drawer || buildDrawer();
+        drawer._opener = menuBtn;
+        menuBtn.setAttribute('aria-expanded', 'true');
+        openLayer(drawer, menuBtn, { focus: '.dr-close' });
+        drawer.addEventListener('layerclose', () => menuBtn.setAttribute('aria-expanded', 'false'), { once: true });
+      });
+    }
+
+    // Reviews and Contact open as sheets wherever they are linked from.
     document.addEventListener('click', (ev) => {
       const a = ev.target.closest('a[href]');
       if (!a || ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button !== 0) return;
-      if (a.target && a.target !== '_self') return;
-
-      const href = a.getAttribute('href') || '';
-      const key = href.replace(/^\/+|\/+$/g, '');
+      const href = (a.getAttribute('href') || '').replace(/\/+$/, '');
+      const kind = a.dataset.sheet || (href === '/contact' ? 'contact' : href === '/reviews' ? 'reviews' : null);
+      if (kind) { ev.preventDefault(); openSheet(kind, a); return; }
+      // Legacy short URLs to homepage sections still scroll when already there.
+      const key = href.replace(/^\/+/, '');
       const id = SECTIONS[key] || (href.startsWith('#') ? href.slice(1) : null);
-      if (!id) return;
-      if (!onPage(id)) return;   // not on this page (or hidden) — let it navigate
-
-      ev.preventDefault();
-      // Close the mobile menu if the link was inside it.
-      const nav = $('mobileNav'), btn = $('menuBtn');
-      if (nav && !nav.hidden && nav.contains(a)) {
-        nav.hidden = true;
-        btn?.setAttribute('aria-expanded', 'false');
-        if (btn) btn.innerHTML = '<i class="fas fa-bars"></i><span>Menu</span>';
-      }
-      scrollToSection(id);
-      try { history.replaceState(null, '', urlFor(id)); } catch {}
+      if (id && onPage(id)) { ev.preventDefault(); scrollToSection(id); }
     });
 
-    // Arriving at /#faq (which is where the 301 lands) — tidy the
-    // address bar to the short form so the URL that gets copied is clean.
+    // Arriving from a 301 (/reviews → /#reviews, /contact → /#contact):
+    // show the sheet the visitor asked for.
     const hash = (location.hash || '').slice(1);
-    if (hash && onPage(hash)) {
-      try { history.replaceState(null, '', urlFor(hash)); } catch {}
+    if (hash === 'reviews' || hash === 'contact') {
+      try { history.replaceState(null, '', location.pathname); } catch {}
+      setTimeout(() => openSheet(hash), 300);
+    } else if (hash && onPage(hash)) {
+      setTimeout(() => scrollToSection(hash), 100);
     }
+
+    // Mark where we are: a page is "current", never a scroll position.
+    const path = location.pathname.replace(/\/+$/, '') || '/';
+    $$('.nav-link, .tabstrip a').forEach((a) => {
+      const href = (a.getAttribute('href') || '').replace(/\/+$/, '');
+      const here = href === path || (href !== '/' && path.startsWith(href + '/'));
+      a.classList.toggle('active', here);
+      if (here) a.setAttribute('aria-current', 'page');
+    });
   }
 
   // ══════════════════════════════════════════════════════════════════
@@ -280,60 +594,20 @@
   }, { threshold: 0.08, rootMargin: '0px 0px -40px' });
   const observeReveals = (root = document) => $$('.reveal', root).forEach((el) => revealer.observe(el));
 
-  function wireHeader() {
-    const header = document.querySelector('.site-header');
-    if (header) {
-      const onScroll = () => header.classList.toggle('stuck', window.scrollY > 24);
-      window.addEventListener('scroll', onScroll, { passive: true });
-      onScroll();
-    }
-
-    const menuBtn = $('menuBtn'), mobileNav = $('mobileNav');
-    if (menuBtn && mobileNav) {
-      menuBtn.addEventListener('click', () => {
-        const open = mobileNav.hasAttribute('hidden');
-        mobileNav.toggleAttribute('hidden', !open);
-        menuBtn.setAttribute('aria-expanded', String(open));
-        menuBtn.innerHTML = `<i class="fas fa-${open ? 'xmark' : 'bars'}"></i><span>${open ? 'Close' : 'Menu'}</span>`;
-      });
-      $$('.mnav').forEach((a) => a.addEventListener('click', () => {
-        mobileNav.setAttribute('hidden', '');
-        menuBtn.setAttribute('aria-expanded', 'false');
-        menuBtn.innerHTML = '<i class="fas fa-bars"></i><span>Menu</span>';
-      }));
-    }
-
-    // Mark the nav entry for the page we are on. On the homepage the
-    // in-view observer below takes over and keeps it moving.
-    const path = location.pathname.replace(/\/+$/, '') || '/';
-    $$('.nav-link, .mnav').forEach((a) => {
-      const href = (a.getAttribute('href') || '').replace(/\/+$/, '');
-      if (href && href === path) a.classList.add('active');
-    });
-  }
-
-  /** Homepage only: highlight whichever section is currently in view. */
-  function wireScrollSpy() {
-    const links = new Map();
-    for (const a of $$('.nav-link')) {
-      const href = (a.getAttribute('href') || '').replace(/^\/+|^#/, '').replace(/\/+$/, '');
-      const id = SECTIONS[href] || href;
-      if (id && document.getElementById(id)) links.set(id, a);  // hidden ones simply never intersect
-    }
-    if (!links.size) return;
-    const spy = new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        if (!e.isIntersecting) continue;
-        const link = links.get(e.target.id);
-        if (!link) continue;
-        links.forEach((l) => l.classList.remove('active'));
-        link.classList.add('active');
-      }
-    }, { rootMargin: '-45% 0px -50%' });
-    links.forEach((_, id) => spy.observe(document.getElementById(id)));
+  // Footer link groups: collapsed on phones so the footer is one screen,
+  // not three; always open on larger screens. The markup ships open, so
+  // nothing is hidden if this never runs.
+  function wireFooterGroups() {
+    const groups = $$('.foot-acc');
+    if (!groups.length) return;
+    const mq = window.matchMedia('(max-width: 639px)');
+    const apply = () => groups.forEach((g) => { g.open = !mq.matches; });
+    apply();
+    mq.addEventListener?.('change', apply);
   }
 
   function wireMisc() {
+    wireFooterGroups();
     const y = $('year');
     if (y) y.textContent = String(new Date().getFullYear());
 
@@ -718,9 +992,7 @@
   // BOOT
   // ══════════════════════════════════════════════════════════════════
   function boot() {
-    wireHeader();
-    wireScrollSpy();
-    wireSectionLinks();
+    wireNav();
     wireMisc();
     primeWhatsApp();
     wireLightbox();
@@ -803,7 +1075,7 @@
     WA_NUMBER, SITE, BOOK_URL,
     $, $$, esc, safeHref, api, onReturn,
     timeAgo, prettyDate, prettyDateTime, fullDate, isNew, endsIn, countdown, stamp, hydrateStamps, parseDate,
-    observeReveals, scrollToSection, toast, lightbox, track, picker,
+    observeReveals, scrollToSection, toast, lightbox, track, picker, openSheet,
     mediaSrc, mediaSrcset,
   };
 })();

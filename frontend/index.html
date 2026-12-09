@@ -38,7 +38,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
   <link rel="stylesheet" href="/css/theme.css?v=2026-12-09">
-  <link rel="stylesheet" href="/css/app.css?v=2026-12-10">
+  <link rel="stylesheet" href="/css/app.css?v=2026-12-11">
 
   <style>
     /* ══════════════════════════════════════════════════════════════
@@ -54,7 +54,7 @@
     /* ── 1. Welcome ──────────────────────────────────────────────── */
     .hero {
       position: relative; isolation: isolate; overflow: hidden;
-      min-height: max(560px, calc(100svh - var(--header-h)));
+      min-height: max(540px, calc(100svh - var(--hdr, var(--header-h))));
       display: grid; align-items: center; text-align: center;
       background: #000;
     }
@@ -222,7 +222,8 @@
     }
     a.contact-line:hover { background: rgba(0,0,0,.3); }
     .contact-line i { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.12); color: var(--gold-light); font-size: 18px; flex: none; }
-    .contact-line b { display: block; font-size: 19px; }
+    .contact-line > span { min-width: 0; }
+    .contact-line b { display: block; font-size: 19px; overflow-wrap: anywhere; }
     .contact-line small { font-size: 15px; opacity: .85; }
 
     @media (prefers-reduced-motion: reduce) {
@@ -316,32 +317,29 @@
       </span>
     </a>
 
-    <nav class="hidden lg:flex" style="gap:34px" aria-label="Main navigation">
+    <nav class="nav-desktop" aria-label="Main navigation">
       <a class="nav-link" href="/services">Services</a>
       <a class="nav-link" href="/gallery">Gallery</a>
-      <a class="nav-link" href="/reviews">Reviews</a>
-      <a class="nav-link" href="/contact">Contact</a>
+      <a class="nav-link" href="/reviews" data-sheet="reviews">Reviews</a>
+      <a class="nav-link" href="/contact" data-sheet="contact">Contact</a>
     </nav>
 
-    <div style="display:flex;align-items:center;gap:12px">
-      <a href="tel:+254703925826" class="hidden xl:inline-flex" style="color:var(--ivory);font-size:16px;font-weight:700;text-decoration:none;gap:9px;align-items:center">
-        <i class="fas fa-phone-alt gold"></i>0703 925 826
-      </a>
-      <a href="/book" class="btn btn-primary btn-sm hidden sm:inline-flex"><i class="fas fa-calendar-check"></i>Book now</a>
-      <button id="menuBtn" class="menu-btn lg:hidden" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav">
-        <i class="fas fa-bars"></i><span>Menu</span>
+    <div class="bar-actions">
+      <a href="tel:+254703925826" class="bar-phone"><i class="fas fa-phone-alt" aria-hidden="true"></i>0703 925 826</a>
+      <a href="/book" class="btn btn-primary btn-sm bar-book"><i class="fas fa-calendar-check" aria-hidden="true"></i>Book now</a>
+      <button type="button" id="menuBtn" class="menu-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="siteMenu">
+        <span class="burger" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span class="menu-label">Menu</span>
       </button>
     </div>
   </div>
 
-  <nav id="mobileNav" class="lg:hidden" hidden aria-label="Mobile navigation" style="border-top:1px solid var(--line);background:rgba(11,11,13,.98)">
-    <div class="wrap" style="padding-block:10px 18px;display:grid">
-      <a class="mnav" href="/services"><i class="fas fa-layer-group"></i>Services</a>
-      <a class="mnav" href="/gallery"><i class="fas fa-images"></i>Gallery</a>
-      <a class="mnav" href="/reviews"><i class="fas fa-star"></i>Reviews</a>
-      <a class="mnav" href="/contact"><i class="fas fa-phone-alt"></i>Contact</a>
-      <a href="/book" class="btn btn-primary" style="margin-top:16px"><i class="fas fa-calendar-check"></i>Book now</a>
-    </div>
+  <!-- Phones and tablets: the four destinations stay visible (NN/g) -->
+  <nav class="tabstrip" aria-label="Quick links">
+    <a href="/services">Services</a>
+    <a href="/gallery">Gallery</a>
+    <a href="/reviews" data-sheet="reviews">Reviews</a>
+    <a href="/contact" data-sheet="contact">Contact</a>
   </nav>
 </header>
 
@@ -448,7 +446,7 @@
         <strong id="sumAvg" style="color:var(--text);margin-left:8px"></strong> from <span id="sumCount"></span>
       </p>
     </div>
-    <div id="reviewGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:20px;margin-top:36px"></div>
+    <div id="reviewGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px, 100%), 1fr));gap:20px;margin-top:36px"></div>
     <div style="text-align:center;margin-top:32px">
       <a href="/review" class="btn btn-ghost"><i class="fas fa-star" style="color:var(--gold-deep)"></i>Leave a review</a>
     </div>
@@ -459,7 +457,7 @@
 <section id="contact" class="contact">
   <div class="wrap">
     <div class="cta-slab reveal">
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:36px;align-items:center">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px, 100%), 1fr));gap:36px;align-items:center">
         <div>
           <p style="margin:0;font-size:15px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-light)">Let's plan your event</p>
           <h2>Tell us the date.<br>We'll do the rest.</h2>
@@ -500,18 +498,18 @@
         </div>
       </div>
 
-      <div>
-        <h4>Explore</h4>
+      <details class="foot-acc" open>
+        <summary><h4>Explore</h4><i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
         <div class="foot-links">
           <a href="/services">Services</a>
           <a href="/gallery">Gallery</a>
           <a href="/book">Book now</a>
           <a href="/review">Leave a review</a>
         </div>
-      </div>
+      </details>
 
-      <div>
-        <h4>Popular</h4>
+      <details class="foot-acc" open>
+        <summary><h4>Popular</h4><i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
         <div class="foot-links" id="footerServices">
           <a href="/s/dj-mc-services">DJ &amp; MC Services</a>
           <a href="/s/public-address">Public Address Systems</a>
@@ -519,7 +517,7 @@
           <a href="/s/led-screens">LED Screens</a>
           <a href="/s/photography">Photography</a>
         </div>
-      </div>
+      </details>
 
       <div>
         <h4>Contact</h4>
@@ -576,7 +574,7 @@
   </div>
 </div>
 
-<script src="/js/site.js?v=2026-12-10"></script>
+<script src="/js/site.js?v=2026-12-11"></script>
 <script>
 (() => {
   'use strict';

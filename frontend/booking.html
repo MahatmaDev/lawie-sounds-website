@@ -10,7 +10,7 @@
   <link rel="canonical" href="https://lawiesounds.com/book">
   <link rel="icon" type="image/jpeg" href="/IMAGES/LOGO/2.jpg">
   <link rel="apple-touch-icon" href="/IMAGES/LOGO/2.jpg">
-  <meta name="theme-color" content="#facc15">
+  <meta name="theme-color" content="#d4af37">
   <title>Book Your Event | LAWIE SOUNDS - Professional Entertainment</title>
   <meta name="description" content="Book Lawie Sounds for your wedding, corporate event, or party. Professional DJ, MC, lighting, sound, and photography services in Kenya.">
 
@@ -19,10 +19,10 @@
   <!-- Font Awesome -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <!-- Google Fonts -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/css/theme.css?v=2026-09-06">
-  <link rel="stylesheet" href="/css/app.css?v=2026-11-10-social-contrast">
+  <link rel="stylesheet" href="/css/theme.css?v=2026-12-09">
+  <link rel="stylesheet" href="/css/app.css?v=2026-12-09">
 
   <style>
     /* ══════════════════════════════════════════════════════════════
@@ -54,7 +54,7 @@
     .form-input::placeholder, .form-textarea::placeholder { color: var(--text-faint); }
     .form-input:focus, .form-select:focus, .form-textarea:focus {
       outline: none; border-color: var(--gold-line);
-      background: rgba(255,255,255,.07); box-shadow: 0 0 0 4px rgba(250,204,21,.08);
+      background: rgba(255,255,255,.07); box-shadow: 0 0 0 4px rgba(212,175,55,.08);
     }
     .form-select { appearance: none; padding-right: 42px; color-scheme: dark;
       background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%), linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
@@ -139,49 +139,38 @@
 <header class="site-header" id="header">
   <div class="wrap bar">
     <a href="/" class="brand" aria-label="Lawie Sounds — home">
-      <img src="/IMAGES/LOGO/2.jpg" width="42" height="42" alt="" fetchpriority="high">
+      <img src="/IMAGES/LOGO/2.jpg" width="46" height="46" alt="" fetchpriority="high">
       <span>
         <span class="brand-name">LAWIE <span class="gold">SOUNDS</span></span>
-        <span class="brand-sub">Nyeri · Kenya</span>
+        <span class="brand-sub">Turning moments into memories</span>
       </span>
     </a>
 
-    <!-- Every entry is a real, shareable URL. /how and /faq 301 to the
-         matching homepage anchor on the server; here on the homepage
-         site.js turns them back into a smooth scroll and leaves the short
-         URL in the address bar. That is what lets this exact markup be
-         the header on every page. -->
-    <nav class="hidden lg:flex" style="gap:30px" aria-label="Main navigation">
+    <nav class="hidden lg:flex" style="gap:34px" aria-label="Main navigation">
       <a class="nav-link" href="/services">Services</a>
-      <a class="nav-link" href="/latest" id="navLatest" style="position:relative">What's new<span class="new-dot" id="navNewDot" hidden></span></a>
-      <a class="nav-link" href="/gallery">Our work</a>
-      <a class="nav-link" href="/how">How it works</a>
+      <a class="nav-link" href="/gallery">Gallery</a>
       <a class="nav-link" href="/reviews">Reviews</a>
-      <a class="nav-link" href="/faq">FAQ</a>
+      <a class="nav-link" href="/contact">Contact</a>
     </nav>
 
-    <div style="display:flex;align-items:center;gap:10px">
-      <a href="tel:+254703925826" class="hidden xl:inline-flex" style="color:var(--text-muted);font-size:13.5px;font-weight:600;text-decoration:none;gap:8px;align-items:center">
-        <i class="fas fa-phone-alt gold"></i>+254 703 925 826
+    <div style="display:flex;align-items:center;gap:12px">
+      <a href="tel:+254703925826" class="hidden xl:inline-flex" style="color:var(--ivory);font-size:16px;font-weight:700;text-decoration:none;gap:9px;align-items:center">
+        <i class="fas fa-phone-alt gold"></i>0703 925 826
       </a>
-      <a href="/book" class="btn btn-primary btn-sm hidden sm:inline-flex"><i class="fas fa-calendar-check"></i>Get a quote</a>
-      <button id="menuBtn" class="lg:hidden" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav"
-              style="background:rgba(255,255,255,.06);border:1px solid var(--line);color:#fff;width:44px;height:44px;border-radius:12px;cursor:pointer">
-        <i class="fas fa-bars"></i>
+      <a href="/book" class="btn btn-primary btn-sm hidden sm:inline-flex"><i class="fas fa-calendar-check"></i>Book now</a>
+      <button id="menuBtn" class="menu-btn lg:hidden" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav">
+        <i class="fas fa-bars"></i><span>Menu</span>
       </button>
     </div>
   </div>
 
-  <nav id="mobileNav" class="lg:hidden" hidden aria-label="Mobile navigation" style="border-top:1px solid var(--line);background:rgba(8,8,15,.98)">
-    <div class="wrap" style="padding-block:12px;display:grid;gap:2px">
-      <a class="mnav" href="/services">Services</a>
-      <a class="mnav" href="/latest">What's new</a>
-      <a class="mnav" href="/gallery">Our work</a>
-      <a class="mnav" href="/how">How it works</a>
-      <a class="mnav" href="/reviews">Reviews</a>
-      <a class="mnav" href="/faq">FAQ</a>
-      <a class="mnav" href="/contact">Contact</a>
-      <a href="/book" class="btn btn-primary" style="margin-top:10px"><i class="fas fa-calendar-check"></i>Get a free quote</a>
+  <nav id="mobileNav" class="lg:hidden" hidden aria-label="Mobile navigation" style="border-top:1px solid var(--line);background:rgba(11,11,13,.98)">
+    <div class="wrap" style="padding-block:10px 18px;display:grid">
+      <a class="mnav" href="/services"><i class="fas fa-layer-group"></i>Services</a>
+      <a class="mnav" href="/gallery"><i class="fas fa-images"></i>Gallery</a>
+      <a class="mnav" href="/reviews"><i class="fas fa-star"></i>Reviews</a>
+      <a class="mnav" href="/contact"><i class="fas fa-phone-alt"></i>Contact</a>
+      <a href="/book" class="btn btn-primary" style="margin-top:16px"><i class="fas fa-calendar-check"></i>Book now</a>
     </div>
   </nav>
 </header>
@@ -441,7 +430,7 @@
                wants too, and stated plainly so it is a choice, not a trick.
                Unticking it changes nothing about whether we receive the
                enquiry: the form is still the record. -->
-          <label for="alsoWhatsapp" class="mt-4 flex items-start gap-3 p-4 rounded-xl border-2 border-[rgba(34,197,94,0.32)] bg-[rgba(34,197,94,0.10)] cursor-pointer hover:bg-[rgba(34,197,94,0.18)] transition">
+          <label for="alsoWhatsapp" class="mt-4 flex items-start gap-3 p-4 rounded-xl border-2 border-[rgba(212,175,55,0.32)] bg-[rgba(212,175,55,0.10)] cursor-pointer hover:bg-[rgba(212,175,55,0.18)] transition">
             <input type="checkbox" id="alsoWhatsapp" checked
                    class="mt-0.5 w-5 h-5 accent-[var(--live)] flex-none cursor-pointer">
             <span>
@@ -470,7 +459,7 @@
             <a href="tel:+254703925826" class="btn-touch bg-[var(--card)] border border-red-300 text-red-700 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-red-50 transition">
               <i class="fas fa-phone mr-1.5" aria-hidden="true"></i>Call us instead
             </a>
-            <a id="fallbackWa" href="#" target="_blank" rel="noopener" class="btn-touch bg-[var(--card)] border border-[rgba(34,197,94,0.35)] text-[#86efac] px-4 py-2 rounded-lg text-sm font-semibold hover:bg-[rgba(34,197,94,0.12)] transition">
+            <a id="fallbackWa" href="#" target="_blank" rel="noopener" class="btn-touch bg-[var(--card)] border border-[rgba(212,175,55,0.35)] text-[#e8cc72] px-4 py-2 rounded-lg text-sm font-semibold hover:bg-[rgba(212,175,55,0.12)] transition">
               <i class="fab fa-whatsapp mr-1.5" aria-hidden="true"></i>Send on WhatsApp
             </a>
           </div>
@@ -492,7 +481,7 @@
 
       <!-- ===== SUCCESS PANEL (replaces the form on success) ===== -->
       <section id="successPanel" class="hidden panel p-8 text-center animate-fade-up" role="status" aria-live="polite" tabindex="-1">
-        <div class="w-20 h-20 bg-[rgba(34,197,94,0.14)] rounded-full flex items-center justify-center mx-auto mb-5">
+        <div class="w-20 h-20 bg-[rgba(212,175,55,0.14)] rounded-full flex items-center justify-center mx-auto mb-5">
           <i class="fas fa-check text-4xl text-[var(--live)]" aria-hidden="true"></i>
         </div>
         <h2 class="text-2xl font-bold mb-2">Enquiry received!</h2>
@@ -540,7 +529,7 @@
 
         <!-- Shown only when the browser refused the automatic hand-off, so
              the client understands why nothing happened and what to tap. -->
-        <p id="waBlockedNote" class="hidden text-sm text-[#86efac] bg-[rgba(34,197,94,0.10)] border border-[rgba(34,197,94,0.32)] rounded-lg px-4 py-3 mt-4 max-w-md mx-auto">
+        <p id="waBlockedNote" class="hidden text-sm text-[#e8cc72] bg-[rgba(212,175,55,0.10)] border border-[rgba(212,175,55,0.32)] rounded-lg px-4 py-3 mt-4 max-w-md mx-auto">
           <i class="fab fa-whatsapp mr-1.5" aria-hidden="true"></i>
           Your browser blocked the WhatsApp pop-up. Tap <strong>Continue on WhatsApp</strong> above — your message is already written.
         </p>
@@ -579,13 +568,11 @@
   <div class="wrap">
     <div class="foot-grid">
       <div>
-        <a href="/" class="brand" style="margin-bottom:14px">
-          <img src="/IMAGES/LOGO/2.jpg" width="42" height="42" loading="lazy" alt="">
-          <span><span class="brand-name">LAWIE <span class="gold">SOUNDS</span></span><span class="brand-sub">Nyeri · Kenya</span></span>
+        <a href="/" class="brand">
+          <img src="/IMAGES/LOGO/2.jpg" width="46" height="46" loading="lazy" alt="">
+          <span><span class="brand-name">LAWIE <span class="gold">SOUNDS</span></span></span>
         </a>
-        <p style="font-size:13.5px;color:var(--text-faint);line-height:1.7;margin:14px 0 0;max-width:34ch">
-          Event entertainment, sound, lighting and live media across Nyeri, Mount Kenya and Kenya at large.
-        </p>
+        <p class="foot-tagline">Turning moments into memories.</p>
         <div class="foot-social">
           <a href="https://instagram.com/lawie_sounds" target="_blank" rel="noopener noreferrer" aria-label="Lawie Sounds on Instagram"><i class="fab fa-instagram"></i></a>
           <a href="https://facebook.com/lawie.sounds" target="_blank" rel="noopener noreferrer" aria-label="Lawie Sounds on Facebook"><i class="fab fa-facebook"></i></a>
@@ -595,20 +582,17 @@
       </div>
 
       <div>
-        <h4>Pages</h4>
+        <h4>Explore</h4>
         <div class="foot-links">
-          <a href="/services">All services</a>
+          <a href="/services">Services</a>
           <a href="/gallery">Gallery</a>
-          <a href="/book">Get a quote</a>
+          <a href="/book">Book now</a>
           <a href="/review">Leave a review</a>
         </div>
       </div>
 
       <div>
         <h4>Popular</h4>
-        <!-- The homepage replaces this with the live list from the API.
-             Everywhere else the nine standing services are the truth and a
-             fetch would be a round trip for a footer. -->
         <div class="foot-links" id="footerServices">
           <a href="/s/dj-mc-services">DJ &amp; MC Services</a>
           <a href="/s/public-address">Public Address Systems</a>
@@ -621,38 +605,38 @@
       <div>
         <h4>Contact</h4>
         <div class="foot-links">
-          <a href="tel:+254703925826"><i class="fas fa-phone-alt gold" style="width:18px"></i>+254 703 925 826</a>
-          <a href="tel:+254733925826"><i class="fas fa-mobile-screen gold" style="width:18px"></i>+254 733 925 826</a>
-          <a href="mailto:Lawiesounds@gmail.com"><i class="fas fa-envelope gold" style="width:18px"></i>Lawiesounds@gmail.com</a>
-          <span style="color:var(--text-muted);font-size:14px"><i class="fas fa-location-dot gold" style="width:18px"></i>Nyeri, Kenya</span>
+          <a href="tel:+254703925826"><i class="fas fa-phone-alt gold" style="width:22px"></i>0703 925 826</a>
+          <a href="tel:+254733925826"><i class="fas fa-mobile-screen gold" style="width:22px"></i>0733 925 826</a>
+          <a href="mailto:Lawiesounds@gmail.com"><i class="fas fa-envelope gold" style="width:22px"></i>Lawiesounds@gmail.com</a>
+          <span style="color:var(--text-muted);font-size:16px"><i class="fas fa-location-dot gold" style="width:22px"></i>Nyeri, Kenya</span>
         </div>
       </div>
     </div>
 
     <div class="foot-bottom">
       <p style="margin:0">&copy; <span id="year">2026</span> Lawie Sounds. All rights reserved.</p>
-      <p style="margin:0">Site by <a href="https://www.linkedin.com/in/kelvin-ndegwa-409832289" target="_blank" rel="noopener noreferrer author" class="gold" style="text-decoration:none">Kelvin Ndegwa</a> · FullStack Engineer</p>
+      <p style="margin:0">Site by <a href="https://www.linkedin.com/in/kelvin-ndegwa-409832289" target="_blank" rel="noopener noreferrer author" class="gold" style="font-size:14px">Kelvin Ndegwa</a></p>
     </div>
   </div>
 </footer>
 
 <!-- Desktop floating actions -->
 <div class="floating-actions">
-  <a href="/call" style="background:#22c55e;color:#fff" aria-label="Call Lawie Sounds"><i class="fas fa-phone-alt"></i></a>
-  <a href="/wa" style="background:var(--wa);color:#04220f" aria-label="Message Lawie Sounds on WhatsApp"><i class="fab fa-whatsapp" style="font-size:20px"></i></a>
-  <button id="toTop" style="background:var(--gold);color:#14110a" aria-label="Back to top"><i class="fas fa-arrow-up"></i></button>
+  <a href="/call" aria-label="Call Lawie Sounds"><i class="fas fa-phone-alt"></i></a>
+  <a href="/wa" style="background:var(--wa);color:#04220f" aria-label="Message Lawie Sounds on WhatsApp"><i class="fab fa-whatsapp" style="font-size:22px"></i></a>
+  <button id="toTop" aria-label="Back to top"><i class="fas fa-arrow-up"></i></button>
 </div>
 
 <!-- Mobile thumb-zone action bar. The three things anyone actually wants
      from a phone, in the part of the screen a thumb reaches. -->
 <div class="mobile-bar">
-  <a href="/call" style="background:rgba(255,255,255,.07);color:#fff;border:1px solid var(--line)"><i class="fas fa-phone-alt"></i>Call</a>
-  <a href="/wa" style="background:var(--wa);color:#04220f"><i class="fab fa-whatsapp" style="font-size:17px"></i>WhatsApp</a>
-  <a href="#booking-form" style="background:var(--gold);color:#14110a"><i class="fas fa-pen-to-square"></i>The form</a>
+  <a href="/call" style="background:rgba(247,242,232,.08);color:#fff;border:1px solid var(--line-hi)"><i class="fas fa-phone-alt"></i>Call</a>
+  <a href="/wa" style="background:var(--wa);color:#04220f"><i class="fab fa-whatsapp" style="font-size:18px"></i>WhatsApp</a>
+  <a href="/book"><i class="fas fa-calendar-check"></i>Book now</a>
 </div>
 
 
-<script src="/js/site.js?v=2026-09-06"></script>
+<script src="/js/site.js?v=2026-12-09"></script>
 <script>
 (function () {
   'use strict';

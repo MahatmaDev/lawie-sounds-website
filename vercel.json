@@ -54,11 +54,11 @@
     }},
 
     { "src": "/latest/?",  "status": 301, "headers": { "Location": "/#latest",   "Cache-Control": "public, max-age=86400" }},
-    { "src": "/work/?",    "status": 301, "headers": { "Location": "/#work",     "Cache-Control": "public, max-age=86400" }},
-    { "src": "/how/?",     "status": 301, "headers": { "Location": "/#how",      "Cache-Control": "public, max-age=86400" }},
+    { "src": "/work/?",    "status": 301, "headers": { "Location": "/#gallery",     "Cache-Control": "public, max-age=86400" }},
+    { "src": "/how/?",     "status": 301, "headers": { "Location": "/#services",      "Cache-Control": "public, max-age=86400" }},
     { "src": "/reviews/?", "status": 301, "headers": { "Location": "/#reviews",  "Cache-Control": "public, max-age=86400" }},
-    { "src": "/about/?",   "status": 301, "headers": { "Location": "/#about",    "Cache-Control": "public, max-age=86400" }},
-    { "src": "/faq/?",     "status": 301, "headers": { "Location": "/#faq",      "Cache-Control": "public, max-age=86400" }},
+    { "src": "/about/?",   "status": 301, "headers": { "Location": "/#contact",    "Cache-Control": "public, max-age=86400" }},
+    { "src": "/faq/?",     "status": 301, "headers": { "Location": "/#contact",      "Cache-Control": "public, max-age=86400" }},
     { "src": "/contact/?", "status": 301, "headers": { "Location": "/#contact",  "Cache-Control": "public, max-age=86400" }},
 
     { "src": "/quote/?",   "status": 301, "headers": { "Location": "/book",   "Cache-Control": "public, max-age=86400" }},

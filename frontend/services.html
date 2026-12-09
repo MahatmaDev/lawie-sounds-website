@@ -37,7 +37,7 @@
        the timestamp atoms. This page adds only the sticky filter bar and
        the masonry strip, which exist nowhere else. -->
   <link rel="stylesheet" href="/css/theme.css?v=2026-12-09">
-  <link rel="stylesheet" href="/css/app.css?v=2026-12-09">
+  <link rel="stylesheet" href="/css/app.css?v=2026-12-10">
 
   <style>
     /* The filter bar stays reachable while the grid scrolls — with nine
@@ -174,13 +174,14 @@
       <div class="skel" style="height:42px;width:90px;border-radius:999px"></div>
       <div class="skel" style="height:42px;width:120px;border-radius:999px"></div>
     </div>
-    <p id="resultCount" aria-live="polite" style="font-size:12.5px;color:var(--text-faint);margin:0"></p>
+    <p id="resultCount" aria-live="polite" style="font-size:15px;color:var(--text-faint);margin:0"></p>
   </div>
 </div>
 
 <!-- ══════════════ SERVICES GRID ══════════════ -->
 <section style="padding:36px 0 80px">
   <div class="wrap">
+    <p class="tap-hint" style="margin:0 0 24px"><i class="fas fa-hand-pointer" aria-hidden="true"></i>Tap any card to select it — tap again to remove</p>
     <div id="skeletonLoader" class="svc-grid">
       <div class="skel svc-skel"></div>
       <div class="skel svc-skel"></div>
@@ -278,11 +279,11 @@
 <div class="tray" id="tray" role="region" aria-label="Your selected services">
   <span class="tray-count" id="trayCount">0</span>
   <span style="flex:1;min-width:150px">
-    <b id="trayTitle" style="display:block;font-size:14.5px">0 services selected</b>
-    <span id="trayNames" style="font-size:12.5px;color:var(--text-muted)"></span>
+    <b id="trayTitle" style="display:block;font-size:17px">0 services selected</b>
+    <span id="trayNames" style="font-size:15px;color:var(--text-muted)"></span>
   </span>
   <button type="button" id="trayClear" class="btn btn-ghost btn-sm">Clear</button>
-  <a id="trayGo" href="/book" class="btn btn-primary btn-sm"><i class="fas fa-arrow-right"></i>Get a quote</a>
+  <a id="trayGo" href="/book" class="btn btn-primary btn-sm">Book <i class="fas fa-arrow-right"></i></a>
 </div>
 
 <footer class="site-footer">
@@ -354,7 +355,7 @@
   <a href="/book"><i class="fas fa-calendar-check"></i>Book now</a>
 </div>
 
-<script src="/js/site.js?v=2026-12-09"></script>
+<script src="/js/site.js?v=2026-12-10"></script>
 <script>
 (() => {
   'use strict';
@@ -403,47 +404,13 @@
   // Shares its storage key with the homepage, so a selection made there
   // is still here — and vice versa. Someone who ticks two services on the
   // homepage and then comes to compare the rest does not start over.
-  const TRAY_KEY = 'lawie_quote_pick';
-  let picked = new Set();
-  try { picked = new Set(JSON.parse(sessionStorage.getItem(TRAY_KEY) || '[]')); } catch {}
+  const { picker } = window.LS;
 
-  const nameOf = (slug) => (SERVICES.find(s => s.slug === slug) || {}).name || slug;
-
-  function renderTray() {
-    const n = picked.size;
-    $('tray').classList.toggle('up', n > 0);
-    if (!n) return;
-    $('trayCount').textContent = String(n);
-    $('trayTitle').textContent = `${n} service${n === 1 ? '' : 's'} selected`;
-    const names = [...picked].map(nameOf);
-    $('trayNames').textContent = names.length > 2
-      ? `${names.slice(0, 2).join(', ')} +${names.length - 2} more`
-      : names.join(', ');
-    $('trayGo').href = '/book?service=' + encodeURIComponent([...picked].join(','));
-    try { sessionStorage.setItem(TRAY_KEY, JSON.stringify([...picked])); } catch {}
-  }
-
-  function togglePick(slug, cardEl) {
-    picked.has(slug) ? picked.delete(slug) : picked.add(slug);
-    const on = picked.has(slug);
-    cardEl.classList.toggle('picked', on);
-    const btn = cardEl.querySelector('.svc-pick');
-    btn.setAttribute('aria-pressed', String(on));
-    btn.innerHTML = on ? '<i class="fas fa-check"></i>Added to quote' : '<i class="fas fa-plus"></i>Add to quote';
-    renderTray();
-  }
-
-  $('trayClear').addEventListener('click', () => {
-    picked.clear();
-    try { sessionStorage.removeItem(TRAY_KEY); } catch {}
-    $$('.svc.picked').forEach(c => {
-      c.classList.remove('picked');
-      const b = c.querySelector('.svc-pick');
-      b.setAttribute('aria-pressed', 'false');
-      b.innerHTML = '<i class="fas fa-plus"></i>Add to quote';
-    });
-    renderTray();
-  });
+  const paintState = (on, card) => {
+    const btn = card.querySelector('.svc-pick');
+    btn.innerHTML = on ? '<i class="fas fa-check"></i>Selected' : '<i class="fas fa-plus"></i>Select';
+    btn.setAttribute('aria-label', `${on ? 'Remove' : 'Select'} ${card.dataset.name}`);
+  };
 
   // ── Price ────────────────────────────────────────────────────────
   // A visible entry price is the single biggest driver of enquiries here.
@@ -469,7 +436,6 @@
 
   function serviceCard(s) {
     const slug = esc(s.slug || s.id);
-    const on = picked.has(s.slug);
     const desc = s.shortDesc || s.short_desc || 'Professional event service by Lawie Sounds.';
     const feats = (s.features || []).map(featureLabel).filter(Boolean).slice(0, 3);
     const pkgs = (s.packages || []);
@@ -478,12 +444,13 @@
     const fresh = isNew(s.createdAt);
 
     return `
-      <article class="svc reveal${on ? ' picked' : ''}" data-slug="${slug}" data-cat="${esc(s.category || 'Other')}">
+      <article class="svc reveal" data-slug="${slug}" data-name="${esc(s.name)}" data-cat="${esc(s.category || 'Other')}">
         <div class="svc-media">
           <img src="${esc(serviceImage(s))}" alt="${esc(s.name)} by Lawie Sounds" loading="lazy" width="480" height="300"
                onerror="this.onerror=null;this.src='/IMAGES/LOGO/2.jpg'">
           <span class="svc-cat">${esc(s.category || 'Service')}</span>
-          ${fresh ? '<span class="stamp-new" style="position:absolute;top:12px;right:12px;z-index:3">New</span>' : ''}
+          ${fresh ? '<span class="stamp-new" style="position:absolute;top:48px;left:12px;z-index:3">New</span>' : ''}
+          <span class="svc-check" aria-hidden="true"><i class="fas fa-check"></i></span>
         </div>
         <div class="svc-body">
           <span class="svc-icon"><i class="fas ${esc(s.icon || 'fa-star')}"></i></span>
@@ -497,10 +464,8 @@
           ${priceBlock(s)}
         </div>
         <div class="svc-actions">
-          <button type="button" class="svc-pick" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Add'} ${esc(s.name)} ${on ? 'from' : 'to'} your quote">
-            <i class="fas fa-${on ? 'check' : 'plus'}"></i>${on ? 'Added to quote' : 'Add to quote'}
-          </button>
-          <a class="svc-more" href="/s/${slug}" aria-label="See details for ${esc(s.name)}">Details<i class="fas fa-arrow-right" style="font-size:11px"></i></a>
+          <button type="button" class="svc-pick" aria-pressed="false"></button>
+          <a class="svc-more" href="/s/${slug}" aria-label="More about ${esc(s.name)}">Details</a>
         </div>
       </article>`;
   }
@@ -528,10 +493,7 @@
     if (!list.length) return;
 
     grid.innerHTML = list.map(serviceCard).join('');
-    grid.querySelectorAll('.svc-pick').forEach(btn => {
-      const card = btn.closest('.svc');
-      btn.addEventListener('click', () => togglePick(card.dataset.slug, card));
-    });
+    grid.querySelectorAll('.svc').forEach(card => picker.bind(card, card.dataset.slug, { onChange: paintState }));
     observeReveals(grid);
   }
 
@@ -643,10 +605,10 @@
     const res = await api('/api/services');
     const live = (res?.data || []).filter(s => s.isActive !== false);
     SERVICES = live.length ? live : FALLBACK_SERVICES;
+    picker.setCatalogue(SERVICES);
 
     renderFilters();
     renderServices();
-    renderTray();
     writeSchema();
 
     // Was anything added recently? Worth a line in the header — it is the

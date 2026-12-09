@@ -420,7 +420,14 @@
   // TOAST
   // ══════════════════════════════════════════════════════════════════
   let toastEl = null, toastTimer = null;
-  function toast(message, kind = 'good') {
+  /**
+   * toast('Saved')                                   — a plain confirmation
+   * toast('Removed', 'good', { action: { label: 'Undo', fn } }) — with a
+   * single recovery action. Forgiveness is what makes a fast one-tap
+   * interface safe: a mis-tap costs one more tap, never a search for what
+   * just changed.
+   */
+  function toast(message, kind = 'good', { action = null, ms = 4200, icon = null } = {}) {
     if (!toastEl) {
       toastEl = document.createElement('div');
       toastEl.className = 'toast';
@@ -429,11 +436,206 @@
       document.body.appendChild(toastEl);
     }
     toastEl.className = `toast ${kind}`;
-    toastEl.innerHTML = `<i class="fas fa-${kind === 'bad' ? 'circle-exclamation' : 'circle-check'}"></i><span>${esc(message)}</span>`;
+    const ic = icon || (kind === 'bad' ? 'circle-exclamation' : 'circle-check');
+    toastEl.innerHTML = `<i class="fas fa-${esc(ic)}"></i><span>${esc(message)}</span>` +
+      (action ? `<button type="button" class="toast-action">${esc(action.label)}</button>` : '');
+    if (action) {
+      toastEl.querySelector('.toast-action').addEventListener('click', () => {
+        toastEl.classList.remove('up');
+        action.fn();
+      }, { once: true });
+    }
+    // Never sit on top of the booking tray — float just above it.
+    const tray = document.getElementById('tray');
+    toastEl.style.bottom = tray && tray.classList.contains('up')
+      ? `${Math.round(window.innerHeight - tray.getBoundingClientRect().top + 10)}px`
+      : '';
     requestAnimationFrame(() => toastEl.classList.add('up'));
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove('up'), 4200);
+    toastTimer = setTimeout(() => toastEl.classList.remove('up'), action ? Math.max(ms, 5000) : ms);
   }
+
+  // ══════════════════════════════════════════════════════════════════
+  // SERVICE PICKER — "tap a card, it's chosen"
+  //
+  // One implementation for the homepage and /services, so the gesture
+  // means the same thing everywhere and a choice made on one page is
+  // still there on the other (shared sessionStorage key).
+  //
+  // The design leans on a few well-established behavioural principles:
+  //   · Fitts's law     — the whole card is the target, not a small button.
+  //   · Affordance      — every card carries an empty checkbox circle,
+  //                       the most widely understood "you can pick this".
+  //   · Feedback ≤ 0.4s — check pops, card turns red, the phone gives a
+  //                       tiny vibration, and a chip flies into the tray
+  //                       so the eye learns where choices are collected.
+  //   · Forgiveness     — tap again to remove; every change offers Undo.
+  //   · No occlusion    — confirmation appears IN the tray ("✓ added",
+  //                       Clear → Undo for a few seconds), never as a
+  //                       popup over the cards: a floating toast sat on
+  //                       top of the next card and ate a hurried user's
+  //                       next tap.
+  //   · Goal gradient   — the tray counts up and names the next step
+  //                       ("Book 3 services"), which pulls people to finish.
+  //   · Recognition over recall — the tray lists what was chosen.
+  //
+  // Pages call:
+  //   LS.picker.setCatalogue([{slug, name}, ...])
+  //   LS.picker.bind(cardEl, slug, { onChange })   // per card
+  // ══════════════════════════════════════════════════════════════════
+  const picker = (() => {
+    const KEY = 'lawie_quote_pick';
+    let set;
+    try { set = new Set(JSON.parse(sessionStorage.getItem(KEY) || '[]')); } catch { set = new Set(); }
+    let names = new Map();
+    const cards = new Map();   // slug -> [{ el, onChange }]
+    const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let flash = null;   // { text, undo, timer } — transient confirmation in the tray
+    const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify([...set])); } catch {} };
+    const nameOf = (slug) => names.get(slug) || slug.replace(/-/g, ' ');
+
+    function setCatalogue(list) {
+      names = new Map(list.map((s) => [s.slug, s.name]));
+      // Anything chosen in an earlier visit that no longer exists is dropped.
+      if (list.length) for (const slug of [...set]) if (!names.has(slug)) set.delete(slug);
+      save(); renderTray();
+    }
+
+    function paint(slug) {
+      for (const { el, onChange } of cards.get(slug) || []) {
+        const on = set.has(slug);
+        el.classList.toggle('picked', on);
+        el.querySelectorAll('[aria-pressed]').forEach((b) => b.setAttribute('aria-pressed', String(on)));
+        onChange && onChange(on, el);
+      }
+    }
+
+    function renderTray(bump) {
+      const n = set.size;
+      // Every "Book" on the page carries the selection, so whichever one a
+      // visitor presses, the form arrives with their services ticked.
+      const bookHref = n ? '/book?service=' + encodeURIComponent([...set].join(',')) : '/book';
+      $$('.mobile-bar a[href^="/book"], .site-header a.btn[href^="/book"]').forEach((l) => { l.href = bookHref; });
+      const tray = $('tray');
+      if (!tray) return;
+      tray.classList.toggle('up', n > 0);
+      if (!n) return;
+      const count = $('trayCount');
+      if (count) {
+        count.textContent = String(n);
+        if (bump && !reduce()) { count.classList.remove('bump'); void count.offsetWidth; count.classList.add('bump'); }
+      }
+      const list = [...set].map(nameOf);
+      const title = $('trayTitle'), names = $('trayNames'), clr = $('trayClear');
+      if (title) {
+        title.innerHTML = flash
+          ? `<i class="fas fa-circle-check" style="color:var(--gold);margin-right:6px"></i>${esc(flash.text)}`
+          : `${n} service${n === 1 ? '' : 's'} selected`;
+      }
+      if (names) names.textContent = flash
+        ? `${n} selected`
+        : (list.length > 2 ? `${list.slice(0, 2).join(', ')} +${list.length - 2} more` : list.join(', '));
+      if (clr) clr.innerHTML = flash ? '<i class="fas fa-rotate-left"></i>Undo' : 'Clear';
+      const go = $('trayGo');
+      if (go) {
+        go.href = '/book?service=' + encodeURIComponent([...set].join(','));
+        go.innerHTML = `Book ${n === 1 ? 'this service' : n + ' services'} <i class="fas fa-arrow-right"></i>`;
+      }
+    }
+
+    // A small chip travels from the card's checkbox to the tray counter.
+    // It answers "where did my choice go?" without a word of copy.
+    function fly(fromEl) {
+      const to = $('trayCount');
+      if (!fromEl || !to || reduce()) return;
+      const a = fromEl.getBoundingClientRect(), b = to.getBoundingClientRect();
+      if (!b.width) return;   // tray not laid out yet
+      const dot = document.createElement('span');
+      dot.className = 'pick-fly';
+      dot.innerHTML = '<i class="fas fa-check"></i>';
+      dot.style.left = `${a.left + a.width / 2 - 16}px`;
+      dot.style.top  = `${a.top + a.height / 2 - 16}px`;
+      document.body.appendChild(dot);
+      const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+      const dy = b.top + b.height / 2 - (a.top + a.height / 2);
+      const anim = dot.animate([
+        { transform: 'translate(0,0) scale(1)', opacity: 1 },
+        { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 60}px) scale(1.1)`, opacity: 1, offset: 0.5 },
+        { transform: `translate(${dx}px, ${dy}px) scale(.4)`, opacity: 0.2 },
+      ], { duration: 650, easing: 'cubic-bezier(.22,.61,.36,1)' });
+      anim.onfinish = () => dot.remove();
+    }
+
+    function toggle(slug, sourceEl, { silent = false } = {}) {
+      const adding = !set.has(slug);
+      adding ? set.add(slug) : set.delete(slug);
+      save(); paint(slug);
+      // Wait a frame so the tray has slid into place before the chip flies.
+      requestAnimationFrame(() => { renderTray(true); if (adding) setTimeout(() => fly(sourceEl), 60); });
+      try { if (navigator.vibrate) navigator.vibrate(adding ? 12 : [8, 40, 8]); } catch {}
+      if (silent) { endFlash(); return; }
+      if (set.size === 0) {
+        // The tray has just gone, so there is nowhere to confirm in place.
+        toast(`${nameOf(slug)} removed`, 'good', { icon: 'circle-minus', ms: 3000,
+          action: { label: 'Undo', fn: () => toggle(slug, null, { silent: true }) } });
+        return;
+      }
+      startFlash(`${nameOf(slug)} ${adding ? 'added' : 'removed'}`, () => toggle(slug, null, { silent: true }));
+    }
+
+    function startFlash(text, undo) {
+      if (flash) clearTimeout(flash.timer);
+      flash = { text, undo, timer: setTimeout(endFlash, 4000) };
+      renderTray();
+    }
+    function endFlash() {
+      if (!flash) return;
+      clearTimeout(flash.timer); flash = null; renderTray();
+    }
+
+    function clear() {
+      const before = [...set];
+      if (!before.length) return;
+      set.clear(); save();
+      before.forEach(paint); renderTray();
+      toast('Selection cleared', 'good', {
+        icon: 'eraser',
+        action: { label: 'Undo', fn: () => { before.forEach((s) => set.add(s)); save(); before.forEach(paint); renderTray(); } },
+      });
+    }
+
+    /**
+     * Make a card selectable by a tap anywhere on it. Links inside the card
+     * (e.g. "More about…") still navigate, and a drag/scroll never selects —
+     * the browser only fires `click` for a genuine tap.
+     */
+    function bind(el, slug, { onChange } = {}) {
+      // Grids re-render on filter/search; forget cards no longer on the page.
+      const live = (cards.get(slug) || []).filter((c) => c.el.isConnected && c.el !== el);
+      live.push({ el, onChange });
+      cards.set(slug, live);
+      el.dataset.pickable = '';
+      el.addEventListener('click', (ev) => {
+        if (ev.target.closest('a[href]')) return;
+        if (window.getSelection && String(window.getSelection()).length > 2) return;   // they were selecting text
+        ev.preventDefault();
+        toggle(slug, el.querySelector('.pick-check, .svc-check') || el);
+      });
+      paint(slug);
+    }
+
+    function wireTray() {
+      $('trayClear')?.addEventListener('click', () => {
+        if (flash) { const u = flash.undo; endFlash(); u(); } else clear();
+      });
+      renderTray();
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireTray, { once: true });
+    else wireTray();
+
+    return { has: (s) => set.has(s), list: () => [...set], toggle, clear, bind, setCatalogue, renderTray };
+  })();
 
   // ══════════════════════════════════════════════════════════════════
   // LIGHTBOX
@@ -601,7 +803,7 @@
     WA_NUMBER, SITE, BOOK_URL,
     $, $$, esc, safeHref, api, onReturn,
     timeAgo, prettyDate, prettyDateTime, fullDate, isNew, endsIn, countdown, stamp, hydrateStamps, parseDate,
-    observeReveals, scrollToSection, toast, lightbox, track,
+    observeReveals, scrollToSection, toast, lightbox, track, picker,
     mediaSrc, mediaSrcset,
   };
 })();

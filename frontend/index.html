@@ -38,7 +38,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
   <link rel="stylesheet" href="/css/theme.css?v=2026-12-09">
-  <link rel="stylesheet" href="/css/app.css?v=2026-12-09">
+  <link rel="stylesheet" href="/css/app.css?v=2026-12-10">
 
   <style>
     /* ══════════════════════════════════════════════════════════════
@@ -152,15 +152,6 @@
     .pick-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 1s var(--ease); }
     .pick:hover .pick-media img { transform: scale(1.04); }
 
-    .pick-check {
-      position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; border-radius: 50%;
-      display: grid; place-items: center; font-size: 18px;
-      background: rgba(11,11,13,.35); color: transparent; border: 2.5px solid #fff;
-      box-shadow: 0 4px 14px rgba(0,0,0,.3);
-      transition: background-color var(--t-fast), color var(--t-fast), transform var(--t-med) var(--ease);
-    }
-    .pick.picked .pick-check { background: var(--red); border-color: var(--red); color: #fff; transform: scale(1.08); }
-
     .pick-body { padding: 18px 20px 6px; display: grid; gap: 6px; }
     .pick-name { display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 700; line-height: 1.3; color: var(--text); }
     .pick-name i { color: var(--gold-ink); font-size: 18px; width: 22px; text-align: center; flex: none; }
@@ -187,7 +178,7 @@
     @media (max-width: 639px) {
       .pick-hit { display: grid; grid-template-columns: 112px 1fr; grid-template-rows: 1fr auto; }
       .pick-media { grid-row: 1 / span 2; aspect-ratio: auto; height: 100%; min-height: 128px; }
-      .pick-check { top: 8px; right: auto; left: 8px; width: 36px; height: 36px; font-size: 15px; }
+      .pick-check { top: 8px; right: auto; left: 8px; width: 38px; height: 38px; font-size: 15px; }
       .pick-body { padding: 14px 14px 4px; }
       .pick-name { font-size: 19px; }
       .pick-name i { display: none; }
@@ -390,8 +381,8 @@
       <span class="eyebrow">Our services</span>
       <h2 class="section-title">What does your event need?</h2>
       <div class="how-to" aria-label="How to book">
-        <span><b>1</b>Tap the services you want</span>
-        <span><b>2</b>Press <strong>&nbsp;Book selected</strong></span>
+        <span><b>1</b>Tap each service you need</span>
+        <span><b>2</b>Press <strong>&nbsp;Book</strong></span>
       </div>
     </div>
 
@@ -414,7 +405,7 @@
     <p style="margin:2px 0 0;font-size:15px;color:var(--text-muted)" id="trayNames"></p>
   </div>
   <button type="button" class="btn btn-ghost btn-sm" id="trayClear">Clear</button>
-  <a href="/book" class="btn btn-primary btn-sm" id="trayGo">Book selected <i class="fas fa-arrow-right"></i></a>
+  <a href="/book" class="btn btn-primary btn-sm" id="trayGo">Book <i class="fas fa-arrow-right"></i></a>
 </div>
 
 <!-- ══════════════ 3. GALLERY ══════════════ -->
@@ -585,7 +576,7 @@
   </div>
 </div>
 
-<script src="/js/site.js?v=2026-12-09"></script>
+<script src="/js/site.js?v=2026-12-10"></script>
 <script>
 (() => {
   'use strict';
@@ -701,50 +692,15 @@
   // 2. SERVICES — one tap selects, the tray carries the selection to
   // the booking form (?service=a,b), which ticks each one.
   // ══════════════════════════════════════════════════════════════════
-  const TRAY_KEY = 'lawie_quote_pick';
-  let picked = new Set();
-  try { picked = new Set(JSON.parse(sessionStorage.getItem(TRAY_KEY) || '[]')); } catch {}
-
+  const { picker } = window.LS;
   let SERVICES = [];
-  const nameOf = (slug) => (SERVICES.find(s => s.slug === slug) || {}).name || slug;
 
-  function renderTray(bump) {
-    const tray = $('tray');
-    const n = picked.size;
-    tray.classList.toggle('up', n > 0);
-    try { sessionStorage.setItem(TRAY_KEY, JSON.stringify([...picked])); } catch {}
-    if (!n) return;
-    const count = $('trayCount');
-    count.textContent = String(n);
-    if (bump && !reduceMotion) { count.classList.remove('bump'); void count.offsetWidth; count.classList.add('bump'); }
-    $('trayTitle').textContent = `${n} service${n === 1 ? '' : 's'} selected`;
-    const names = [...picked].map(nameOf);
-    $('trayNames').textContent = names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2} more` : names.join(', ');
-    $('trayGo').href = '/book?service=' + encodeURIComponent([...picked].join(','));
-  }
-
-  function paintPick(card) {
-    const on = picked.has(card.dataset.slug);
-    card.classList.toggle('picked', on);
-    const hit = card.querySelector('.pick-hit');
-    hit.setAttribute('aria-pressed', String(on));
+  // The visible state label follows the shared selection.
+  const paintState = (on, card) => {
     card.querySelector('.pick-state').innerHTML = on
       ? '<i class="fas fa-check"></i>Selected'
       : '<i class="fas fa-plus"></i>Select';
-  }
-
-  function togglePick(card) {
-    const slug = card.dataset.slug;
-    picked.has(slug) ? picked.delete(slug) : picked.add(slug);
-    paintPick(card);
-    renderTray(true);
-  }
-
-  $('trayClear').addEventListener('click', () => {
-    picked.clear();
-    $$('.pick').forEach(paintPick);
-    renderTray();
-  });
+  };
 
   function shortDesc(s) {
     const d = s.shortDesc || s.short_desc || '';
@@ -774,10 +730,7 @@
   function renderServices() {
     const grid = $('svcGrid');
     grid.innerHTML = SERVICES.map(pickCard).join('');
-    $$('.pick', grid).forEach(card => {
-      paintPick(card);
-      card.querySelector('.pick-hit').addEventListener('click', () => togglePick(card));
-    });
+    $$('.pick', grid).forEach(card => picker.bind(card, card.dataset.slug, { onChange: paintState }));
     observeReveals(grid);
   }
 
@@ -811,12 +764,10 @@
     const res = await api('/api/services');
     const live = (res?.data || []).filter(s => s.isActive !== false);
     SERVICES = live.length ? live : FALLBACK_SERVICES;
-    // Anything picked in an earlier visit that no longer exists is dropped.
-    picked = new Set([...picked].filter(slug => SERVICES.some(s => s.slug === slug)));
+    picker.setCatalogue(SERVICES);
     renderServices();
     renderFooterServices();
     writeServiceSchema();
-    renderTray();
   }
 
   // ══════════════════════════════════════════════════════════════════
@@ -983,7 +934,6 @@
   // ══════════════════════════════════════════════════════════════════
   // BOOT
   // ══════════════════════════════════════════════════════════════════
-  renderTray();
   loadServices();
   loadLatest();
   loadReviews();

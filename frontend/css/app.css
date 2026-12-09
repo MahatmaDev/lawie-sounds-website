@@ -381,12 +381,75 @@ img { max-width: 100%; }
 }
 .svc-pick:hover { background: var(--red-soft); }
 .svc.picked .svc-pick { background: var(--red); color: #fff; border-color: var(--red); }
+/* "Details" is deliberately quiet: one strong action per card (select),
+   one optional one (read more). Two equal buttons would make a hurried
+   visitor stop and choose between them (Hick's law). */
 .svc-more {
-  min-height: 50px; padding: 0 18px; border-radius: 999px; font-size: 15px; font-weight: 700;
-  color: var(--text-muted); background: transparent; border: 2px solid var(--line-hi);
-  display: inline-flex; align-items: center; gap: 7px; text-decoration: none; transition: all var(--t-fast);
+  min-height: 48px; padding: 0 6px; font-size: 15px; font-weight: 600;
+  color: var(--text-muted); background: none; border: 0;
+  display: inline-flex; align-items: center; text-decoration: underline;
+  text-underline-offset: 4px; text-decoration-color: var(--line-hi); transition: color var(--t-fast);
 }
-.svc-more:hover { color: var(--text); border-color: var(--gold-line); }
+.svc-more:hover { color: var(--text); text-decoration-color: var(--gold); }
+
+/* ── Tap-to-select (shared by the homepage and /services) ───────────── */
+/* The whole card is the target. The checkbox circle is the signifier,
+   the red ring + filled check is the state, and both change within one
+   frame of the tap. */
+[data-pickable] { cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; }
+[data-pickable]:active { transform: scale(.985); transition-duration: .08s; }
+
+.svc-check, .pick-check {
+  position: absolute; top: 12px; right: 12px; z-index: 3;
+  width: 46px; height: 46px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 18px;
+  background: rgba(11,11,13,.40); color: rgba(255,255,255,0); border: 2.5px solid #fff;
+  box-shadow: 0 4px 14px rgba(0,0,0,.35);
+  transition: background-color var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+}
+/* Hover previews the result: a "+" appears before anything is committed. */
+@media (hover: hover) {
+  [data-pickable]:not(.picked):hover .svc-check,
+  [data-pickable]:not(.picked):hover .pick-check { color: #fff; background: rgba(214,18,26,.55); }
+  [data-pickable]:not(.picked):hover .svc-check i::before,
+  [data-pickable]:not(.picked):hover .pick-check i::before { content: '\2b'; }
+}
+.picked .svc-check, .picked .pick-check {
+  background: var(--red); border-color: var(--red); color: #fff;
+  animation: checkPop .38s var(--ease);
+}
+@keyframes checkPop { 0% { transform: scale(.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+
+/* A selected photo is washed slightly red, so the state reads even when
+   the checkbox is out of the eye's focus. */
+.svc-media::before, .pick-media::before {
+  content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: rgba(214,18,26,.28); opacity: 0; transition: opacity var(--t-med) var(--ease);
+}
+.picked .svc-media::before, .picked .pick-media::before { opacity: 1; }
+
+/* The tap hint that tells a hurried visitor the rule in five words. */
+.tap-hint {
+  display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 999px;
+  background: var(--red-soft); border: 1px solid var(--red-line); color: var(--text);
+  font-size: 16px; font-weight: 600;
+}
+.tap-hint i { color: var(--red-text); animation: tapNudge 1.6s var(--ease) 3 .8s; }
+.on-ivory .tap-hint i { color: var(--red); }
+@keyframes tapNudge { 0%,100% { transform: none; } 40% { transform: translateY(3px) scale(.9); } }
+
+/* The chip that flies from a card into the tray. */
+.pick-fly {
+  position: fixed; z-index: 96; width: 32px; height: 32px; border-radius: 50%;
+  display: grid; place-items: center; pointer-events: none;
+  background: var(--red); color: #fff; font-size: 14px; box-shadow: var(--sh-red);
+}
+
+.toast-action {
+  margin-left: 6px; min-height: 40px; padding: 0 16px; border-radius: 999px; cursor: pointer;
+  background: var(--ivory); color: var(--ink-on-ivory); border: 0; font: 700 15px var(--font-body);
+}
+.toast-action:hover { background: #fff; }
 
 /* ── Skeletons ──────────────────────────────────────────────────────── */
 .skel { border-radius: var(--r-lg); border: 1.5px solid var(--line); background: linear-gradient(100deg, rgba(128,128,128,.08) 30%, rgba(128,128,128,.16) 50%, rgba(128,128,128,.08) 70%); background-size: 220% 100%; animation: shimmer 1.6s linear infinite; }
@@ -414,7 +477,11 @@ img { max-width: 100%; }
 .tray-count { width: 42px; height: 42px; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 18px; flex: none; }
 .tray-count.bump { animation: bump .4s var(--ease); }
 @keyframes bump { 40% { transform: scale(1.18); } }
-@media (max-width: 640px) { .tray { bottom: 84px; } }
+@media (max-width: 640px) {
+  .tray { bottom: 84px; gap: 10px 12px; padding: 12px; }
+  /* The next step gets the full width of the thumb zone. */
+  .tray #trayGo { flex: 1 1 100%; min-height: 52px; font-size: 17px; }
+}
 
 /* ── Steps ──────────────────────────────────────────────────────────── */
 .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; counter-reset: step; }
@@ -561,6 +628,9 @@ img { max-width: 100%; }
   transition: transform .4s var(--ease);
 }
 .toast.up { transform: translate(-50%, 0); }
+/* A toast never blocks what is under it — only its own button is live. */
+.toast { pointer-events: none; }
+.toast .toast-action { pointer-events: auto; }
 .toast.good i { color: var(--gold); }
 .toast.bad  i { color: var(--bad); }
 @media (max-width: 640px) { .toast { bottom: 88px; } }

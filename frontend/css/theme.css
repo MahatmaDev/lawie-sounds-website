@@ -1,103 +1,136 @@
 /* ============================================================================
-   LAWIE SOUNDS — THE THEME
-   The single source of colour for every page: the public site AND the admin
-   dashboard. Nothing else may define a brand colour.
+   LAWIE SOUNDS — THE THEME  (2026-12 brand revamp)
+   The single source of colour and type for every page: the public site AND
+   the admin dashboard. Nothing else may define a brand colour.
 
-   WHY THIS FILE EXISTS
-   --------------------
-   Before it, the public site was gold on near-black and the dashboard was
-   violet on grey, using eight hues: 311 purple utilities, 182 yellow, 172
-   green, 151 red, 65 blue, 33 orange, 8 indigo, 5 pink. The tool the owner
-   worked in every day looked like a different company from the site his
-   clients saw — and every new screen picked whichever hue felt right that
-   afternoon, so the drift compounded.
+   THE BRAND IS THE LOGO: red on black.
+   ------------------------------------
+   The previous palette (yellow-gold + sky blue on blue-black) had drifted away
+   from the logo, and the client review found the site "crowded with too many
+   colours". The palette is now three colours on one neutral ground:
 
-   THREE BRAND COLOURS. ONE SAFETY COLOUR. THAT IS ALL.
+     --red     PRIMARY.   The brand. Primary buttons, the selected state,
+                          the one thing on a screen you are meant to press.
+     --gold    SECONDARY. Premium accent: highlights, prices, icons, stars,
+                          the tagline. Never a button fill on public pages.
+     --ivory   THIRD.     Warm light neutral. Body text on dark, and the
+                          background of "reading" sections, where dark text
+                          on a light ground is easiest for older eyes.
 
-     --ink     the ground everything sits on, and its neutral ramp
-     --gold    the brand, and every primary action
-     --cool    information, links, positive states
-     --danger  RESERVED. Irreversible actions and failed states, nothing else.
+     --ink     the ground (logo black) and its neutral ramp.
+     --danger  RESERVED for destructive actions and failures. Because the
+               brand is now red, danger is ALWAYS paired with an icon and a
+               word, and destructive buttons are drawn outlined, never as a
+               solid fill — so Delete can never look like Book.
 
-   Danger is not a fourth brand colour and must not be used decoratively. It
-   earns its place by being rare: if red appears on a screen, something on that
-   screen destroys data or has failed. Making Delete look like Save on a
-   dashboard that deletes client bookings would be a safety regression, which
-   is the one reason the palette is 3 + 1 rather than 3.
-
-   COLOUR IS NEVER THE ONLY CHANNEL. Status badges carry an icon and a word as
-   well as a hue — roughly one man in twelve cannot separate the red and green
-   the old badges relied on, and a colour-only signal fails for all of them.
+   READABILITY (most bookings come from people aged 35–80)
+   -------------------------------------------------------
+   · Body text 18px, line-height 1.65; nothing a client must read below 14px.
+   · Text contrast ≥ 7:1 for body copy (WCAG AAA), ≥ 4.5:1 everywhere else.
+   · Red is never used for small text on black (it fails contrast) — use
+     --red-text, which is lifted for dark grounds.
+   · Touch targets ≥ 48px.
    ============================================================================ */
 
 :root {
   /* ── The three ────────────────────────────────────────────────────────── */
-  --ink:         #08080f;
-  --gold:        #facc15;
-  --cool:        #38bdf8;
+  --red:         #d6121a;   /* white text on it: 5.3:1 */
+  --gold:        #d4af37;   /* on --ink: 9.4:1 */
+  --ivory:       #f7f2e8;   /* on --ink: 17.6:1 */
 
-  /* ── The fourth, reserved ─────────────────────────────────────────────── */
-  --danger:      #f87171;
-
-  /* ── Ink ramp: surfaces and neutral text ──────────────────────────────── */
-  --ink-deep:    #05050a;
-  --ink-raised:  #0f0f1a;
-  --card:        #12121f;
-  --card-hi:     #17172a;
-  --line:        rgba(255, 255, 255, 0.08);
-  --line-hi:     rgba(255, 255, 255, 0.16);
-
-  --text:        #f8fafc;
-  --text-soft:   #d9d9e6;
-  --text-muted:  #a1a1b5;
-  --text-faint:  #6c6c82;
+  /* ── Red, expanded ────────────────────────────────────────────────────── */
+  --red-deep:    #a80d14;   /* hover / pressed */
+  --red-bright:  #ef2b32;
+  --red-text:    #ff5a5f;   /* red text on a dark ground: 5.6:1 */
+  --red-soft:    rgba(214, 18, 26, 0.12);
+  --red-line:    rgba(214, 18, 26, 0.45);
 
   /* ── Gold, expanded ───────────────────────────────────────────────────── */
-  --gold-deep:   #eab308;
-  --gold-ink:    #78600a;   /* text on a gold fill */
-  --gold-soft:   rgba(250, 204, 21, 0.12);
-  --gold-line:   rgba(250, 204, 21, 0.28);
+  --gold-deep:   #b8932a;
+  --gold-light:  #e8cc72;
+  --gold-ink:    #6b5414;   /* gold-family text on ivory: 6.9:1 */
+  --gold-soft:   rgba(212, 175, 55, 0.12);
+  --gold-line:   rgba(212, 175, 55, 0.38);
 
-  /* ── Cool, expanded ───────────────────────────────────────────────────── */
-  --cool-deep:   #0ea5e9;
-  --cool-soft:   rgba(56, 189, 248, 0.12);
-  --cool-line:   rgba(56, 189, 248, 0.30);
+  /* ── Ivory, expanded ──────────────────────────────────────────────────── */
+  --ivory-deep:  #ece4d4;
+  --ivory-card:  #fffdf8;
+  --ink-on-ivory:#1b1714;   /* text on ivory: 16:1 */
+  --muted-on-ivory: #57504a;/* 7.4:1 */
 
-  /* ── Danger, expanded ─────────────────────────────────────────────────── */
-  --danger-deep: #ef4444;
-  --danger-soft: rgba(248, 113, 113, 0.12);
-  --danger-line: rgba(248, 113, 113, 0.32);
+  /* ── Ink ramp: surfaces and neutral text (logo black) ─────────────────── */
+  --ink:         #0b0b0d;
+  --ink-deep:    #060607;
+  --ink-raised:  #131316;
+  --card:        #18181c;
+  --card-hi:     #1f1f24;
+  --line:        rgba(247, 242, 232, 0.10);
+  --line-hi:     rgba(247, 242, 232, 0.20);
+
+  --text:        var(--ivory);
+  --text-soft:   #e6e0d4;
+  --text-muted:  #bdb6aa;   /* 10:1 */
+  --text-faint:  #8f897f;   /* 5.6:1 — meta only */
+
+  /* ── Danger, reserved ─────────────────────────────────────────────────── */
+  --danger:      #ff6b5e;
+  --danger-deep: #e5484d;
+  --danger-soft: rgba(255, 107, 94, 0.12);
+  --danger-line: rgba(255, 107, 94, 0.40);
+
+  /* ── Legacy aliases ───────────────────────────────────────────────────── */
+  /* Older pages and the dashboard still say --cool for "informational /
+     positive". There is no blue in the brand any more; those states now read
+     in ivory, and still carry an icon and a word. */
+  --cool:        var(--ivory);
+  --cool-deep:   var(--ivory-deep);
+  --cool-soft:   rgba(247, 242, 232, 0.08);
+  --cool-line:   rgba(247, 242, 232, 0.28);
 
   /* ── Signals kept out of the brand ────────────────────────────────────── */
-  /* WhatsApp's own green. Not ours to restyle: a WhatsApp button that is not
-     WhatsApp green stops being recognised as one, and recognition is the whole
-     value of that button. It appears nowhere except on WhatsApp affordances. */
+  /* WhatsApp's own green. Recognition is the whole value of that button, so
+     it appears on WhatsApp affordances and nowhere else. */
   --wa:          #25d366;
-  /* "Live" pulses. Mapped onto cool so it stays inside the palette. */
-  --live:        var(--cool);
+  --live:        var(--red-bright);
   --warn:        var(--gold);
   --bad:         var(--danger);
 
+  /* ── Type ─────────────────────────────────────────────────────────────── */
+  /* Display: Playfair Display — warm and ceremonial, suits weddings and
+     ruracio, and only ever used large (≥ 28px) where its fine strokes read.
+     Everything else: Inter — the most legible screen sans at small sizes. */
+  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-body:    'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fs-body:      18px;
+
+  /* ── Motion ───────────────────────────────────────────────────────────── */
+  /* One easing, three durations. Calm and purposeful: things settle into
+     place, nothing bounces, spins or loops for attention. */
+  --ease:        cubic-bezier(.22, .61, .36, 1);
+  --t-fast:      .18s;
+  --t-med:       .35s;
+  --t-slow:      .7s;
+
   /* ── Elevation ────────────────────────────────────────────────────────── */
-  --sh-1: 0 2px 8px rgba(0,0,0,.35);
-  --sh-2: 0 12px 32px rgba(0,0,0,.45);
-  --sh-3: 0 28px 70px rgba(0,0,0,.55);
-  --sh-gold: 0 18px 50px rgba(250,204,21,.22);
+  --sh-1: 0 2px 8px rgba(0,0,0,.30);
+  --sh-2: 0 12px 32px rgba(0,0,0,.40);
+  --sh-3: 0 24px 60px rgba(0,0,0,.50);
+  --sh-red:  0 14px 36px rgba(214,18,26,.30);
+  --sh-gold: 0 14px 36px rgba(212,175,55,.22);
 
   /* ── Geometry ─────────────────────────────────────────────────────────── */
   --r-sm: 10px;
-  --r-md: 16px;
-  --r-lg: 24px;
-  --r-xl: 32px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 28px;
 
-  --header-h: 72px;
+  --header-h: 76px;
 }
 
 /* ============================================================================
    STATUS
-   One vocabulary, used by the dashboard and by any public surface that shows
-   state. Each carries a colour AND an icon AND a word, so none of the three is
-   load-bearing on its own.
+   One vocabulary for the dashboard and any public surface that shows state.
+   Colour AND icon AND word — none of the three is load-bearing on its own.
    ============================================================================ */
 .status {
   display: inline-flex; align-items: center; gap: 6px;
@@ -108,35 +141,33 @@
 .status::before { font-family: 'Font Awesome 6 Free'; font-weight: 900; font-size: 10px; }
 
 /* Waiting on us. Gold, because it is the thing the owner should act on. */
-.status-pending   { background: var(--gold-soft);   color: var(--gold);   border-color: var(--gold-line); }
+.status-pending   { background: var(--gold-soft);  color: var(--gold);  border-color: var(--gold-line); }
 .status-pending::before   { content: '\f017'; }        /* clock */
 
 /* Agreed and on the books. */
-.status-confirmed { background: var(--cool-soft);   color: var(--cool);   border-color: var(--cool-line); }
+.status-confirmed { background: var(--cool-soft);  color: var(--ivory); border-color: var(--cool-line); }
 .status-confirmed::before { content: '\f00c'; }        /* check */
 
 /* Done. Deliberately quiet — a finished job needs no attention. */
-.status-completed { background: rgba(255,255,255,.06); color: var(--text-muted); border-color: var(--line); }
+.status-completed { background: rgba(255,255,255,.05); color: var(--text-muted); border-color: var(--line); }
 .status-completed::before { content: '\f560'; }        /* flag-checkered */
 
-/* Lost or withdrawn. The one non-destructive use of danger, because a
-   cancelled job IS the negative terminal state and reads as one. */
 .status-cancelled { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-line); }
 .status-cancelled::before { content: '\f00d'; }        /* times */
 
-.status-draft     { background: rgba(255,255,255,.05); color: var(--text-faint); border-color: var(--line); }
+.status-draft     { background: rgba(255,255,255,.04); color: var(--text-faint); border-color: var(--line); }
 .status-draft::before     { content: '\f044'; }        /* pen-to-square */
 
-.status-live      { background: var(--cool-soft);   color: var(--cool);   border-color: var(--cool-line); }
+.status-live      { background: var(--red-soft);   color: var(--red-text); border-color: var(--red-line); }
 .status-live::before      { content: '\f111'; }        /* circle */
 
 /* ============================================================================
    ACCESSIBILITY
    ============================================================================ */
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 2px;
-  border-radius: 4px;
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 6px;
 }
 
 @media (prefers-reduced-motion: reduce) {

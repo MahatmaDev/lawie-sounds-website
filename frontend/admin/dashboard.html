@@ -6,7 +6,7 @@
   <title>Dashboard | Lawie Sounds</title>
 
   <link rel="manifest" href="/admin/admin.webmanifest">
-  <meta name="theme-color" content="#08080f">
+  <meta name="theme-color" content="#0b0b0d">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/icon-180.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,7 +17,7 @@
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="/css/theme.css?v=2026-09-06">
+  <link rel="stylesheet" href="/css/theme.css?v=2026-12-09">
   <script>
     /* ══════════════════════════════════════════════════════════════════════
        THE PALETTE, REMAPPED AT SOURCE
@@ -31,39 +31,49 @@
        Rewriting seven hundred call sites would be a week of risk for a colour
        change. Remapping the palettes Tailwind generates from is thirty lines
        and cannot miss one. `bg-purple-600` still exists and still means
-       "primary" — it now resolves to gold.
+       "primary" — since the Dec 2026 brand revamp it resolves to the logo red.
 
-       THE RULE: ink, gold, cool. Plus red, which is reserved for irreversible
-       actions and failed states and appears nowhere else. Every other hue is
-       aliased onto one of the three, so a future screen written with
+       THE RULE: red (primary), gold (secondary), ivory/stone (third), on ink.
+       Danger is a separate deep maroon, reserved for irreversible actions and
+       failed states, so a Delete never looks like the red primary button.
+       Every other hue is aliased onto one of these, so a future screen written with
        `text-orange-400` out of habit lands inside the system instead of
        widening it.
        ══════════════════════════════════════════════════════════════════════ */
-    const GOLD = { 50:'#fefce8',100:'#fef9c3',200:'#fef08a',300:'#fde047',400:'#facc15',
-                   500:'#eab308',600:'#facc15',700:'#eab308',800:'#a16207',900:'#713f12' };
-    const COOL = { 50:'#f0f9ff',100:'#e0f2fe',200:'#bae6fd',300:'#7dd3fc',400:'#38bdf8',
-                   500:'#0ea5e9',600:'#38bdf8',700:'#0284c7',800:'#075985',900:'#0c4a6e' };
-    const DANGER = { 50:'#fef2f2',100:'#fee2e2',200:'#fecaca',300:'#fca5a5',400:'#f87171',
-                     500:'#ef4444',600:'#ef4444',700:'#b91c1c',800:'#991b1b',900:'#7f1d1d' };
-    /* The ink ramp. 800/900/950 are the surfaces the whole dashboard is built
-       from, and they match --card-hi / --card / --ink in theme.css exactly, so
-       a Tailwind panel and a hand-written one sit on the same ground. */
-    const INK  = { 50:'#f8fafc',100:'#eeeef4',200:'#d9d9e6',300:'#a1a1b5',400:'#8a8a9e',
-                   500:'#6c6c82',600:'#4a4a5c',700:'#2a2a3a',800:'#17172a',900:'#12121f',950:'#08080f' };
+    const RED  = { 50:'#fff1f1',100:'#ffe0e0',200:'#ffc5c6',300:'#ff9a9d',400:'#ff5a5f',
+                   500:'#ef2b32',600:'#d6121a',700:'#a80d14',800:'#870c12',900:'#5e0b0f' };
+    const GOLD = { 50:'#fbf7ea',100:'#f5ecc9',200:'#ecd993',300:'#e8cc72',400:'#d4af37',
+                   500:'#c29d2c',600:'#d4af37',700:'#b8932a',800:'#6b5414',900:'#4d3c10' };
+    /* "Informational / positive" used to be sky blue. The brand has no blue
+       any more, so it reads in the third colour's family: a warm stone ramp
+       from ivory down. 600-700 stay dark enough for white text (≥ 5.5:1). */
+    const STONE = { 50:'#fbf9f4',100:'#f7f2e8',200:'#ece4d4',300:'#d9d0c1',400:'#cfc6b6',
+                    500:'#8f857a',600:'#5f574e',700:'#4c453e',800:'#36312c',900:'#26221f' };
+    /* Danger is reserved for destructive actions. With a red brand it is
+       pushed to a deep maroon so a Delete fill can never be mistaken for the
+       red primary button; 400 stays a light coral for error TEXT on dark. */
+    const DANGER = { 50:'#fef2f2',100:'#fee2e2',200:'#fecaca',300:'#fca5a5',400:'#ff6b5e',
+                     500:'#8f1d1d',600:'#7a1616',700:'#621111',800:'#4d0e0e',900:'#3a0b0b' };
+    /* The ink ramp, warm-neutral to match the logo black. 800/900/950 match
+       --card-hi / --card / --ink in theme.css exactly. */
+    const INK  = { 50:'#f7f2e8',100:'#efe9de',200:'#e6e0d4',300:'#bdb6aa',400:'#a39c91',
+                   500:'#8f897f',600:'#4f4a44',700:'#2c2a28',800:'#1f1f24',900:'#18181c',950:'#0b0b0d' };
 
     tailwind.config = {
       theme: {
         extend: {
           colors: {
-            /* primary → gold */
-            purple: GOLD, violet: GOLD, yellow: GOLD, amber: GOLD, orange: GOLD,
-            /* informational / positive → cool */
-            green: COOL, emerald: COOL, blue: COOL, sky: COOL, indigo: COOL,
-            teal: COOL, cyan: COOL, pink: COOL,
+            /* primary → brand red */
+            purple: RED, violet: RED, fuchsia: RED,
+            /* secondary → gold */
+            yellow: GOLD, amber: GOLD, orange: GOLD,
+            /* informational / positive → stone (ivory family) */
+            green: STONE, emerald: STONE, blue: STONE, sky: STONE, indigo: STONE,
+            teal: STONE, cyan: STONE, pink: STONE, lime: STONE,
             /* reserved */
             red: DANGER, rose: DANGER,
             /* ground */
-            gray: INK, slate: INK, zinc: INK, neutral: INK,
+            gray: INK, slate: INK, zinc: INK, neutral: INK, stone: INK,
           },
         },
       },
@@ -87,37 +97,37 @@
     ::-webkit-scrollbar-track { background: var(--card); }
     ::-webkit-scrollbar-thumb { background: var(--gold-deep); border-radius: 3px; }
     
-    .table-row:hover { background-color: rgba(250, 204, 21, 0.05); }
+    .table-row:hover { background-color: rgba(212,175,55, 0.05); }
     
-    .spinner { width: 40px; height: 40px; border: 3px solid rgba(250, 204, 21, 0.2); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.8s linear infinite; }
+    .spinner { width: 40px; height: 40px; border: 3px solid rgba(212,175,55, 0.2); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
     
     .fade-in { animation: fadeIn 0.3s ease-out; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
     
-    .tab-active { border-bottom-color: var(--gold) !important; color: var(--gold) !important; }
+    .tab-active { border-bottom-color: var(--red) !important; color: var(--ivory) !important; }
     .swal2-popup select.swal2-input {
       color-scheme: dark;
-      background-color: #0b0b12 !important;
+      background-color: #0b0b0d !important;
       color: #f8fafc !important;
       border-color: #4b5563 !important;
     }
     .swal2-popup select.swal2-input option {
-      background-color: #12121f;
+      background-color: #18181c;
       color: #f8fafc;
     }
     .swal2-popup select.swal2-input option:checked {
-      background-color: #facc15;
+      background-color: #d4af37;
       color: #14110a;
     }
 
     /* ── Text on a gold fill ──────────────────────────────────────────────
        The palette remap above aliases purple/violet/yellow/amber/orange onto
-       the gold ramp, so bg-purple-600 paints #facc15 and bg-yellow-500 paints
-       #eab308. The body is text-gray-200 (#d9d9e6), and nothing in the class
+       the gold ramp (yellow/amber/orange), so bg-yellow-600 paints #d4af37 and bg-yellow-700 paints
+       #b8932a. The body is text-gray-200 (#d9d9e6), and nothing in the class
        strings overrides it — so a solid gold button rendered near-white text
        on near-yellow at about 1.4:1 and the label simply vanished. Hovering
-       darkened the fill to #eab308, which was just enough to see it. That is
+       darkened the fill to #b8932a, which was just enough to see it. That is
        what "only visible on hover" was.
 
        Rather than patch the thirty-odd call sites one at a time, anything
@@ -127,19 +137,18 @@
        written inline on the same element, whichever order Tailwind's CDN
        happens to inject its sheet in.
 
-       400-700 only. 800 and 900 are the dark end of the ramp (#a16207,
-       #713f12) and correctly keep light text. The /opacity variants are
+       400-700 only. 800 and 900 are the dark end of the ramp (#6b5414,
+       #4d3c10) and correctly keep light text. The /opacity variants are
        separate class names and are never matched. ── */
-    .bg-purple-400.bg-purple-400, .bg-purple-500.bg-purple-500,
-    .bg-purple-600.bg-purple-600, .bg-purple-700.bg-purple-700,
-    .bg-violet-400.bg-violet-400, .bg-violet-500.bg-violet-500,
-    .bg-violet-600.bg-violet-600, .bg-violet-700.bg-violet-700,
     .bg-yellow-400.bg-yellow-400, .bg-yellow-500.bg-yellow-500,
     .bg-yellow-600.bg-yellow-600, .bg-yellow-700.bg-yellow-700,
     .bg-amber-400.bg-amber-400,  .bg-amber-500.bg-amber-500,
     .bg-amber-600.bg-amber-600,  .bg-amber-700.bg-amber-700,
     .bg-orange-400.bg-orange-400, .bg-orange-500.bg-orange-500,
     .bg-orange-600.bg-orange-600, .bg-orange-700.bg-orange-700 { color: #14110a; }
+    /* Primary (purple → brand red) fills take white text: 5.3:1. */
+    .bg-purple-500.bg-purple-500, .bg-purple-600.bg-purple-600, .bg-purple-700.bg-purple-700,
+    .bg-violet-500.bg-violet-500, .bg-violet-600.bg-violet-600, .bg-violet-700.bg-violet-700 { color: #fff; }
     .modal-enter { animation: modalFadeIn 0.2s ease-out; }
     @keyframes modalFadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
     
@@ -176,12 +185,12 @@
       pointer-events: none;
     }
     .hero::before {
-      background: radial-gradient(circle, rgba(124,77,255,0.55), transparent 68%);
+      background: radial-gradient(circle, rgba(214,18,26,0.55), transparent 68%);
       top: -230px; left: -110px;
       animation: heroDriftA 22s ease-in-out infinite alternate;
     }
     .hero::after {
-      background: radial-gradient(circle, rgba(250,204,21,0.30), transparent 68%);
+      background: radial-gradient(circle, rgba(212,175,55,0.30), transparent 68%);
       bottom: -260px; right: -120px;
       animation: heroDriftB 27s ease-in-out infinite alternate;
     }
@@ -191,7 +200,7 @@
 
     /* The name is the loudest thing on the screen, on purpose. */
     .hero-name {
-      background: linear-gradient(95deg, #fff 15%, #c4b5fd 55%, #facc15 100%);
+      background: linear-gradient(95deg, #fff 15%, #e8cc72 55%, #d4af37 100%);
       -webkit-background-clip: text; background-clip: text;
       -webkit-text-fill-color: transparent;
     }
@@ -206,7 +215,7 @@
     }
     .hero-chip:hover {
       transform: translateY(-3px);
-      border-color: rgba(167,139,250,0.45);
+      border-color: rgba(255,90,95,0.45);
       background: rgba(255,255,255,0.07);
     }
 
@@ -261,7 +270,7 @@
 
     /* Kanban pipeline */
     .kanban-card { transition: all 0.2s ease; }
-    .kanban-card:hover { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(124,77,255,0.15); }
+    .kanban-card:hover { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(214,18,26,0.15); }
 
     /* Analytics */
     .health-bar { transition: width 0.6s cubic-bezier(0.4,0,0.2,1); }
@@ -679,7 +688,7 @@
 
     // A fortnight of enquiry counts as an inline SVG. No library, no request,
     // and it answers "are things moving?" faster than any number can.
-    function heroSparkline(counts, stroke = '#a78bfa') {
+    function heroSparkline(counts, stroke = '#ff5a5f') {
       const w = 132, h = 34, max = Math.max(1, ...counts);
       const step = counts.length > 1 ? w / (counts.length - 1) : w;
       const pts = counts.map((v, i) => [i * step, h - (v / max) * (h - 4) - 2]);
@@ -770,7 +779,7 @@
                 ${cta.label}
               </button>
               <div class="flex items-center gap-2.5 text-xs text-gray-500">
-                ${heroSparkline(sparkData, role === 'manager' ? '#facc15' : '#a78bfa')}
+                ${heroSparkline(sparkData, role === 'manager' ? '#d4af37' : '#ff5a5f')}
                 <span class="whitespace-nowrap">${total} ${sparkLabel}<br><span class="text-gray-600">last 14 days</span></span>
               </div>
             </div>
@@ -929,8 +938,8 @@
         const unpriced   = store.bookings.filter(b => ['confirmed','completed'].includes(b.status)
                                                     && (b.agreedAmount === null || b.agreedAmount === undefined)).length;
         const items = [];
-        if (unanswered) items.push({ icon:'fa-clock', color:'#f59e0b', text:`<strong>${unanswered}</strong> enquir${unanswered===1?'y':'ies'} awaiting a first reply`, tab:'bookings' });
-        if (unpriced)   items.push({ icon:'fa-coins', color:'#facc15', text:`<strong>${unpriced}</strong> won job${unpriced===1?'':'s'} with no agreed price recorded`, tab:'bookings' });
+        if (unanswered) items.push({ icon:'fa-clock', color:'#b8932a', text:`<strong>${unanswered}</strong> enquir${unanswered===1?'y':'ies'} awaiting a first reply`, tab:'bookings' });
+        if (unpriced)   items.push({ icon:'fa-coins', color:'#d4af37', text:`<strong>${unpriced}</strong> won job${unpriced===1?'':'s'} with no agreed price recorded`, tab:'bookings' });
 
         if (!items.length) {
           return `<div class="flex items-center gap-3 bg-gray-900 border border-gray-800 rounded-xl px-5 py-3 mb-6">
@@ -977,7 +986,7 @@
         </div>
       </div>`;
       const chartCanvas = document.getElementById('bookingsChart');
-      if (chartCanvas) { if (bookingsChart) bookingsChart.destroy(); bookingsChart = new Chart(chartCanvas, { type: 'line', data: { labels: last6.map(m => m.label), datasets: [{ label: 'Bookings', data: chartCounts, borderColor: '#facc15', backgroundColor: 'rgba(250, 204, 21, 0.1)', fill: true, tension: 0.4 }] }, options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { labels: { color: '#9ca3af' } } }, scales: { y: { ticks: { color: '#9ca3af' }, beginAtZero: true, precision: 0 }, x: { ticks: { color: '#9ca3af' } } } } }); }
+      if (chartCanvas) { if (bookingsChart) bookingsChart.destroy(); bookingsChart = new Chart(chartCanvas, { type: 'line', data: { labels: last6.map(m => m.label), datasets: [{ label: 'Bookings', data: chartCounts, borderColor: '#d4af37', backgroundColor: 'rgba(212,175,55, 0.1)', fill: true, tension: 0.4 }] }, options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { labels: { color: '#9ca3af' } } }, scales: { y: { ticks: { color: '#9ca3af' }, beginAtZero: true, precision: 0 }, x: { ticks: { color: '#9ca3af' } } } } }); }
     }
 
     // ==================== MANAGER DASHBOARD ====================
@@ -1290,8 +1299,8 @@
     function editEvent(id) { openEventForm(id); }
 
     async function deleteEvent(id) {
-      const result = await Swal.fire({ title: 'Delete event?', text: 'This action cannot be undone', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444', confirmButtonText: 'Delete', background: '#1e1e2a', color: '#fff' });
-      if (result.isConfirmed) { store.events = store.events.filter(e => e.id !== id); await apiRequest('DELETE', `/api/admin/events/${id}`); renderEvents(); updateStats(); Swal.fire({ icon: 'success', title: 'Event deleted!', timer: 1500, showConfirmButton: false, background: '#1e1e2a', color: '#fff' }); }
+      const result = await Swal.fire({ title: 'Delete event?', text: 'This action cannot be undone', icon: 'warning', showCancelButton: true, confirmButtonColor: '#7a1616', confirmButtonText: 'Delete', background: '#18181c', color: '#fff' });
+      if (result.isConfirmed) { store.events = store.events.filter(e => e.id !== id); await apiRequest('DELETE', `/api/admin/events/${id}`); renderEvents(); updateStats(); Swal.fire({ icon: 'success', title: 'Event deleted!', timer: 1500, showConfirmButton: false, background: '#18181c', color: '#fff' }); }
     }
 
     // Duplicate an event (for quick creation of similar events)
@@ -1314,7 +1323,7 @@
       await apiRequest('POST', '/api/admin/events', duplicatedEvent);
       renderEvents();
       
-      Swal.fire({ icon: 'success', title: 'Event Duplicated!', text: 'You can now edit the copy', timer: 2000, showConfirmButton: false, background: '#1e1e2a', color: '#fff' });
+      Swal.fire({ icon: 'success', title: 'Event Duplicated!', text: 'You can now edit the copy', timer: 2000, showConfirmButton: false, background: '#18181c', color: '#fff' });
     }
 
     // Export event data as CSV
@@ -1355,7 +1364,7 @@
       a.click();
       URL.revokeObjectURL(url);
       
-      Swal.fire({ icon: 'success', title: 'Export Started!', text: 'CSV file is being downloaded', timer: 1500, showConfirmButton: false, background: '#1e1e2a', color: '#fff' });
+      Swal.fire({ icon: 'success', title: 'Export Started!', text: 'CSV file is being downloaded', timer: 1500, showConfirmButton: false, background: '#18181c', color: '#fff' });
     }
 
     function openEventForm(id = null) {
@@ -1455,7 +1464,7 @@
       const isRecurring = document.getElementById('eventRecurring')?.checked || false;
       
       if (!title || !date || !venue || !price) {
-        Swal.fire({ icon: 'error', title: 'Missing Fields', text: 'Please fill in all required fields', background: '#1e1e2a', color: '#fff' });
+        Swal.fire({ icon: 'error', title: 'Missing Fields', text: 'Please fill in all required fields', background: '#18181c', color: '#fff' });
         return;
       }
       
@@ -1486,13 +1495,13 @@
       );
 
       if (!result?.data) {
-        Swal.fire({ icon: 'error', title: 'Failed to Save Event', text: result?._error ? result.message : 'Unexpected response from server', background: '#1e1e2a', color: '#fff' });
+        Swal.fire({ icon: 'error', title: 'Failed to Save Event', text: result?._error ? result.message : 'Unexpected response from server', background: '#18181c', color: '#fff' });
         return;
       }
 
       if (currentEditId) {
         store.events = store.events.map(e => e.id === currentEditId ? result.data : e);
-        Swal.fire({ icon: 'success', title: 'Event Updated!', timer: 1500, showConfirmButton: false, background: '#1e1e2a', color: '#fff' });
+        Swal.fire({ icon: 'success', title: 'Event Updated!', timer: 1500, showConfirmButton: false, background: '#18181c', color: '#fff' });
       } else {
         store.events.push(result.data);
 
@@ -1508,9 +1517,9 @@
             const recurResult = await apiRequest('POST', '/api/admin/events', recurPayload);
             if (recurResult?.data) store.events.push(recurResult.data);
           }
-          Swal.fire({ icon: 'success', title: `Created ${recurringCount} recurring events!`, timer: 2000, showConfirmButton: false, background: '#1e1e2a', color: '#fff' });
+          Swal.fire({ icon: 'success', title: `Created ${recurringCount} recurring events!`, timer: 2000, showConfirmButton: false, background: '#18181c', color: '#fff' });
         } else {
-          Swal.fire({ icon: 'success', title: 'Event Created!', timer: 1500, showConfirmButton: false, background: '#1e1e2a', color: '#fff' });
+          Swal.fire({ icon: 'success', title: 'Event Created!', timer: 1500, showConfirmButton: false, background: '#18181c', color: '#fff' });
         }
       }
 
@@ -1908,7 +1917,7 @@
 
       const res = await apiRequest('PUT', `/api/admin/services/${id}`, { ...s, isActive: !s.isActive });
       if (res?._error) {
-        Swal.fire({ icon: 'error', title: 'Could not change', text: res.message, background: '#1e1e2a', color: '#fff' });
+        Swal.fire({ icon: 'error', title: 'Could not change', text: res.message, background: '#18181c', color: '#fff' });
         return;
       }
       store.services = store.services.map(x => x.id === id ? res.data : x);
@@ -2296,7 +2305,7 @@
     async function handleSvcImageFile(file) {
       if (!file) return;
       if (file.size > 10 * 1024 * 1024) {
-        Swal.fire({ icon: 'error', title: 'File too large', text: 'Maximum 10MB.', background: '#1e1e2a', color: '#fff' });
+        Swal.fire({ icon: 'error', title: 'File too large', text: 'Maximum 10MB.', background: '#18181c', color: '#fff' });
         return;
       }
       const dropLabel = document.getElementById('svcDropLabel');
@@ -2364,7 +2373,7 @@
 
     function addPackage() {
       if (!currentEditId) {
-        Swal.fire({ icon: 'info', title: 'Save the service first', text: 'A package has to belong to a saved service.', background: '#1e1e2a', color: '#fff' });
+        Swal.fire({ icon: 'info', title: 'Save the service first', text: 'A package has to belong to a saved service.', background: '#18181c', color: '#fff' });
         return;
       }
       editingPackageId = null;
@@ -2391,8 +2400,8 @@
       const ok = await Swal.fire({
         title: 'Delete this package?',
         html: '<p style="color:#9ca3af">"' + escapeHtml(pkg.name) + '" will be removed from the website.</p>',
-        icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444',
-        confirmButtonText: 'Delete', background: '#1e1e2a', color: '#fff',
+        icon: 'warning', showCancelButton: true, confirmButtonColor: '#7a1616',
+        confirmButtonText: 'Delete', background: '#18181c', color: '#fff',
       });
       if (!ok.isConfirmed) return;
 
@@ -2403,7 +2412,7 @@
         const wantHide = await Swal.fire({
           icon: 'warning', title: 'Cannot delete', text: res.message,
           showCancelButton: true, confirmButtonText: 'Deactivate instead',
-          background: '#1e1e2a', color: '#fff',
+          background: '#18181c', color: '#fff',
         });
         if (wantHide.isConfirmed) {
           await apiRequest('PUT', '/api/admin/packages/' + pkgId, { isActive: false });
@@ -2448,7 +2457,7 @@
           });
           return;
         }
-        Swal.fire({ icon: 'error', title: 'Could not save', text: res.message, background: '#1e1e2a', color: '#fff' });
+        Swal.fire({ icon: 'error', title: 'Could not save', text: res.message, background: '#18181c', color: '#fff' });
         return;
       }
 
@@ -2472,7 +2481,7 @@
 
       const res = await apiRequest('PUT', '/api/admin/packages/' + pkgId, { isActive: pkg.isActive === false });
       if (res?._error) {
-        Swal.fire({ icon: 'error', title: 'Could not change', text: res.message, background: '#1e1e2a', color: '#fff' });
+        Swal.fire({ icon: 'error', title: 'Could not change', text: res.message, background: '#18181c', color: '#fff' });
         return;
       }
       await refreshServicePackages(currentEditId);
@@ -2499,7 +2508,7 @@
 
       const res = await apiRequest('PATCH', `/api/admin/services/${currentEditId}/packages/reorder`, { items });
       if (res?._error) {
-        Swal.fire({ icon: 'error', title: 'Could not reorder', text: res.message, background: '#1e1e2a', color: '#fff' });
+        Swal.fire({ icon: 'error', title: 'Could not reorder', text: res.message, background: '#18181c', color: '#fff' });
         return;
       }
       await refreshServicePackages(currentEditId);
@@ -2522,8 +2531,8 @@
       const ok = await Swal.fire({
         title: 'Delete this service?',
         html: '<p style="color:#9ca3af">"' + escapeHtml((s && s.name) || '') + '" and its packages would be removed.</p>',
-        icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444',
-        confirmButtonText: 'Delete', background: '#1e1e2a', color: '#fff',
+        icon: 'warning', showCancelButton: true, confirmButtonColor: '#7a1616',
+        confirmButtonText: 'Delete', background: '#18181c', color: '#fff',
       });
       if (!ok.isConfirmed) return;
 
@@ -2532,7 +2541,7 @@
         const wantHide = await Swal.fire({
           icon: 'warning', title: 'Cannot delete', text: res.message,
           showCancelButton: true, confirmButtonText: 'Hide it instead',
-          background: '#1e1e2a', color: '#fff',
+          background: '#18181c', color: '#fff',
         });
         if (wantHide.isConfirmed) await toggleServiceActive(id);
         return;
@@ -2581,16 +2590,16 @@
         text: 'This action cannot be undone',
         icon: 'warning',
         showCancelButton: true,
-        confirmButtonColor: '#ef4444',
+        confirmButtonColor: '#7a1616',
         confirmButtonText: 'Delete',
-        background: '#1e1e2a',
+        background: '#18181c',
         color: '#fff'
       }).then((result) => {
         if (result.isConfirmed) {
           service.features.splice(idx, 1);
           apiRequest('PUT', `/api/admin/services/${currentEditId}`, service);
           openServiceForm(currentEditId);
-          Swal.fire({ icon: 'success', title: 'Feature deleted!', timer: 1500, showConfirmButton: false, background: '#1e1e2a', color: '#fff' });
+          Swal.fire({ icon: 'success', title: 'Feature deleted!', timer: 1500, showConfirmButton: false, background: '#18181c', color: '#fff' });
         }
       });
     }
@@ -2631,16 +2640,16 @@
         text: 'This action cannot be undone',
         icon: 'warning',
         showCancelButton: true,
-        confirmButtonColor: '#ef4444',
+        confirmButtonColor: '#7a1616',
         confirmButtonText: 'Delete',
-        background: '#1e1e2a',
+        background: '#18181c',
         color: '#fff'
       }).then((result) => {
         if (result.isConfirmed) {
           service.faqs.splice(idx, 1);
           apiRequest('PUT', `/api/admin/services/${currentEditId}`, service);
           openServiceForm(currentEditId);
-          Swal.fire({ icon: 'success', title: 'FAQ deleted!', timer: 1500, showConfirmButton: false, background: '#1e1e2a', color: '#fff' });
+          Swal.fire({ icon: 'success', title: 'FAQ deleted!', timer: 1500, showConfirmButton: false, background: '#18181c', color: '#fff' });
         }
       });
     }
@@ -2656,7 +2665,7 @@
       const isActive  = document.getElementById('serviceActive').checked;
 
       if (!name) {
-        Swal.fire({ icon: 'error', title: 'Missing Name', text: 'Please enter a service name.', background: '#1e1e2a', color: '#fff' });
+        Swal.fire({ icon: 'error', title: 'Missing Name', text: 'Please enter a service name.', background: '#18181c', color: '#fff' });
         return;
       }
 
@@ -2717,13 +2726,13 @@
             if (el) { el.textContent = m; el.classList.remove('hidden'); }
           });
           const first = document.querySelector('#modalForm .field-err:not(.hidden)');
-          if (!first) Swal.fire({ icon: 'error', title: 'Could not save', text: result.message, background: '#1e1e2a', color: '#fff' });
+          if (!first) Swal.fire({ icon: 'error', title: 'Could not save', text: result.message, background: '#18181c', color: '#fff' });
           return;
         }
         Swal.fire({
           icon: result.status === 403 ? 'info' : 'error',
           title: result.status === 403 ? 'Not your account\'s to change' : 'Could not save service',
-          text: result.message, background: '#1e1e2a', color: '#fff',
+          text: result.message, background: '#18181c', color: '#fff',
         });
         return;
       }
@@ -2766,7 +2775,7 @@
       const desc = document.getElementById('featureDesc').value;
 
       if (!title) {
-        Swal.fire({ icon: 'error', title: 'Missing Title', text: 'Feature title is required', background: '#1e1e2a', color: '#fff' });
+        Swal.fire({ icon: 'error', title: 'Missing Title', text: 'Feature title is required', background: '#18181c', color: '#fff' });
         return;
       }
 
@@ -2786,7 +2795,7 @@
       apiRequest('PUT', `/api/admin/services/${_featSvcId}`, service);
       closeModal();
       openServiceForm(_featSvcId);
-      Swal.fire({ icon: 'success', title: editingFeatureIndex !== null ? 'Feature updated!' : 'Feature added!', timer: 1500, showConfirmButton: false, background: '#1e1e2a', color: '#fff' });
+      Swal.fire({ icon: 'success', title: editingFeatureIndex !== null ? 'Feature updated!' : 'Feature added!', timer: 1500, showConfirmButton: false, background: '#18181c', color: '#fff' });
       editingFeatureIndex = null;
     }
 
@@ -2795,7 +2804,7 @@
       const a = document.getElementById('faqAnswer').value;
 
       if (!q || !a) {
-        Swal.fire({ icon: 'error', title: 'Missing Fields', text: 'Both question and answer are required', background: '#1e1e2a', color: '#fff' });
+        Swal.fire({ icon: 'error', title: 'Missing Fields', text: 'Both question and answer are required', background: '#18181c', color: '#fff' });
         return;
       }
 
@@ -2815,7 +2824,7 @@
       apiRequest('PUT', `/api/admin/services/${_faqSvcId}`, service);
       closeModal();
       openServiceForm(_faqSvcId);
-      Swal.fire({ icon: 'success', title: editingFaqIndex !== null ? 'FAQ updated!' : 'FAQ added!', timer: 1500, showConfirmButton: false, background: '#1e1e2a', color: '#fff' });
+      Swal.fire({ icon: 'success', title: editingFaqIndex !== null ? 'FAQ updated!' : 'FAQ added!', timer: 1500, showConfirmButton: false, background: '#18181c', color: '#fff' });
       editingFaqIndex = null;
     }
 
@@ -2837,7 +2846,7 @@
       if (result?.data) {
         store.services.push(result.data);
         renderServices();
-        Swal.fire({ icon: 'success', title: 'Service Duplicated!', text: 'The copy is saved as a draft — edit it to go live.', timer: 2500, showConfirmButton: false, background: '#1e1e2a', color: '#fff' });
+        Swal.fire({ icon: 'success', title: 'Service Duplicated!', text: 'The copy is saved as a draft — edit it to go live.', timer: 2500, showConfirmButton: false, background: '#18181c', color: '#fff' });
       }
     }
 
@@ -3056,12 +3065,12 @@ async function editBaseline() {
   const b = workUI.settings.find(s => s.key === 'events_baseline');
   const { value } = await Swal.fire({
     title: 'Events before this website',
-    width: 520, background: '#1e1e2a', color: '#fff',
+    width: 520, background: '#18181c', color: '#fff',
     html: `<div style="text-align:left;font-size:13px">
       <p style="color:#9ca3af;line-height:1.7;margin:0 0 14px">${escapeHtml(b.note || '')}</p>
       <input id="blValue" type="number" min="0" class="swal2-input" style="margin:0;width:100%" value="${b.value}">
     </div>`,
-    showCancelButton: true, confirmButtonText: 'Save', confirmButtonColor: '#facc15',
+    showCancelButton: true, confirmButtonText: 'Save', confirmButtonColor: '#d6121a',
     preConfirm: () => {
       const v = Number(document.getElementById('blValue').value);
       if (!Number.isFinite(v) || v < 0) { Swal.showValidationMessage('Enter a whole number.'); return false; }
@@ -3071,7 +3080,7 @@ async function editBaseline() {
   if (value === undefined) return;
 
   const res = await apiRequest('PUT', '/api/admin/site-settings/events_baseline', { value });
-  if (res?._error) return Swal.fire({ icon: 'error', title: 'Could not save', text: res.message, background: '#1e1e2a', color: '#fff' });
+  if (res?._error) return Swal.fire({ icon: 'error', title: 'Could not save', text: res.message, background: '#18181c', color: '#fff' });
   workUI.loaded = false;
   renderWork();
 }
@@ -3084,7 +3093,7 @@ async function openWorkForm(id = null) {
 
   const { value: form } = await Swal.fire({
     title: existing ? 'Edit event' : 'Add an event',
-    width: 620, background: '#1e1e2a', color: '#fff',
+    width: 620, background: '#18181c', color: '#fff',
     html: `
       <div style="text-align:left;font-size:13px;max-height:62vh;overflow:auto;padding-right:4px">
         <label style="display:block;margin-bottom:4px;color:#9ca3af">Title</label>
@@ -3131,14 +3140,14 @@ async function openWorkForm(id = null) {
         <div style="display:flex;flex-wrap:wrap;gap:6px">
           ${services.map(s => `
             <label style="display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid #374151;border-radius:999px;cursor:pointer;font-size:12px">
-              <input type="checkbox" class="wk-svc" value="${escapeHtml(s.slug)}" ${chosen.has(s.slug) ? 'checked' : ''} style="accent-color:#facc15">
+              <input type="checkbox" class="wk-svc" value="${escapeHtml(s.slug)}" ${chosen.has(s.slug) ? 'checked' : ''} style="accent-color:#d4af37">
               ${escapeHtml(s.name)}
             </label>`).join('')}
         </div>
       </div>`,
     showCancelButton: true,
     confirmButtonText: existing ? 'Save' : 'Create',
-    confirmButtonColor: '#facc15',
+    confirmButtonColor: '#d6121a',
     preConfirm: () => {
       const title = document.getElementById('wkTitle').value.trim();
       if (title.length < 2) { Swal.showValidationMessage('Give this event a title.'); return false; }
@@ -3164,7 +3173,7 @@ async function openWorkForm(id = null) {
     : await apiRequest('POST', '/api/admin/showcases', payload);
 
   if (res?._error) {
-    return Swal.fire({ icon: 'error', title: 'Could not save', text: res.fields ? Object.values(res.fields)[0] : res.message, background: '#1e1e2a', color: '#fff' });
+    return Swal.fire({ icon: 'error', title: 'Could not save', text: res.fields ? Object.values(res.fields)[0] : res.message, background: '#18181c', color: '#fff' });
   }
 
   // Sent after the event exists, and only when the owner actually touched the
@@ -3186,7 +3195,7 @@ async function setWorkStatus(id, status) {
       text: res.status === 409
         ? 'Open Curate and star the photographs you want the public to see, then publish.'
         : res.message,
-      background: '#1e1e2a', color: '#fff',
+      background: '#18181c', color: '#fff',
     });
   }
   workUI.loaded = false;
@@ -3199,7 +3208,7 @@ async function curateWork(id) {
     apiRequest('GET', `/api/admin/showcases/${id}`),
     apiRequest('GET', '/api/admin/gallery?limit=100'),
   ]);
-  if (detail?._error) return Swal.fire({ icon: 'error', title: 'Could not open', text: detail.message, background: '#1e1e2a', color: '#fff' });
+  if (detail?._error) return Swal.fire({ icon: 'error', title: 'Could not open', text: detail.message, background: '#18181c', color: '#fff' });
 
   const filed = detail.data.media || [];
   const filedIds = new Set(filed.map(m => m.id));
@@ -3208,20 +3217,20 @@ async function curateWork(id) {
   const thumb = (g) => g.renditions?.thumb?.url || g.renditions?.card?.url || g.thumbUrl || g.imageUrl || '';
 
   const tile = (g, starred) => `
-    <label style="position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;border:2px solid ${starred ? '#facc15' : '#374151'};cursor:pointer;display:block">
+    <label style="position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;border:2px solid ${starred ? '#d4af37' : '#374151'};cursor:pointer;display:block">
       <input type="checkbox" class="cw-star" value="${g.id}" ${starred ? 'checked' : ''}
-             style="position:absolute;top:4px;left:4px;z-index:2;width:16px;height:16px;accent-color:#facc15">
+             style="position:absolute;top:4px;left:4px;z-index:2;width:16px;height:16px;accent-color:#d4af37">
       <img src="${escapeHtml(thumb(g))}" alt="" style="width:100%;height:100%;object-fit:cover" loading="lazy">
-      ${starred ? '<span style="position:absolute;bottom:3px;right:4px;color:#facc15;font-size:11px"><i class="fas fa-star"></i></span>' : ''}
+      ${starred ? '<span style="position:absolute;bottom:3px;right:4px;color:#d4af37;font-size:11px"><i class="fas fa-star"></i></span>' : ''}
     </label>`;
 
   const res = await Swal.fire({
     title: `Curate — ${escapeHtml(detail.data.title)}`,
-    width: 780, background: '#1e1e2a', color: '#fff',
+    width: 780, background: '#18181c', color: '#fff',
     html: `
       <div style="text-align:left;font-size:13px">
         <p style="color:#9ca3af;line-height:1.65;margin:0 0 14px">
-          Tick a photograph to <strong style="color:#facc15">star it for the public page</strong>.
+          Tick a photograph to <strong style="color:#d4af37">star it for the public page</strong>.
           Eight to ten is plenty — a visitor deciding whether to hire you will not scroll past that,
           and every extra one costs them mobile data. The client still gets the full set in their album.
         </p>
@@ -3236,13 +3245,13 @@ async function curateWork(id) {
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;max-height:200px;overflow:auto;padding:2px">
           ${loose.length ? loose.map(g => `
             <label style="position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;border:1px solid #374151;cursor:pointer;display:block">
-              <input type="checkbox" class="cw-add" value="${g.id}" style="position:absolute;top:4px;left:4px;z-index:2;width:16px;height:16px;accent-color:#38bdf8">
+              <input type="checkbox" class="cw-add" value="${g.id}" style="position:absolute;top:4px;left:4px;z-index:2;width:16px;height:16px;accent-color:#d6121a">
               <img src="${escapeHtml(thumb(g))}" alt="" style="width:100%;height:100%;object-fit:cover" loading="lazy">
             </label>`).join('')
             : '<p style="color:#6b7280;grid-column:1/-1;margin:0">Every photograph is already filed under an event.</p>'}
         </div>
       </div>`,
-    showCancelButton: true, confirmButtonText: 'Save curation', confirmButtonColor: '#facc15',
+    showCancelButton: true, confirmButtonText: 'Save curation', confirmButtonColor: '#d6121a',
     preConfirm: () => {
       const starred = new Set([...document.querySelectorAll('.cw-star:checked')].map(c => c.value));
       return {
@@ -3272,14 +3281,14 @@ async function curateWork(id) {
       text: /last highlight/.test(saved.message || '')
         ? 'This event is live and that was its last starred photograph. Star another one first, or unpublish the event.'
         : saved.message,
-      background: '#1e1e2a', color: '#fff',
+      background: '#18181c', color: '#fff',
     });
   }
 
   workUI.loaded = false;
   galleryUI.loaded = false;
   renderWork();
-  Swal.fire({ icon: 'success', title: `${saved.data.highlightCount} on the website`, timer: 1500, showConfirmButton: false, background: '#1e1e2a', color: '#fff' });
+  Swal.fire({ icon: 'success', title: `${saved.data.highlightCount} on the website`, timer: 1500, showConfirmButton: false, background: '#18181c', color: '#fff' });
 }
 
 // ── Render ─────────────────────────────────────────────────────
@@ -3461,7 +3470,7 @@ async function confirmPermanentMediaDelete(label) {
     showCancelButton: true,
     confirmButtonColor: '#dc2626',
     confirmButtonText: 'Delete permanently',
-    background: '#1e1e2a',
+    background: '#18181c',
     color: '#fff',
   });
   return result.isConfirmed;
@@ -3474,7 +3483,7 @@ async function openMediaManager(offset = 0) {
     return Swal.fire({
       icon: 'error', title: 'Could not load media',
       text: response.message || 'Please try again.',
-      background: '#1e1e2a', color: '#fff',
+      background: '#18181c', color: '#fff',
     });
   }
 
@@ -3489,7 +3498,7 @@ async function openMediaManager(offset = 0) {
   };
   const rows = assets.map(asset => `
     <div style="display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #272737">
-      <div style="width:52px;height:52px;background:#11111b;border-radius:6px;overflow:hidden">
+      <div style="width:52px;height:52px;background:#131316;border-radius:6px;overflow:hidden">
         ${albumThumb(asset.renditions) ? `<img src="${escapeHtml(albumThumb(asset.renditions))}" alt="" style="width:100%;height:100%;object-fit:cover">` : ''}
       </div>
       <div style="min-width:0;text-align:left">
@@ -3513,7 +3522,7 @@ async function openMediaManager(offset = 0) {
              ${rows || '<p style="color:#9ca3af;padding:20px">No stored media found.</p>'}
            </div>
            ${hasMore ? '<button type="button" data-load-more style="margin-top:12px;border:0;border-radius:6px;padding:7px 12px;background:#272737;color:#e5e7eb;cursor:pointer">Load more</button>' : ''}`,
-    background: '#1e1e2a',
+    background: '#18181c',
     color: '#fff',
     showConfirmButton: false,
     showCloseButton: true,
@@ -3532,7 +3541,7 @@ async function openMediaManager(offset = 0) {
             await Swal.fire({
               icon: 'error', title: 'Delete failed',
               text: deletion.message || 'The item could not be fully deleted. You can retry.',
-              background: '#1e1e2a', color: '#fff',
+              background: '#18181c', color: '#fff',
             });
           } else {
             store.gallery = store.gallery.filter(item => item.assetId !== asset.assetId);
@@ -3703,23 +3712,23 @@ function showAlbumLink(url, isNew, accessCode = '') {
     html: `
       <p style="font-size:13px;color:#cbd5e1;margin-bottom:12px">
         ${isNew ? 'This album starts as a draft. Choose photos or videos, add one media type only, then publish it before sending the link and passcode to the client separately.' : 'The previous link no longer works.'}
-        <strong style="color:#facc15">It is shown only once</strong> — we store it hashed, so it
+        <strong style="color:#d4af37">It is shown only once</strong> — we store it hashed, so it
         cannot be read back later. Copy it now.
       </p>
       <input id="albumLinkBox" readonly value="${escapeHtml(url)}"
-             style="width:100%;padding:10px;border-radius:8px;border:1px solid #374151;background:#0b0b12;color:#fff;font-size:12px">
+             style="width:100%;padding:10px;border-radius:8px;border:1px solid #374151;background:#0b0b0d;color:#fff;font-size:12px">
       ${isNew ? `<p style="font-size:12px;color:#9ca3af;margin:12px 0 5px">Client passcode</p>
         <input id="albumPasscodeBox" readonly value="${escapeHtml(accessCode)}"
-               style="width:100%;padding:10px;border-radius:8px;border:1px solid #374151;background:#0b0b12;color:#fff;font-size:14px">` : ''}`,
-    background: '#1e1e2a', color: '#fff',
-    confirmButtonText: 'Copy link', confirmButtonColor: '#7c3aed',
+               style="width:100%;padding:10px;border-radius:8px;border:1px solid #374151;background:#0b0b0d;color:#fff;font-size:14px">` : ''}`,
+    background: '#18181c', color: '#fff',
+    confirmButtonText: 'Copy link', confirmButtonColor: '#d6121a',
     showDenyButton: isNew, denyButtonText: 'Copy passcode', denyButtonColor: '#374151',
     showCancelButton: true, cancelButtonText: 'Done',
   }).then(r => {
     const text = r.isDenied ? accessCode : r.isConfirmed ? url : '';
     if (!text) return;
     navigator.clipboard.writeText(text)
-      .then(() => Swal.fire({ icon: 'success', title: r.isDenied ? 'Passcode copied' : 'Link copied', timer: 1200, showConfirmButton: false, background: '#1e1e2a', color: '#fff' }))
+      .then(() => Swal.fire({ icon: 'success', title: r.isDenied ? 'Passcode copied' : 'Link copied', timer: 1200, showConfirmButton: false, background: '#18181c', color: '#fff' }))
       .catch(() => document.getElementById(r.isDenied ? 'albumPasscodeBox' : 'albumLinkBox')?.select());
   });
 }
@@ -3730,12 +3739,12 @@ function showAlbumPasscode(accessCode) {
     title: 'Passcode updated',
     html: `<p style="font-size:13px;color:#cbd5e1;margin-bottom:12px">The album link is unchanged. Send this new passcode to the client separately; it will not be shown again.</p>
       <input id="albumPasscodeBox" readonly value="${escapeHtml(accessCode)}"
-             style="width:100%;padding:10px;border-radius:8px;border:1px solid #374151;background:#0b0b12;color:#fff;font-size:14px">`,
-    background: '#1e1e2a', color: '#fff', confirmButtonText: 'Copy passcode', confirmButtonColor: '#7c3aed',
+             style="width:100%;padding:10px;border-radius:8px;border:1px solid #374151;background:#0b0b0d;color:#fff;font-size:14px">`,
+    background: '#18181c', color: '#fff', confirmButtonText: 'Copy passcode', confirmButtonColor: '#d6121a',
   }).then(r => {
     if (!r.isConfirmed) return;
     navigator.clipboard.writeText(accessCode)
-      .then(() => Swal.fire({ icon: 'success', title: 'Passcode copied', timer: 1200, showConfirmButton: false, background: '#1e1e2a', color: '#fff' }))
+      .then(() => Swal.fire({ icon: 'success', title: 'Passcode copied', timer: 1200, showConfirmButton: false, background: '#18181c', color: '#fff' }))
       .catch(() => document.getElementById('albumPasscodeBox')?.select());
   });
 }
@@ -3757,7 +3766,7 @@ async function openAlbumForm(id = null) {
   const { value: form } = await Swal.fire({
     title: existing ? 'Edit album' : 'New album',
     width: 560,
-    background: '#1e1e2a', color: '#fff',
+    background: '#18181c', color: '#fff',
     html: `
       <div style="text-align:left;font-size:13px">
         <label style="display:block;margin-bottom:4px;color:#9ca3af">Album title</label>
@@ -3795,7 +3804,7 @@ async function openAlbumForm(id = null) {
       </div>`,
     showCancelButton: true,
     confirmButtonText: existing ? 'Save' : 'Create album',
-    confirmButtonColor: '#7c3aed',
+    confirmButtonColor: '#d6121a',
     preConfirm: () => {
       const title = document.getElementById('alTitle').value.trim();
       if (title.length < 2) { Swal.showValidationMessage('Give the album a title.'); return false; }
@@ -3847,7 +3856,7 @@ async function openAlbumForm(id = null) {
     : await apiRequest('POST', '/api/admin/albums', payload);
 
   if (res?._error) {
-    return Swal.fire({ icon: 'error', title: 'Could not save', text: res.fields ? Object.values(res.fields)[0] : res.message, background: '#1e1e2a', color: '#fff' });
+    return Swal.fire({ icon: 'error', title: 'Could not save', text: res.fields ? Object.values(res.fields)[0] : res.message, background: '#18181c', color: '#fff' });
   }
 
   albumsUI.loaded = false;
@@ -3861,8 +3870,8 @@ async function setAlbumStatus(id, status) {
     const ok = await Swal.fire({
       title: 'Withdraw this album?', icon: 'warning',
       html: '<p style="font-size:13px;color:#cbd5e1">The client\'s link stops working immediately. The media are not deleted, and you can publish it again later.</p>',
-      showCancelButton: true, confirmButtonText: 'Withdraw', confirmButtonColor: '#ef4444',
-      background: '#1e1e2a', color: '#fff',
+      showCancelButton: true, confirmButtonText: 'Withdraw', confirmButtonColor: '#7a1616',
+      background: '#18181c', color: '#fff',
     });
     if (!ok.isConfirmed) return;
   }
@@ -3873,7 +3882,7 @@ async function setAlbumStatus(id, status) {
       return Swal.fire({
         icon: 'error', title: 'Could not check album readiness',
         text: detail.message || 'Please try again before publishing.',
-        background: '#1e1e2a', color: '#fff',
+        background: '#18181c', color: '#fff',
       });
     }
 
@@ -3888,8 +3897,8 @@ async function setAlbumStatus(id, status) {
         showCancelButton: true,
         confirmButtonText: 'Manage media',
         cancelButtonText: 'Later',
-        confirmButtonColor: '#facc15',
-        background: '#1e1e2a', color: '#fff',
+        confirmButtonColor: '#d6121a',
+        background: '#18181c', color: '#fff',
       });
       if (next.isConfirmed) await openAlbumItems(id);
       return;
@@ -3915,8 +3924,8 @@ async function setAlbumStatus(id, status) {
         showCancelButton: true,
         confirmButtonText: 'Manage media',
         cancelButtonText: 'Later',
-        confirmButtonColor: '#7c3aed',
-        background: '#1e1e2a', color: '#fff',
+        confirmButtonColor: '#d6121a',
+        background: '#18181c', color: '#fff',
       });
       if (next.isConfirmed) await openAlbumItems(id);
       return;
@@ -3930,7 +3939,7 @@ async function setAlbumStatus(id, status) {
       confirmButtonText: `Publish ${pluralLabel}`,
       cancelButtonText: 'Review media',
       confirmButtonColor: '#16a34a',
-      background: '#1e1e2a', color: '#fff',
+      background: '#18181c', color: '#fff',
     });
     if (!confirmPublish.isConfirmed) {
       if (confirmPublish.dismiss === Swal.DismissReason.cancel) await openAlbumItems(id);
@@ -3949,8 +3958,8 @@ async function setAlbumStatus(id, status) {
         showCancelButton: true,
         confirmButtonText: 'Manage media',
         cancelButtonText: 'Later',
-        confirmButtonColor: '#facc15',
-        background: '#1e1e2a', color: '#fff',
+        confirmButtonColor: '#d6121a',
+        background: '#18181c', color: '#fff',
       });
       if (next.isConfirmed) await openAlbumItems(id);
       return;
@@ -3961,14 +3970,14 @@ async function setAlbumStatus(id, status) {
         icon: 'warning',
         title: 'Set a client passcode',
         text: 'Edit this album and save a PIN or password before publishing it.',
-        background: '#1e1e2a', color: '#fff',
+        background: '#18181c', color: '#fff',
       });
     }
 
     return Swal.fire({
       icon: 'warning', title: 'Could not update',
       text: message || 'Please try again.',
-      background: '#1e1e2a', color: '#fff',
+      background: '#18181c', color: '#fff',
     });
   }
   albumsUI.loaded = false;
@@ -3979,13 +3988,13 @@ async function rotateAlbumLink(id) {
   const ok = await Swal.fire({
     title: 'Issue a new link?', icon: 'question',
     html: '<p style="font-size:13px;color:#cbd5e1">The current link stops working straight away. Use this if it went to the wrong person.</p>',
-    showCancelButton: true, confirmButtonText: 'New link', confirmButtonColor: '#7c3aed',
-    background: '#1e1e2a', color: '#fff',
+    showCancelButton: true, confirmButtonText: 'New link', confirmButtonColor: '#d6121a',
+    background: '#18181c', color: '#fff',
   });
   if (!ok.isConfirmed) return;
 
   const res = await apiRequest('POST', `/api/admin/albums/${id}/rotate`);
-  if (res?._error) return Swal.fire({ icon: 'error', title: 'Could not rotate', text: res.message, background: '#1e1e2a', color: '#fff' });
+  if (res?._error) return Swal.fire({ icon: 'error', title: 'Could not rotate', text: res.message, background: '#18181c', color: '#fff' });
   showAlbumLink(res.data.url, false);
 }
 
@@ -4011,23 +4020,23 @@ function albumItemTile(i, coverAssetId) {
 
   return `
     <div class="al-tile" data-item="${escapeHtml(i.id)}" data-asset="${escapeHtml(i.assetId)}"
-         style="border:1px solid ${isCover ? '#facc15' : '#374151'};border-radius:9px;overflow:hidden;background:#0b0b12">
+         style="border:1px solid ${isCover ? '#d4af37' : '#374151'};border-radius:9px;overflow:hidden;background:#0b0b0d">
       <div style="position:relative;aspect-ratio:1;${i.isHidden ? 'opacity:.3' : ''}">
         ${src
           ? `<img src="${escapeHtml(src)}" alt="" style="width:100%;height:100%;object-fit:cover">`
           : `<div style="width:100%;height:100%;display:grid;place-items:center;color:#6b7280;font-size:10px;text-align:center;padding:4px">${escapeHtml(ready ? 'no preview' : (i.status || 'processing'))}</div>`}
         ${i.kind === 'video' ? '<span style="position:absolute;right:4px;top:4px;background:rgba(0,0,0,.75);color:#fff;font-size:9px;padding:2px 5px;border-radius:4px"><i class="fas fa-film"></i> VIDEO</span>' : ''}
-        ${isCover ? '<span style="position:absolute;top:3px;left:3px;background:#facc15;color:#14110a;font-size:9px;font-weight:800;padding:1px 5px;border-radius:4px">COVER</span>' : ''}
+        ${isCover ? '<span style="position:absolute;top:3px;left:3px;background:#d4af37;color:#14110a;font-size:9px;font-weight:800;padding:1px 5px;border-radius:4px">COVER</span>' : ''}
         ${i.isHidden ? '<span style="position:absolute;bottom:3px;left:3px;background:rgba(0,0,0,.75);color:#9ca3af;font-size:9px;font-weight:700;padding:1px 5px;border-radius:4px">HIDDEN</span>' : ''}
       </div>
 
-      <div style="display:flex;gap:2px;padding:3px;background:#12121f">
+      <div style="display:flex;gap:2px;padding:3px;background:#18181c">
         <button type="button" data-act="hide" aria-label="${i.isHidden ? 'Show this to the client' : 'Hide this from the client'}" title="${i.isHidden ? 'Show this to the client' : 'Hide this from the client'}"
                 style="flex:1;padding:4px 0;border:none;border-radius:5px;background:#1f2937;color:${i.isHidden ? '#6b7280' : '#d1d5db'};cursor:pointer;font-size:11px">
           <i class="fas ${i.isHidden ? 'fa-eye-slash' : 'fa-eye'}"></i>
         </button>
         <button type="button" data-act="cover" aria-label="${isCover ? 'Remove as album cover' : 'Use as the album cover'}" title="${ready ? 'Use as the album cover' : 'Still processing — cannot be the cover yet'}" ${ready ? '' : 'disabled'}
-                style="flex:1;padding:4px 0;border:none;border-radius:5px;background:${isCover ? '#facc15' : '#1f2937'};color:${isCover ? '#14110a' : (ready ? '#d1d5db' : '#4b5563')};cursor:${ready ? 'pointer' : 'not-allowed'};font-size:11px">
+                style="flex:1;padding:4px 0;border:none;border-radius:5px;background:${isCover ? '#d4af37' : '#1f2937'};color:${isCover ? '#14110a' : (ready ? '#d1d5db' : '#4b5563')};cursor:${ready ? 'pointer' : 'not-allowed'};font-size:11px">
           <i class="fas fa-star"></i>
         </button>
         <button type="button" data-act="remove" aria-label="Remove from this album" title="Remove from this album"
@@ -4042,7 +4051,7 @@ function albumItemTile(i, coverAssetId) {
 
       <input type="text" data-act="caption" value="${escapeHtml(i.caption || '')}" maxlength="160"
              placeholder="Caption…" title="Becomes the alt text on the client's page"
-             style="width:100%;border:none;border-top:1px solid #1f2937;background:#0b0b12;color:#cbd5e1;font-size:10.5px;padding:5px 6px">
+             style="width:100%;border:none;border-top:1px solid #1f2937;background:#0b0b0d;color:#cbd5e1;font-size:10.5px;padding:5px 6px">
     </div>`;
 }
 
@@ -4052,7 +4061,7 @@ async function openAlbumItems(id) {
     albumsUI.poolLoaded ? Promise.resolve({ data: albumsUI.pool }) : apiRequest('GET', '/api/admin/media?limit=60'),
   ]);
 
-  if (detail?._error) return Swal.fire({ icon: 'error', title: 'Could not open', text: detail.message, background: '#1e1e2a', color: '#fff' });
+  if (detail?._error) return Swal.fire({ icon: 'error', title: 'Could not open', text: detail.message, background: '#18181c', color: '#fff' });
 
   if (!pool?._error) { albumsUI.pool = pool.data || []; albumsUI.poolLoaded = true; }
 
@@ -4124,7 +4133,7 @@ async function openAlbumItems(id) {
     if (ready.length) {
       container.innerHTML = ready.map(asset => `
         <label style="position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;border:1px solid #374151;cursor:pointer;display:block">
-          <input type="checkbox" class="al-pick" value="${escapeHtml(asset.assetId)}" aria-label="Add ${selectedKind === 'video' ? 'video' : 'photo'} ${escapeHtml(asset.title || asset.assetId)}" style="position:absolute;top:4px;left:4px;z-index:2;width:20px;height:20px;accent-color:#7c3aed">
+          <input type="checkbox" class="al-pick" value="${escapeHtml(asset.assetId)}" aria-label="Add ${selectedKind === 'video' ? 'video' : 'photo'} ${escapeHtml(asset.title || asset.assetId)}" style="position:absolute;top:4px;left:4px;z-index:2;width:20px;height:20px;accent-color:#d6121a">
           ${albumThumb(asset.renditions) ? `<img src="${escapeHtml(albumThumb(asset.renditions))}" alt="" style="width:100%;height:100%;object-fit:cover">` : ''}
           ${selectedKind === 'video' ? '<span style="position:absolute;right:4px;bottom:4px;background:rgba(0,0,0,.8);color:#fff;font-size:9px;padding:2px 5px;border-radius:4px">VIDEO</span>' : ''}
         </label>`).join('');
@@ -4163,7 +4172,7 @@ async function openAlbumItems(id) {
         : privateStorageReady
           ? `Only ${selectedKind === 'video' ? 'videos' : 'photos'} can be added here. Uploads go to private storage and do not appear in the public gallery.`
           : 'Private uploads are unavailable until AWS media storage is configured for the API.';
-      uploadHelp.style.color = privateStorageReady && !isMixed ? '#6b7280' : '#fbbf24';
+      uploadHelp.style.color = privateStorageReady && !isMixed ? '#6b7280' : '#b8932a';
     }
     const libraryTitle = root.querySelector('#alLibraryTitle');
     if (libraryTitle) {
@@ -4178,7 +4187,7 @@ async function openAlbumItems(id) {
 
   const res = await Swal.fire({
     title: escapeHtml(album.title),
-    width: 760, background: '#1e1e2a', color: '#fff',
+    width: 760, background: '#18181c', color: '#fff',
     html: `
       <div style="text-align:left;font-size:13px">
         <div id="alFormatSelection" style="margin:0 0 12px"></div>
@@ -4192,13 +4201,13 @@ async function openAlbumItems(id) {
                          : '<p style="color:#9ca3af;grid-column:1/-1;margin:0">No media added yet. Choose the album format above, then upload or add ready items from the library.</p>'}
         </div>
 
-        <div style="margin-top:16px;padding:12px;border:1px solid #374151;border-radius:9px;background:#11111b">
+        <div style="margin-top:16px;padding:12px;border:1px solid #374151;border-radius:9px;background:#131316">
           <input id="alUploadFiles" type="file" multiple accept="${selectedKind === 'video' ? 'video/mp4,video/webm,video/quicktime' : 'image/jpeg,image/png,image/webp,image/avif,image/heic,image/tiff'}" ${privateStorageReady && albumMediaKind !== 'mixed' ? '' : 'disabled'} aria-label="Upload ${selectedKind === 'video' ? 'videos' : 'photos'} privately to this album" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">
           <label for="alUploadFiles" style="display:inline-flex;align-items:center;gap:8px;padding:8px 11px;border-radius:7px;background:#272737;color:${privateStorageReady && albumMediaKind !== 'mixed' ? '#e5e7eb' : '#6b7280'};cursor:${privateStorageReady && albumMediaKind !== 'mixed' ? 'pointer' : 'not-allowed'};font-size:12px">
             <i class="fas fa-cloud-arrow-up"></i> Upload privately to this album
           </label>
-          <style>#alUploadFiles:focus + label{outline:2px solid #c4b5fd;outline-offset:3px}</style>
-          <p id="alUploadHelp" style="color:${privateStorageReady ? '#6b7280' : '#fbbf24'};font-size:11px;margin:7px 0 0">
+          <style>#alUploadFiles:focus + label{outline:2px solid #e8cc72;outline-offset:3px}</style>
+          <p id="alUploadHelp" style="color:${privateStorageReady ? '#6b7280' : '#b8932a'};font-size:11px;margin:7px 0 0">
             ${privateStorageReady
               ? `Only ${selectedKind === 'video' ? 'videos' : 'photos'} can be added here. Uploads go to private storage and do not appear in the public gallery.`
               : 'Private uploads are unavailable until AWS media storage is configured for the API.'}
@@ -4209,7 +4218,7 @@ async function openAlbumItems(id) {
         <p id="alLibraryTitle" style="color:#9ca3af;margin:16px 0 10px">Add ready ${selectedKind === 'video' ? 'videos' : 'photos'} from the library</p>
         <div id="alLibrary" style="${gridStyle}"></div>
       </div>`,
-    showCancelButton: true, confirmButtonText: `Add selected ${selectedKind === 'video' ? 'videos' : 'photos'}`, confirmButtonColor: '#7c3aed',
+    showCancelButton: true, confirmButtonText: `Add selected ${selectedKind === 'video' ? 'videos' : 'photos'}`, confirmButtonColor: '#d6121a',
     didOpen: () => {
       const root = Swal.getHtmlContainer();
       const tileFor = (sel) => root.querySelector(sel);
@@ -4250,7 +4259,7 @@ async function openAlbumItems(id) {
             await Swal.fire({
               icon: 'error', title: 'Delete failed',
               text: deletion.message || 'The item could not be fully deleted. You can retry.',
-              background: '#1e1e2a', color: '#fff',
+              background: '#18181c', color: '#fff',
             });
           } else {
             store.gallery = store.gallery.filter(galleryItem => galleryItem.assetId !== item.assetId);
@@ -4326,7 +4335,7 @@ async function openAlbumItems(id) {
         const upd = await apiRequest('PATCH', `/api/admin/albums/${id}/items/${item.id}`, { caption: value });
         if (upd?._error) { input.value = item.caption || ''; return showToast(upd.message || 'Could not save caption', 'error'); }
         item.caption = value || null;
-        input.style.borderTop = '1px solid #22c55e';
+        input.style.borderTop = '1px solid #d4af37';
         setTimeout(() => { input.style.borderTop = '1px solid #1f2937'; }, 900);
       }, true);
 
@@ -4393,8 +4402,8 @@ async function openAlbumItems(id) {
 
   if (res.isConfirmed && res.value?.length) {
     const add = await apiRequest('POST', `/api/admin/albums/${id}/items`, { assetIds: res.value });
-    if (add?._error) return Swal.fire({ icon: 'error', title: 'Could not add', text: add.message, background: '#1e1e2a', color: '#fff' });
-    Swal.fire({ icon: 'success', title: `Added ${add.data.added}`, timer: 1300, showConfirmButton: false, background: '#1e1e2a', color: '#fff' });
+    if (add?._error) return Swal.fire({ icon: 'error', title: 'Could not add', text: add.message, background: '#18181c', color: '#fff' });
+    Swal.fire({ icon: 'success', title: `Added ${add.data.added}`, timer: 1300, showConfirmButton: false, background: '#18181c', color: '#fff' });
   }
 
   albumsUI.loaded = false;
@@ -4412,7 +4421,7 @@ async function openAlbumItems(id) {
 // and so the promoted rows are chosen deliberately rather than in bulk.
 async function publishAlbumToGallery(id) {
   const detail = await apiRequest('GET', `/api/admin/albums/${id}`);
-  if (detail?._error) return Swal.fire({ icon: 'error', title: 'Could not open', text: detail.message, background: '#1e1e2a', color: '#fff' });
+  if (detail?._error) return Swal.fire({ icon: 'error', title: 'Could not open', text: detail.message, background: '#18181c', color: '#fff' });
 
   const album = detail.data;
   if (!album.publicConsent) {
@@ -4423,7 +4432,7 @@ async function publishAlbumToGallery(id) {
                shown publicly. They tick that box on their own album page — it is deliberately not
                something this screen can grant on their behalf.
              </p>`,
-      background: '#1e1e2a', color: '#fff',
+      background: '#18181c', color: '#fff',
     });
   }
 
@@ -4434,7 +4443,7 @@ async function publishAlbumToGallery(id) {
     return Swal.fire({
       icon: 'info', title: 'Nothing eligible',
       text: 'Only visible, fully processed photographs can go to the gallery. Hidden ones and anything still processing are not offered.',
-      background: '#1e1e2a', color: '#fff',
+      background: '#18181c', color: '#fff',
     });
   }
 
@@ -4442,18 +4451,18 @@ async function publishAlbumToGallery(id) {
 
   const res = await Swal.fire({
     title: 'Send to the public gallery',
-    width: 720, background: '#1e1e2a', color: '#fff',
+    width: 720, background: '#18181c', color: '#fff',
     html: `
       <div style="text-align:left;font-size:13px">
         <p style="color:#cbd5e1;margin:0 0 10px">
-          <i class="fas fa-heart" style="color:#f472b6"></i>
+          <i class="fas fa-heart" style="color:#ff5a5f"></i>
           ${escapeHtml(album.clientName || 'The client')} agreed to public use${album.consentAt ? ' on ' + new Date(album.consentAt).toLocaleDateString() : ''}.
         </p>
         <p style="color:#9ca3af;margin:0 0 10px">Choose the photographs (${eligible.length} eligible)</p>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;max-height:230px;overflow:auto;padding:2px">
           ${eligible.map((i) => `
             <label style="position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;border:1px solid #374151;cursor:pointer;display:block">
-              <input type="checkbox" class="al-promote" value="${escapeHtml(i.assetId)}" style="position:absolute;top:4px;left:4px;z-index:2;width:16px;height:16px;accent-color:#f472b6">
+              <input type="checkbox" class="al-promote" value="${escapeHtml(i.assetId)}" style="position:absolute;top:4px;left:4px;z-index:2;width:16px;height:16px;accent-color:#ff5a5f">
               ${albumThumb(i.renditions) ? `<img src="${escapeHtml(albumThumb(i.renditions))}" alt="" style="width:100%;height:100%;object-fit:cover">` : ''}
             </label>`).join('')}
         </div>
@@ -4477,7 +4486,7 @@ async function publishAlbumToGallery(id) {
           same as you having chosen the shot, so you still pick which ones go live on the Gallery tab.
         </p>
       </div>`,
-    showCancelButton: true, confirmButtonText: 'Send to gallery', confirmButtonColor: '#7c3aed',
+    showCancelButton: true, confirmButtonText: 'Send to gallery', confirmButtonColor: '#d6121a',
     preConfirm: () => {
       const picked = [...document.querySelectorAll('.al-promote:checked')].map((c) => c.value);
       if (!picked.length) { Swal.showValidationMessage('Choose at least one photograph.'); return false; }
@@ -4496,7 +4505,7 @@ async function publishAlbumToGallery(id) {
       icon: out.status === 403 ? 'warning' : 'error',
       title: out.status === 403 ? 'Consent withdrawn' : 'Could not send',
       text: out.message,
-      background: '#1e1e2a', color: '#fff',
+      background: '#18181c', color: '#fff',
     });
   }
 
@@ -4509,9 +4518,9 @@ async function publishAlbumToGallery(id) {
   Swal.fire({
     icon: 'success',
     title: `${out.data.added} sent to the gallery`,
-    html: '<p style="font-size:13px;color:#cbd5e1">Waiting <strong style="color:#facc15">unpublished</strong> on the Gallery tab. Publish the ones you want on the site.</p>',
-    background: '#1e1e2a', color: '#fff',
-    confirmButtonText: 'Open the Gallery tab', confirmButtonColor: '#7c3aed',
+    html: '<p style="font-size:13px;color:#cbd5e1">Waiting <strong style="color:#d4af37">unpublished</strong> on the Gallery tab. Publish the ones you want on the site.</p>',
+    background: '#18181c', color: '#fff',
+    confirmButtonText: 'Open the Gallery tab', confirmButtonColor: '#d6121a',
     showCancelButton: true, cancelButtonText: 'Stay here',
   }).then((r) => { if (r.isConfirmed) switchTab('gallery'); });
 }
@@ -4532,9 +4541,9 @@ async function deleteAlbum(id) {
              If you only want the client's link to stop working, use
              <strong style="color:#fff">Withdraw</strong> instead: that one can be undone.
            </p>`,
-    showCancelButton: true, confirmButtonText: 'Delete permanently', confirmButtonColor: '#ef4444',
+    showCancelButton: true, confirmButtonText: 'Delete permanently', confirmButtonColor: '#7a1616',
     cancelButtonText: 'Keep it',
-    background: '#1e1e2a', color: '#fff',
+    background: '#18181c', color: '#fff',
   });
   if (!ok.isConfirmed) return;
 
@@ -4544,7 +4553,7 @@ async function deleteAlbum(id) {
       icon: 'error',
       title: res.status === 403 ? 'Not your call' : 'Could not delete',
       text: res.status === 403 ? 'Only the business owner can delete an album.' : res.message,
-      background: '#1e1e2a', color: '#fff',
+      background: '#18181c', color: '#fff',
     });
   }
   albumsUI.loaded = false;
@@ -4788,7 +4797,7 @@ async function bulkGallery(action) {
         return Swal.fire({
           icon: 'error', title: 'Some items could not be deleted',
           text: failed.message || 'Refresh the gallery and retry the remaining items.',
-          background: '#1e1e2a', color: '#fff',
+          background: '#18181c', color: '#fff',
         });
       }
 
@@ -4806,14 +4815,14 @@ async function bulkGallery(action) {
     const ok = await Swal.fire({
       title: `Delete ${ids.length} item${ids.length !== 1 ? 's' : ''}?`,
       text: 'The photos are removed from the website and from storage. This cannot be undone.',
-      icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444',
-      confirmButtonText: 'Delete', background: '#1e1e2a', color: '#fff',
+      icon: 'warning', showCancelButton: true, confirmButtonColor: '#7a1616',
+      confirmButtonText: 'Delete', background: '#18181c', color: '#fff',
     });
     if (!ok.isConfirmed) return;
   }
 
   const res = await apiRequest('POST', '/api/admin/gallery/bulk', { action, ids });
-  if (res?._error) { Swal.fire({ icon: 'error', title: 'Could not apply', text: res.message, background: '#1e1e2a', color: '#fff' }); return; }
+  if (res?._error) { Swal.fire({ icon: 'error', title: 'Could not apply', text: res.message, background: '#18181c', color: '#fff' }); return; }
 
   if (action === 'delete') {
     store.gallery = store.gallery.filter(i => !ids.includes(i.id));
@@ -4890,15 +4899,15 @@ async function deleteGalleryItem(id) {
     : (await Swal.fire({
         title: 'Delete this photo?',
         html: `<p style="color:#9ca3af">“${escapeHtml(item?.title || '')}” will be removed from the website and from storage.</p>`,
-        icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444',
-        confirmButtonText: 'Delete', background: '#1e1e2a', color: '#fff',
+        icon: 'warning', showCancelButton: true, confirmButtonColor: '#7a1616',
+        confirmButtonText: 'Delete', background: '#18181c', color: '#fff',
       })).isConfirmed;
   if (!confirmed) return;
 
   const res = isPipelineAsset
     ? await apiRequest('DELETE', `/api/admin/media/${item.assetId}`)
     : await apiRequest('DELETE', `/api/admin/gallery/${id}`);
-  if (res?._error) { Swal.fire({ icon: 'error', title: 'Delete failed', text: res.message, background: '#1e1e2a', color: '#fff' }); return; }
+  if (res?._error) { Swal.fire({ icon: 'error', title: 'Delete failed', text: res.message, background: '#18181c', color: '#fff' }); return; }
 
   // Only drop it locally once the server confirms — the old code removed it
   // from the grid first, so a failed delete looked like a success until reload.
@@ -5224,7 +5233,7 @@ function addGalleryFiles(files) {
     if (file.size > MAX) {
       Swal.fire({ icon: 'error', title: 'File too large',
         text: `“${file.name}” is ${(file.size / 1048576).toFixed(1)} MB. The limit is 50 MB.`,
-        background: '#1e1e2a', color: '#fff' });
+        background: '#18181c', color: '#fff' });
       continue;
     }
     galleryUI.uploads.push({
@@ -5259,12 +5268,12 @@ function removeGalleryFile(i) { galleryUI.uploads.splice(i, 1); renderGalleryFil
 
 async function saveGalleryItem() {
   if (!galleryUI.uploads.length) {
-    Swal.fire({ icon: 'info', title: 'No files chosen', text: 'Pick at least one photo to upload.', background: '#1e1e2a', color: '#fff' });
+    Swal.fire({ icon: 'info', title: 'No files chosen', text: 'Pick at least one photo to upload.', background: '#18181c', color: '#fff' });
     return;
   }
   const untitled = galleryUI.uploads.find(u => !u.title.trim());
   if (untitled) {
-    Swal.fire({ icon: 'error', title: 'Missing title', text: `Give “${untitled.file.name}” a title.`, background: '#1e1e2a', color: '#fff' });
+    Swal.fire({ icon: 'error', title: 'Missing title', text: `Give “${untitled.file.name}” a title.`, background: '#18181c', color: '#fff' });
     return;
   }
 
@@ -5332,9 +5341,9 @@ async function saveGalleryItem() {
       icon: 'success',
       title: `${created.length} photo${created.length !== 1 ? 's' : ''} uploaded`,
       html: meta.isPublished
-        ? `<p style="color:#9ca3af">Live on your website now.</p><a href="/gallery.html" target="_blank" style="color:#a78bfa;font-size:.85rem">→ View the gallery</a>`
+        ? `<p style="color:#9ca3af">Live on your website now.</p><a href="/gallery.html" target="_blank" style="color:#ff5a5f;font-size:.85rem">→ View the gallery</a>`
         : `<p style="color:#9ca3af">Saved as drafts. Publish them when you are ready.</p>`,
-      timer: 4000, showConfirmButton: false, background: '#1e1e2a', color: '#fff',
+      timer: 4000, showConfirmButton: false, background: '#18181c', color: '#fff',
     });
   } else {
     // Keep only the failures in the list so a retry does not re-upload the ones
@@ -5345,7 +5354,7 @@ async function saveGalleryItem() {
     Swal.fire({
       icon: 'warning', title: `${failed.length} of ${failed.length + created.length} failed`,
       html: `<p style="color:#9ca3af">${escapeHtml(failed[0].note)}</p><p style="color:#6b7280;font-size:.8rem;margin-top:.5rem">The failed files are still listed — press Save to retry.</p>`,
-      background: '#1e1e2a', color: '#fff',
+      background: '#18181c', color: '#fff',
     });
   }
 }
@@ -5417,7 +5426,7 @@ function openGalleryEditForm(id) {
       note.textContent = `New image ready — press Save to replace (${(prepped.blob.size / 1024).toFixed(0)} KB, ${prepped.width}×${prepped.height})`;
       note.classList.remove('hidden');
     } catch (err) {
-      Swal.fire({ icon: 'error', title: 'Could not read that image', text: err.message, background: '#1e1e2a', color: '#fff' });
+      Swal.fire({ icon: 'error', title: 'Could not read that image', text: err.message, background: '#18181c', color: '#fff' });
     }
   });
 
@@ -5426,7 +5435,7 @@ function openGalleryEditForm(id) {
 
 async function saveGalleryEdit() {
   const title = document.getElementById('galleryEditTitle')?.value?.trim();
-  if (!title) { Swal.fire({ icon: 'error', title: 'Title is required', background: '#1e1e2a', color: '#fff' }); return; }
+  if (!title) { Swal.fire({ icon: 'error', title: 'Title is required', background: '#18181c', color: '#fff' }); return; }
 
   const item = store.gallery.find(i => i.id === currentEditId);
   if (!item) return;
@@ -5478,7 +5487,7 @@ async function saveGalleryEdit() {
     updateStats();
     showToast('Photo updated', 'success');
   } catch (err) {
-    Swal.fire({ icon: 'error', title: 'Save failed', text: err.message, background: '#1e1e2a', color: '#fff' });
+    Swal.fire({ icon: 'error', title: 'Save failed', text: err.message, background: '#18181c', color: '#fff' });
   } finally {
     saveBtn.disabled = false;
     saveBtn.textContent = 'Save';
@@ -5720,7 +5729,7 @@ async function saveGalleryEdit() {
       if (res?._error) {
         // 409 here is the consent guard doing its job — surface the reason
         // rather than a generic failure, because it is a decision, not a fault.
-        Swal.fire({ icon: 'warning', title: 'Cannot do that', text: res.message, background: '#1e1e2a', color: '#fff' });
+        Swal.fire({ icon: 'warning', title: 'Cannot do that', text: res.message, background: '#18181c', color: '#fff' });
         return;
       }
       store.reviews = store.reviews.map(r => r.id === id ? res.data : r);
@@ -5735,8 +5744,8 @@ async function saveGalleryEdit() {
         input: 'text',
         inputLabel: 'Reason (kept internal — the client is not told)',
         inputPlaceholder: 'e.g. duplicate, spam, not about our service',
-        showCancelButton: true, confirmButtonText: 'Reject', confirmButtonColor: '#ef4444',
-        background: '#1e1e2a', color: '#fff',
+        showCancelButton: true, confirmButtonText: 'Reject', confirmButtonColor: '#7a1616',
+        background: '#18181c', color: '#fff',
       });
       if (!isConfirmed) return;
       await setReviewStatus(id, 'rejected', reason || null);
@@ -5744,7 +5753,7 @@ async function saveGalleryEdit() {
 
     async function toggleReviewFeatured(id) {
       const res = await apiRequest('PATCH', `/api/admin/reviews/${id}/feature`);
-      if (res?._error) { Swal.fire({ icon: 'warning', title: 'Cannot feature', text: res.message, background: '#1e1e2a', color: '#fff' }); return; }
+      if (res?._error) { Swal.fire({ icon: 'warning', title: 'Cannot feature', text: res.message, background: '#18181c', color: '#fff' }); return; }
       store.reviews = store.reviews.map(r => r.id === id ? res.data : r);
       renderReviews();
     }
@@ -5757,13 +5766,13 @@ async function saveGalleryEdit() {
         inputValue: current,
         inputLabel: 'This appears under the review on your website',
         inputAttributes: { maxlength: 1000 },
-        showCancelButton: true, confirmButtonText: 'Save reply', confirmButtonColor: '#7c3aed',
-        background: '#1e1e2a', color: '#fff',
+        showCancelButton: true, confirmButtonText: 'Save reply', confirmButtonColor: '#d6121a',
+        background: '#18181c', color: '#fff',
       });
       if (!isConfirmed) return;
 
       const res = await apiRequest('PATCH', `/api/admin/reviews/${id}/reply`, { reply: reply?.trim() || null });
-      if (res?._error) { Swal.fire({ icon: 'error', title: 'Could not save', text: res.message, background: '#1e1e2a', color: '#fff' }); return; }
+      if (res?._error) { Swal.fire({ icon: 'error', title: 'Could not save', text: res.message, background: '#18181c', color: '#fff' }); return; }
       store.reviews = store.reviews.map(r => r.id === id ? res.data : r);
       renderReviews();
       showToast('Reply saved', 'success');
@@ -5776,13 +5785,13 @@ async function saveGalleryEdit() {
       const result = await Swal.fire({
         title: 'Delete permanently?',
         html: `<p style="color:#9ca3af">This erases the review and its consent record. If you only want it off the website, use <strong>Unpublish</strong> or <strong>Reject</strong> instead — those keep the audit trail.</p>`,
-        icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444',
-        confirmButtonText: 'Delete for good', background: '#1e1e2a', color: '#fff',
+        icon: 'warning', showCancelButton: true, confirmButtonColor: '#7a1616',
+        confirmButtonText: 'Delete for good', background: '#18181c', color: '#fff',
       });
       if (!result.isConfirmed) return;
 
       const res = await apiRequest('DELETE', `/api/admin/reviews/${id}`);
-      if (res?._error) { Swal.fire({ icon: 'error', title: 'Delete failed', text: res.message, background: '#1e1e2a', color: '#fff' }); return; }
+      if (res?._error) { Swal.fire({ icon: 'error', title: 'Delete failed', text: res.message, background: '#18181c', color: '#fff' }); return; }
       store.reviews = store.reviews.filter(x => x.id !== id);
       reviewUI.selected.delete(id);
       renderReviews();
@@ -5798,14 +5807,14 @@ async function saveGalleryEdit() {
         const ok = await Swal.fire({
           title: `Delete ${ids.length} review${ids.length !== 1 ? 's' : ''}?`,
           text: 'This erases them and their consent records permanently.',
-          icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444',
-          confirmButtonText: 'Delete', background: '#1e1e2a', color: '#fff',
+          icon: 'warning', showCancelButton: true, confirmButtonColor: '#7a1616',
+          confirmButtonText: 'Delete', background: '#18181c', color: '#fff',
         });
         if (!ok.isConfirmed) return;
       }
 
       const res = await apiRequest('POST', '/api/admin/reviews/bulk', { action, ids });
-      if (res?._error) { Swal.fire({ icon: 'warning', title: 'Could not apply', text: res.message, background: '#1e1e2a', color: '#fff' }); return; }
+      if (res?._error) { Swal.fire({ icon: 'warning', title: 'Could not apply', text: res.message, background: '#18181c', color: '#fff' }); return; }
 
       if (action === 'delete') {
         store.reviews = store.reviews.filter(r => !ids.includes(r.id));
@@ -6219,7 +6228,7 @@ function marketingBanners(banners) {
 
             <!-- Shown as it appears on the site, so the marketer judges the real
                  thing rather than a field value in a list. -->
-            <div class="rounded-lg px-3 py-2 mb-2" style="background:linear-gradient(90deg,#facc15,#f59e0b)">
+            <div class="rounded-lg px-3 py-2 mb-2" style="background:linear-gradient(90deg,#d4af37,#b8932a)">
               <p class="text-sm font-bold text-black truncate">${escapeHtml(b.message)}</p>
             </div>
 
@@ -6320,7 +6329,7 @@ function setMarketingView_legacy(mode) { setBannerFilter(mode); }
 
 async function toggleOffer(id) {
   const res = await apiRequest('PATCH', `/api/admin/offers/${id}/toggle`);
-  if (res?._error) { Swal.fire({ icon: 'error', title: 'Could not change', text: res.message, background: '#1e1e2a', color: '#fff' }); return; }
+  if (res?._error) { Swal.fire({ icon: 'error', title: 'Could not change', text: res.message, background: '#18181c', color: '#fff' }); return; }
   store.offers = store.offers.map(o => o.id === id ? res.data : o);
   renderMarketing();
   showToast(res.data.isActive ? 'Offer resumed' : 'Offer paused', 'success');
@@ -6339,14 +6348,14 @@ async function deleteOffer(id) {
     icon: 'warning', showCancelButton: true,
     confirmButtonText: used ? 'Delete anyway' : 'Delete',
     denyButtonText: 'Pause instead', showDenyButton: !!used,
-    confirmButtonColor: '#ef4444', background: '#1e1e2a', color: '#fff',
+    confirmButtonColor: '#7a1616', background: '#18181c', color: '#fff',
   });
 
   if (first.isDenied) { await toggleOffer(id); return; }
   if (!first.isConfirmed) return;
 
   const res = await apiRequest('DELETE', `/api/admin/offers/${id}${used ? '?force=true' : ''}`);
-  if (res?._error) { Swal.fire({ icon: 'error', title: 'Could not delete', text: res.message, background: '#1e1e2a', color: '#fff' }); return; }
+  if (res?._error) { Swal.fire({ icon: 'error', title: 'Could not delete', text: res.message, background: '#18181c', color: '#fff' }); return; }
   store.offers = store.offers.filter(o2 => o2.id !== id);
   renderMarketing();
   showToast('Offer deleted', 'success');
@@ -6354,7 +6363,7 @@ async function deleteOffer(id) {
 
 async function viewOfferRedemptions(id) {
   const res = await apiRequest('GET', `/api/admin/offers/${id}/redemptions`);
-  if (res?._error) { Swal.fire({ icon: 'error', title: 'Could not load', text: res.message, background: '#1e1e2a', color: '#fff' }); return; }
+  if (res?._error) { Swal.fire({ icon: 'error', title: 'Could not load', text: res.message, background: '#18181c', color: '#fff' }); return; }
   const rows = res.data || [];
   Swal.fire({
     title: 'Who used this code',
@@ -6369,7 +6378,7 @@ async function viewOfferRedemptions(id) {
             <div style="color:#6b7280;font-size:.75rem">${new Date(r.redeemedAt).toLocaleDateString('en-KE', { day:'numeric', month:'long', year:'numeric' })}</div>
           </div>`).join('')}</div>`
       : '<p style="color:#9ca3af">No redemptions yet.</p>',
-    width: 520, background: '#1e1e2a', color: '#fff', confirmButtonColor: '#7c3aed',
+    width: 520, background: '#18181c', color: '#fff', confirmButtonColor: '#d6121a',
   });
 }
 
@@ -6466,7 +6475,7 @@ function openOfferForm(id = null, prefill = {}) {
       </div>
     </div>
 
-    <div id="offerWarn" class="hidden rounded-lg px-3 py-2 text-xs" style="background:rgba(250,204,21,.1);border:1px solid rgba(250,204,21,.3);color:#fde047"></div>
+    <div id="offerWarn" class="hidden rounded-lg px-3 py-2 text-xs" style="background:rgba(212,175,55,.1);border:1px solid rgba(212,175,55,.3);color:#e8cc72"></div>
 
     <div class="grid grid-cols-2 gap-3">
       <div>
@@ -6577,7 +6586,7 @@ async function saveOffer() {
       });
       return;
     }
-    Swal.fire({ icon: 'error', title: 'Could not save', text: res.message, background: '#1e1e2a', color: '#fff' });
+    Swal.fire({ icon: 'error', title: 'Could not save', text: res.message, background: '#18181c', color: '#fff' });
     return;
   }
 
@@ -6634,7 +6643,7 @@ function openMarketingForm(id = null, prefill = {}) {
         <!-- The real bar, not a description of it. Judged as the visitor sees it. -->
         <div>
           <p class="text-xs text-gray-500 mb-1.5">How it will look:</p>
-          <div class="rounded-lg px-3 py-2 flex items-center gap-3 flex-wrap" style="background:linear-gradient(90deg,#facc15,#f59e0b)">
+          <div class="rounded-lg px-3 py-2 flex items-center gap-3 flex-wrap" style="background:linear-gradient(90deg,#d4af37,#b8932a)">
             <p id="bannerPreviewMsg" class="text-sm font-bold text-black flex-1 min-w-0"></p>
             <span id="bannerPreviewCta" class="text-xs font-bold px-2.5 py-1 rounded-full bg-black/85 text-yellow-300 whitespace-nowrap"></span>
           </div>
@@ -6676,7 +6685,7 @@ function openMarketingForm(id = null, prefill = {}) {
           </div>
         </div>
 
-        <div id="bannerRivals" class="hidden rounded-lg px-3 py-2 text-xs" style="background:rgba(250,204,21,.1);border:1px solid rgba(250,204,21,.3);color:#fde047"></div>
+        <div id="bannerRivals" class="hidden rounded-lg px-3 py-2 text-xs" style="background:rgba(212,175,55,.1);border:1px solid rgba(212,175,55,.3);color:#e8cc72"></div>
 
         <div>
           <label for="bannerOffer" class="block text-sm mb-1">Advertising an offer? <span class="text-gray-600 font-normal text-xs">(optional)</span></label>
@@ -6793,7 +6802,7 @@ async function saveMarketingBanner() {
             });
             return;
         }
-        Swal.fire({ icon: 'error', title: 'Could not save banner', text: res.message, background: '#1e1e2a', color: '#fff' });
+        Swal.fire({ icon: 'error', title: 'Could not save banner', text: res.message, background: '#18181c', color: '#fff' });
         return;
     }
 
@@ -6824,7 +6833,7 @@ async function toggleMarketingBanner(id) {
     if (res?._error) {
         store.marketingBanners = store.marketingBanners.map(b => b.id === id ? before : b);
         renderMarketing();
-        Swal.fire({ icon: 'error', title: 'Could not change', text: res.message, background: '#1e1e2a', color: '#fff' });
+        Swal.fire({ icon: 'error', title: 'Could not change', text: res.message, background: '#18181c', color: '#fff' });
         return;
     }
     store.marketingBanners = store.marketingBanners.map(b => b.id === id ? res.data : b);
@@ -6849,7 +6858,7 @@ async function deleteMarketingBanner(id) {
         icon: 'warning', showCancelButton: true,
         confirmButtonText: views ? 'Delete anyway' : 'Delete',
         denyButtonText: 'Pause instead', showDenyButton: !!views && b.isActive,
-        confirmButtonColor: '#ef4444', background: '#1e1e2a', color: '#fff',
+        confirmButtonColor: '#7a1616', background: '#18181c', color: '#fff',
     });
 
     if (first.isDenied) { await toggleMarketingBanner(id); return; }
@@ -6857,7 +6866,7 @@ async function deleteMarketingBanner(id) {
 
     const res = await apiRequest('DELETE', `/api/admin/banners/${id}`);
     if (res?._error) {
-        Swal.fire({ icon: 'error', title: 'Could not delete', text: res.message, background: '#1e1e2a', color: '#fff' });
+        Swal.fire({ icon: 'error', title: 'Could not delete', text: res.message, background: '#18181c', color: '#fff' });
         return;
     }
     store.marketingBanners = store.marketingBanners.filter(x => x.id !== id);
@@ -6888,7 +6897,7 @@ async function duplicateMarketingBanner(id) {
     });
 
     if (res?._error) {
-        Swal.fire({ icon: 'error', title: 'Could not duplicate', text: res.message, background: '#1e1e2a', color: '#fff' });
+        Swal.fire({ icon: 'error', title: 'Could not duplicate', text: res.message, background: '#18181c', color: '#fff' });
         return;
     }
 
@@ -7191,10 +7200,10 @@ async function duplicateMarketingBanner(id) {
         title: 'Add a booking',
         html,
         width: 520,
-        background: '#1e1e2a', color: '#fff',
+        background: '#18181c', color: '#fff',
         showCancelButton: true,
         confirmButtonText: 'Save booking',
-        confirmButtonColor: '#eab308',
+        confirmButtonColor: '#b8932a',
         focusConfirm: false,
         didOpen: () => document.getElementById('qaName')?.focus(),
         preConfirm: () => {
@@ -7240,10 +7249,10 @@ async function duplicateMarketingBanner(id) {
                    already ${res.duplicates.length} recent enquir${res.duplicates.length === 1 ? 'y' : 'ies'} from this phone:</p>
                  <ul class="list-none p-0 m-0">${rows}</ul>
                  <p class="text-xs text-gray-500 mt-2">Add it anyway only if this is a genuinely separate job.</p>`,
-          background: '#1e1e2a', color: '#fff',
+          background: '#18181c', color: '#fff',
           showCancelButton: true,
           confirmButtonText: 'Add it anyway',
-          confirmButtonColor: '#eab308',
+          confirmButtonColor: '#b8932a',
           cancelButtonText: 'Never mind',
         });
         if (!again.isConfirmed) return;
@@ -7252,7 +7261,7 @@ async function duplicateMarketingBanner(id) {
 
       if (res?._error) {
         const detail = res.fields ? Object.values(res.fields).join(' ') : res.message;
-        Swal.fire({ icon: 'error', title: 'Could not save', text: detail, background: '#1e1e2a', color: '#fff' });
+        Swal.fire({ icon: 'error', title: 'Could not save', text: detail, background: '#18181c', color: '#fff' });
         return;
       }
 
@@ -7261,7 +7270,7 @@ async function duplicateMarketingBanner(id) {
       Swal.fire({
         icon: 'success', title: 'Booking added',
         text: `${res.data?.name || 'The booking'} is now in the pipeline and counted in your numbers.`,
-        background: '#1e1e2a', color: '#fff', timer: 2600, showConfirmButton: false,
+        background: '#18181c', color: '#fff', timer: 2600, showConfirmButton: false,
       });
     }
 
@@ -7382,7 +7391,7 @@ async function duplicateMarketingBanner(id) {
     // ---- CSV export ----
     function exportEnquiriesCsv() {
       const list = visibleEnquiries();
-      if (!list.length) { Swal.fire({ icon:'info', title:'Nothing to export', text:'No enquiries match the current filters.', background:'#1e1e2a', color:'#fff' }); return; }
+      if (!list.length) { Swal.fire({ icon:'info', title:'Nothing to export', text:'No enquiries match the current filters.', background:'#18181c', color:'#fff' }); return; }
       const cols = [
         ['Reference','bookingReference'], ['Name','name'], ['Phone','phone'], ['Email','email'],
         ['Event type','eventType'], ['Event date','eventDate'], ['Guests','guestCount'],
@@ -7490,7 +7499,7 @@ async function duplicateMarketingBanner(id) {
       if (result?._error) {
         store.bookings = store.bookings.map(b => b.id === id ? before : b);   // roll back
         updateStats(); updateNotifBadge(); renderBookings();
-        Swal.fire({ icon: 'error', title: 'Could not update status', text: result.message, background: '#1e1e2a', color: '#fff' });
+        Swal.fire({ icon: 'error', title: 'Could not update status', text: result.message, background: '#18181c', color: '#fff' });
         return;
       }
       if (result?.data) store.bookings = store.bookings.map(b => b.id === id ? result.data : b);
@@ -7502,13 +7511,13 @@ async function duplicateMarketingBanner(id) {
       const { isConfirmed } = await Swal.fire({
         title: 'Delete this enquiry?',
         html: `<p style="color:#d1d5db">This permanently removes the enquiry from <strong>${escapeHtml(b?.name || 'this client')}</strong>.<br><br>Consider marking it <em>Cancelled</em> instead — that keeps the record for your reports.</p>`,
-        icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444',
+        icon: 'warning', showCancelButton: true, confirmButtonColor: '#7a1616',
         confirmButtonText: 'Delete permanently', cancelButtonText: 'Keep it',
-        background: '#1e1e2a', color: '#fff'
+        background: '#18181c', color: '#fff'
       });
       if (!isConfirmed) return;
       const result = await apiRequest('DELETE', `/api/admin/bookings/${id}`);
-      if (result?._error) { Swal.fire({ icon: 'error', title: 'Delete failed', text: result.message, background: '#1e1e2a', color: '#fff' }); return; }
+      if (result?._error) { Swal.fire({ icon: 'error', title: 'Delete failed', text: result.message, background: '#18181c', color: '#fff' }); return; }
       store.bookings = store.bookings.filter(x => x.id !== id);
       updateStats(); updateNotifBadge(); renderBookings();
       showToast('Enquiry deleted', 'info');
@@ -7627,7 +7636,7 @@ async function duplicateMarketingBanner(id) {
                 </span>
               </div>
               <div class="h-2 bg-gray-900 rounded-full overflow-hidden">
-                <div class="h-2 rounded-full transition-all" style="width:${pct}%;background:${balance === 0 ? '#22c55e' : '#facc15'}"></div>
+                <div class="h-2 rounded-full transition-all" style="width:${pct}%;background:${balance === 0 ? '#d4af37' : '#d4af37'}"></div>
               </div>
               <p class="text-xs mt-1.5 ${balance > 0 ? 'text-yellow-400' : balance < 0 ? 'text-orange-400' : 'text-green-400'}">
                 ${balance > 0 ? `${KES(balance)} still outstanding`
@@ -7738,14 +7747,14 @@ async function duplicateMarketingBanner(id) {
       const ok = await Swal.fire({
         title: 'Remove this payment?',
         text: 'It stops counting towards collected revenue. Use this to correct a mistake.',
-        icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444',
-        confirmButtonText: 'Remove', background: '#1e1e2a', color: '#fff',
+        icon: 'warning', showCancelButton: true, confirmButtonColor: '#7a1616',
+        confirmButtonText: 'Remove', background: '#18181c', color: '#fff',
       });
       if (!ok.isConfirmed) return;
 
       const res = await apiRequest('DELETE', `/api/admin/payments/${paymentId}`);
       if (res?._error) {
-        Swal.fire({ icon: 'error', title: 'Could not remove', text: res.message, background: '#1e1e2a', color: '#fff' });
+        Swal.fire({ icon: 'error', title: 'Could not remove', text: res.message, background: '#18181c', color: '#fff' });
         return;
       }
       renderEnquiryMoney(bookingId);
@@ -7936,15 +7945,15 @@ async function duplicateMarketingBanner(id) {
       <div class="flex justify-end mb-4"><button type="button" onclick="openEmployeeForm()" class="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-lg transition"><i class="fas fa-plus mr-2"></i>Add employee</button></div>
       <div class="bg-gray-900 rounded-xl border border-gray-800 overflow-hidden"><div class="overflow-x-auto table-responsive"><table class="w-full"><thead class="bg-gray-800/50"><tr><th class="px-4 py-3 text-left">Name</th><th class="px-4 py-3 text-left">Role</th><th class="px-4 py-3 text-left">Phone</th><th class="px-4 py-3 text-left">Events</th><th class="px-4 py-3 text-left">Rating</th><th class="px-4 py-3 text-left">Status</th><th class="px-4 py-3 text-left">Actions</th></tr></thead><tbody>${store.employees.map(emp => `<tr class="table-row border-t border-gray-800"><td class="px-4 py-3">${escapeHtml(emp.name)}</td><td class="px-4 py-3">${escapeHtml(emp.role)}</td><td class="px-4 py-3">${escapeHtml(emp.phone)}</td><td class="px-4 py-3">${emp.totalEvents}</td><td class="px-4 py-3"><span class="text-yellow-400">${emp.avgRating} ⭐</span></td><td class="px-4 py-3"><span class="px-2 py-1 rounded-full text-xs ${emp.status === 'active' ? 'bg-green-600/20 text-green-400' : 'bg-red-600/20 text-red-400'}">${emp.status}</span></td><td class="px-4 py-3"><button type="button" onclick="editEmployee('${emp.id}')" class="text-purple-400 mr-2">Edit</button><button type="button" onclick="deleteEmployee('${emp.id}')" class="text-red-400">Delete</button></td></tr>`).join('')}</tbody></table></div></div>`; }
     function openEmployeeForm(id = null) { currentEditId = id; const emp = id ? store.employees.find(e => e.id === id) : null; document.getElementById('modalTitle').textContent = id ? 'Edit employee' : 'New employee'; document.getElementById('modalForm').innerHTML = `<div><label for="empName" class="block text-sm mb-1">Full name *</label><input type="text" id="empName" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" value="${escapeHtml(emp?.name || '')}" required></div><div><label for="empRole" class="block text-sm mb-1">Role *</label><input type="text" id="empRole" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" value="${escapeHtml(emp?.role || '')}" placeholder="e.g., Senior DJ, Sound Engineer" required></div><div><label for="empPhone" class="block text-sm mb-1">Phone</label><input type="tel" id="empPhone" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" value="${escapeHtml(emp?.phone || '')}"></div><div><label for="empEmail" class="block text-sm mb-1">Email</label><input type="email" id="empEmail" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" value="${escapeHtml(emp?.email || '')}"></div><div><label for="empHireDate" class="block text-sm mb-1">Hire date</label><input type="date" id="empHireDate" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" value="${emp?.hireDate || ''}"></div><div><label for="empStatus" class="block text-sm mb-1">Status</label><select id="empStatus" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700"><option ${emp?.status === 'active' ? 'selected' : ''}>active</option><option ${emp?.status === 'inactive' ? 'selected' : ''}>inactive</option></select></div>`; document.getElementById('formModal').classList.remove('hidden'); }
-    function saveEmployee() { const newEmployee = { id: currentEditId || Date.now().toString(), name: document.getElementById('empName').value, role: document.getElementById('empRole').value, phone: document.getElementById('empPhone').value, email: document.getElementById('empEmail').value, hireDate: document.getElementById('empHireDate').value, status: document.getElementById('empStatus').value, totalEvents: currentEditId ? store.employees.find(e => e.id === currentEditId)?.totalEvents || 0 : 0, avgRating: currentEditId ? store.employees.find(e => e.id === currentEditId)?.avgRating || 0 : 0 }; if (currentEditId) store.employees = store.employees.map(e => e.id === currentEditId ? newEmployee : e); else store.employees.push(newEmployee); const _empPath = currentEditId ? `/api/admin/employees/${currentEditId}` : '/api/admin/employees'; apiRequest(currentEditId ? 'PUT' : 'POST', _empPath, newEmployee); closeModal(); renderEmployees(); Swal.fire({ icon: 'success', title: 'Saved!', timer: 1500, showConfirmButton: false, background: '#1e1e2a', color: '#fff' }); }
-    async function deleteEmployee(id) { const result = await Swal.fire({ title: 'Delete employee?', text: 'This will remove all payroll records too', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444', confirmButtonText: 'Delete', background: '#1e1e2a', color: '#fff' }); if (result.isConfirmed) { store.employees = store.employees.filter(e => e.id !== id); store.payroll = store.payroll.filter(p => p.employeeId !== id); await apiRequest('DELETE', `/api/admin/employees/${id}`); renderEmployees(); Swal.fire({ icon: 'success', title: 'Deleted!', timer: 1500, showConfirmButton: false, background: '#1e1e2a', color: '#fff' }); } }
+    function saveEmployee() { const newEmployee = { id: currentEditId || Date.now().toString(), name: document.getElementById('empName').value, role: document.getElementById('empRole').value, phone: document.getElementById('empPhone').value, email: document.getElementById('empEmail').value, hireDate: document.getElementById('empHireDate').value, status: document.getElementById('empStatus').value, totalEvents: currentEditId ? store.employees.find(e => e.id === currentEditId)?.totalEvents || 0 : 0, avgRating: currentEditId ? store.employees.find(e => e.id === currentEditId)?.avgRating || 0 : 0 }; if (currentEditId) store.employees = store.employees.map(e => e.id === currentEditId ? newEmployee : e); else store.employees.push(newEmployee); const _empPath = currentEditId ? `/api/admin/employees/${currentEditId}` : '/api/admin/employees'; apiRequest(currentEditId ? 'PUT' : 'POST', _empPath, newEmployee); closeModal(); renderEmployees(); Swal.fire({ icon: 'success', title: 'Saved!', timer: 1500, showConfirmButton: false, background: '#18181c', color: '#fff' }); }
+    async function deleteEmployee(id) { const result = await Swal.fire({ title: 'Delete employee?', text: 'This will remove all payroll records too', icon: 'warning', showCancelButton: true, confirmButtonColor: '#7a1616', confirmButtonText: 'Delete', background: '#18181c', color: '#fff' }); if (result.isConfirmed) { store.employees = store.employees.filter(e => e.id !== id); store.payroll = store.payroll.filter(p => p.employeeId !== id); await apiRequest('DELETE', `/api/admin/employees/${id}`); renderEmployees(); Swal.fire({ icon: 'success', title: 'Deleted!', timer: 1500, showConfirmButton: false, background: '#18181c', color: '#fff' }); } }
     function editEmployee(id) { openEmployeeForm(id); }
 
     // ==================== PAYROLL MANAGEMENT ====================
     function renderPayroll() { if (!isOwner()) return renderNoAccess('Payroll'); const container = document.getElementById('sectionContent'); const totalPaid = store.payroll.filter(p => p.status === 'paid').reduce((sum, p) => sum + p.amount, 0); const totalPending = store.payroll.filter(p => p.status === 'pending').reduce((sum, p) => sum + p.amount, 0); container.innerHTML = `<div class="grid md:grid-cols-3 gap-4 mb-8"><div class="bg-gray-900 rounded-xl p-4 border border-gray-800"><p class="text-gray-400 text-sm">Total Paid</p><p class="text-2xl font-bold text-green-400">KES ${totalPaid.toLocaleString()}</p></div><div class="bg-gray-900 rounded-xl p-4 border border-gray-800"><p class="text-gray-400 text-sm">Pending Payments</p><p class="text-2xl font-bold text-yellow-400">KES ${totalPending.toLocaleString()}</p></div><div class="bg-gray-900 rounded-xl p-4 border border-gray-800"><p class="text-gray-400 text-sm">Total Transactions</p><p class="text-2xl font-bold text-white">${store.payroll.length}</p></div></div><div class="flex justify-end mb-4"><button type="button" onclick="openPayrollForm()" class="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-lg transition"><i class="fas fa-plus mr-2"></i>Add payment</button></div><div class="bg-gray-900 rounded-xl border border-gray-800 overflow-hidden"><div class="overflow-x-auto table-responsive"><table class="w-full payroll-table"><thead class="bg-gray-800/50"><tr><th class="px-4 py-3 text-left">Employee</th><th class="px-4 py-3 text-left">Event</th><th class="px-4 py-3 text-left">Date</th><th class="px-4 py-3 text-left">Amount</th><th class="px-4 py-3 text-left">Status</th><th class="px-4 py-3 text-left">Rating</th><th class="px-4 py-3 text-left">Actions</th></tr></thead><tbody>${store.payroll.map(p => `<tr class="table-row border-t border-gray-800"><td class="px-4 py-3">${escapeHtml(p.employeeName)}</td><td class="px-4 py-3">${escapeHtml(p.eventName)}</td><td class="px-4 py-3">${new Date(p.eventDate).toLocaleDateString()}</td><td class="px-4 py-3">KES ${p.amount.toLocaleString()}</td><td class="px-4 py-3"><span class="px-2 py-1 rounded-full text-xs ${p.status === 'paid' ? 'bg-green-600/20 text-green-400' : 'bg-yellow-600/20 text-yellow-400'}">${p.status}</span></td><td class="px-4 py-3"><span class="text-yellow-400">${'★'.repeat(p.rating)}${'☆'.repeat(5-p.rating)}</span></td><td class="px-4 py-3"><button type="button" onclick="editPayroll('${p.id}')" class="text-purple-400 mr-2">Edit</button><button type="button" onclick="deletePayroll('${p.id}')" class="text-red-400">Delete</button></td></tr>`).join('')}</tbody></table></div></div>`; }
     function openPayrollForm(id = null) { currentEditId = id; const payroll = id ? store.payroll.find(p => p.id === id) : null; document.getElementById('modalTitle').textContent = id ? 'Edit payment' : 'New payment'; document.getElementById('modalForm').innerHTML = `<div><label for="payrollEmployee" class="block text-sm mb-1">Employee *</label><select id="payrollEmployee" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" required><option value="">Select an employee</option>${store.employees.map(emp => `<option value="${emp.id}|${emp.name}" ${payroll?.employeeId === emp.id ? 'selected' : ''}>${emp.name} (${emp.role})</option>`).join('')}</select></div><div><label for="payrollEvent" class="block text-sm mb-1">Event name *</label><input type="text" id="payrollEvent" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" value="${escapeHtml(payroll?.eventName || '')}" required></div><div><label for="payrollDate" class="block text-sm mb-1">Event date *</label><input type="date" id="payrollDate" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" value="${payroll?.eventDate || ''}" required></div><div><label for="payrollAmount" class="block text-sm mb-1">Amount (KES) *</label><input type="number" id="payrollAmount" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" value="${payroll?.amount || ''}" required></div><div><label for="payrollRating" class="block text-sm mb-1">Rating (1-5)</label><select id="payrollRating" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700"><option ${payroll?.rating === 5 ? 'selected' : ''}>5 - Excellent</option><option ${payroll?.rating === 4 ? 'selected' : ''}>4 - Very Good</option><option ${payroll?.rating === 3 ? 'selected' : ''}>3 - Good</option><option ${payroll?.rating === 2 ? 'selected' : ''}>2 - Fair</option><option ${payroll?.rating === 1 ? 'selected' : ''}>1 - Poor</option></select></div><div><label for="payrollStatus" class="block text-sm mb-1">Status</label><select id="payrollStatus" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700"><option ${payroll?.status === 'paid' ? 'selected' : ''}>paid</option><option ${payroll?.status === 'pending' ? 'selected' : ''}>pending</option></select></div>`; document.getElementById('formModal').classList.remove('hidden'); }
-    function savePayroll() { const employeeSelect = document.getElementById('payrollEmployee').value; const [empId, empName] = employeeSelect.split('|'); const ratingMap = { '5 - Excellent': 5, '4 - Very Good': 4, '3 - Good': 3, '2 - Fair': 2, '1 - Poor': 1 }; const ratingValue = ratingMap[document.getElementById('payrollRating').value] || 0; const newPayroll = { id: currentEditId || Date.now().toString(), employeeId: empId, employeeName: empName, eventName: document.getElementById('payrollEvent').value, eventDate: document.getElementById('payrollDate').value, amount: parseInt(document.getElementById('payrollAmount').value), status: document.getElementById('payrollStatus').value, paymentDate: document.getElementById('payrollStatus').value === 'paid' ? new Date().toISOString().split('T')[0] : null, rating: ratingValue }; if (currentEditId) store.payroll = store.payroll.map(p => p.id === currentEditId ? newPayroll : p); else store.payroll.push(newPayroll); const employeePayments = store.payroll.filter(p => p.employeeId === empId && p.rating > 0); const totalRatings = employeePayments.reduce((sum, p) => sum + p.rating, 0); const avgRating = employeePayments.length > 0 ? totalRatings / employeePayments.length : 0; const totalEvents = employeePayments.length; store.employees = store.employees.map(e => e.id === empId ? { ...e, totalEvents, avgRating: parseFloat(avgRating.toFixed(1)) } : e); const _payPath = currentEditId ? `/api/admin/payroll/${currentEditId}` : '/api/admin/payroll'; apiRequest(currentEditId ? 'PUT' : 'POST', _payPath, newPayroll); closeModal(); renderPayroll(); Swal.fire({ icon: 'success', title: 'Saved!', timer: 1500, showConfirmButton: false, background: '#1e1e2a', color: '#fff' }); }
-    async function deletePayroll(id) { const result = await Swal.fire({ title: 'Delete payment record?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444', confirmButtonText: 'Delete', background: '#1e1e2a', color: '#fff' }); if (result.isConfirmed) { const deleted = store.payroll.find(p => p.id === id); store.payroll = store.payroll.filter(p => p.id !== id); const employeePayments = store.payroll.filter(p => p.employeeId === deleted.employeeId && p.rating > 0); const totalRatings = employeePayments.reduce((sum, p) => sum + p.rating, 0); const avgRating = employeePayments.length > 0 ? totalRatings / employeePayments.length : 0; const totalEvents = employeePayments.length; store.employees = store.employees.map(e => e.id === deleted.employeeId ? { ...e, totalEvents, avgRating: parseFloat(avgRating.toFixed(1)) } : e); await apiRequest('DELETE', `/api/admin/payroll/${id}`); renderPayroll(); Swal.fire({ icon: 'success', title: 'Deleted!', timer: 1500, showConfirmButton: false, background: '#1e1e2a', color: '#fff' }); } }
+    function savePayroll() { const employeeSelect = document.getElementById('payrollEmployee').value; const [empId, empName] = employeeSelect.split('|'); const ratingMap = { '5 - Excellent': 5, '4 - Very Good': 4, '3 - Good': 3, '2 - Fair': 2, '1 - Poor': 1 }; const ratingValue = ratingMap[document.getElementById('payrollRating').value] || 0; const newPayroll = { id: currentEditId || Date.now().toString(), employeeId: empId, employeeName: empName, eventName: document.getElementById('payrollEvent').value, eventDate: document.getElementById('payrollDate').value, amount: parseInt(document.getElementById('payrollAmount').value), status: document.getElementById('payrollStatus').value, paymentDate: document.getElementById('payrollStatus').value === 'paid' ? new Date().toISOString().split('T')[0] : null, rating: ratingValue }; if (currentEditId) store.payroll = store.payroll.map(p => p.id === currentEditId ? newPayroll : p); else store.payroll.push(newPayroll); const employeePayments = store.payroll.filter(p => p.employeeId === empId && p.rating > 0); const totalRatings = employeePayments.reduce((sum, p) => sum + p.rating, 0); const avgRating = employeePayments.length > 0 ? totalRatings / employeePayments.length : 0; const totalEvents = employeePayments.length; store.employees = store.employees.map(e => e.id === empId ? { ...e, totalEvents, avgRating: parseFloat(avgRating.toFixed(1)) } : e); const _payPath = currentEditId ? `/api/admin/payroll/${currentEditId}` : '/api/admin/payroll'; apiRequest(currentEditId ? 'PUT' : 'POST', _payPath, newPayroll); closeModal(); renderPayroll(); Swal.fire({ icon: 'success', title: 'Saved!', timer: 1500, showConfirmButton: false, background: '#18181c', color: '#fff' }); }
+    async function deletePayroll(id) { const result = await Swal.fire({ title: 'Delete payment record?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#7a1616', confirmButtonText: 'Delete', background: '#18181c', color: '#fff' }); if (result.isConfirmed) { const deleted = store.payroll.find(p => p.id === id); store.payroll = store.payroll.filter(p => p.id !== id); const employeePayments = store.payroll.filter(p => p.employeeId === deleted.employeeId && p.rating > 0); const totalRatings = employeePayments.reduce((sum, p) => sum + p.rating, 0); const avgRating = employeePayments.length > 0 ? totalRatings / employeePayments.length : 0; const totalEvents = employeePayments.length; store.employees = store.employees.map(e => e.id === deleted.employeeId ? { ...e, totalEvents, avgRating: parseFloat(avgRating.toFixed(1)) } : e); await apiRequest('DELETE', `/api/admin/payroll/${id}`); renderPayroll(); Swal.fire({ icon: 'success', title: 'Deleted!', timer: 1500, showConfirmButton: false, background: '#18181c', color: '#fff' }); } }
     function editPayroll(id) { openPayrollForm(id); }
 
     // ==================== MODAL DRAGGABLE/RESIZABLE ====================
@@ -8472,7 +8481,7 @@ async function duplicateMarketingBanner(id) {
           document.getElementById(`posterErr_${first}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
           return;
         }
-        Swal.fire({ icon: 'error', title: 'Could not save the poster', text: result?._error ? result.message : 'Unexpected response from the server', background: '#1e1e2a', color: '#fff' });
+        Swal.fire({ icon: 'error', title: 'Could not save the poster', text: result?._error ? result.message : 'Unexpected response from the server', background: '#18181c', color: '#fff' });
         return;
       }
 
@@ -8484,7 +8493,7 @@ async function duplicateMarketingBanner(id) {
 
       closeModal();
       renderPosters();
-      Swal.fire({ icon: 'success', title: currentEditId ? 'Poster Updated!' : 'Poster Added!', text: 'Changes are now live on the homepage', timer: 2000, showConfirmButton: false, background: '#1e1e2a', color: '#fff' });
+      Swal.fire({ icon: 'success', title: currentEditId ? 'Poster Updated!' : 'Poster Added!', text: 'Changes are now live on the homepage', timer: 2000, showConfirmButton: false, background: '#18181c', color: '#fff' });
     }
 
     async function togglePoster(id) {
@@ -8496,12 +8505,12 @@ async function duplicateMarketingBanner(id) {
     }
 
     async function deletePoster(id) {
-      const result = await Swal.fire({ title: 'Delete poster?', text: 'This will remove it from the homepage', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444', confirmButtonText: 'Delete', background: '#1e1e2a', color: '#fff' });
+      const result = await Swal.fire({ title: 'Delete poster?', text: 'This will remove it from the homepage', icon: 'warning', showCancelButton: true, confirmButtonColor: '#7a1616', confirmButtonText: 'Delete', background: '#18181c', color: '#fff' });
       if (result.isConfirmed) {
         store.posters = store.posters.filter(p => p.id !== id);
         await apiRequest('DELETE', `/api/admin/posters/${id}`);
         renderPosters();
-        Swal.fire({ icon: 'success', title: 'Deleted!', timer: 1500, showConfirmButton: false, background: '#1e1e2a', color: '#fff' });
+        Swal.fire({ icon: 'success', title: 'Deleted!', timer: 1500, showConfirmButton: false, background: '#18181c', color: '#fff' });
       }
     }
 
@@ -8820,7 +8829,7 @@ async function duplicateMarketingBanner(id) {
     async function setWorkStatus(id, status, extra = {}) {
       const res = await apiRequest('PATCH', `/api/admin/work-log/${id}/status`, { status, ...extra });
       if (res?._error) {
-        Swal.fire({ icon: 'warning', title: 'Cannot do that', text: res.message, background: '#1e1e2a', color: '#fff' });
+        Swal.fire({ icon: 'warning', title: 'Cannot do that', text: res.message, background: '#18181c', color: '#fff' });
         return false;
       }
       await reloadWorkLog();
@@ -8834,8 +8843,8 @@ async function duplicateMarketingBanner(id) {
         input: 'text',
         inputLabel: 'What needs to change? The developer sees this.',
         inputPlaceholder: 'e.g. the gallery upload still fails on my phone',
-        showCancelButton: true, confirmButtonText: 'Send back', confirmButtonColor: '#ef4444',
-        background: '#1e1e2a', color: '#fff',
+        showCancelButton: true, confirmButtonText: 'Send back', confirmButtonColor: '#7a1616',
+        background: '#18181c', color: '#fff',
       });
       if (!isConfirmed || !note?.trim()) return;
       await setWorkStatus(id, 'rejected', { note: note.trim() });
@@ -8846,8 +8855,8 @@ async function duplicateMarketingBanner(id) {
         title: 'Mark as invoiced',
         input: 'text', inputLabel: 'Invoice reference (optional)',
         inputPlaceholder: 'INV-2026-001',
-        showCancelButton: true, confirmButtonText: 'Mark invoiced', confirmButtonColor: '#3b82f6',
-        background: '#1e1e2a', color: '#fff',
+        showCancelButton: true, confirmButtonText: 'Mark invoiced', confirmButtonColor: '#d6121a',
+        background: '#18181c', color: '#fff',
       });
       if (!isConfirmed) return;
       await setWorkStatus(id, 'invoiced', { invoiceRef: ref || null });
@@ -8855,7 +8864,7 @@ async function duplicateMarketingBanner(id) {
 
     async function viewWorkHistory(id) {
       const res = await apiRequest('GET', `/api/admin/work-log/${id}/history`);
-      if (res?._error) { Swal.fire({ icon: 'error', title: 'Could not load', text: res.message, background: '#1e1e2a', color: '#fff' }); return; }
+      if (res?._error) { Swal.fire({ icon: 'error', title: 'Could not load', text: res.message, background: '#18181c', color: '#fff' }); return; }
       const rows = res.data || [];
       Swal.fire({
         title: 'History',
@@ -8866,19 +8875,19 @@ async function duplicateMarketingBanner(id) {
             ${h.note ? `<div style="color:#f87171;font-size:.78rem;margin-top:.2rem">${escapeHtml(h.note)}</div>` : ''}
           </div>`).join('')}
           <p style="color:#6b7280;font-size:.75rem;margin-top:.75rem">Recorded by the database on each change.</p></div>`,
-        width: 520, background: '#1e1e2a', color: '#fff', confirmButtonColor: '#7c3aed',
+        width: 520, background: '#18181c', color: '#fff', confirmButtonColor: '#d6121a',
       });
     }
 
     async function deleteWorkItem(id) {
       const ok = await Swal.fire({
         title: 'Delete this entry?', text: 'Only possible before the owner has accepted it.',
-        icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444',
-        confirmButtonText: 'Delete', background: '#1e1e2a', color: '#fff',
+        icon: 'warning', showCancelButton: true, confirmButtonColor: '#7a1616',
+        confirmButtonText: 'Delete', background: '#18181c', color: '#fff',
       });
       if (!ok.isConfirmed) return;
       const res = await apiRequest('DELETE', `/api/admin/work-log/${id}`);
-      if (res?._error) { Swal.fire({ icon: 'warning', title: 'Cannot delete', text: res.message, background: '#1e1e2a', color: '#fff' }); return; }
+      if (res?._error) { Swal.fire({ icon: 'warning', title: 'Cannot delete', text: res.message, background: '#18181c', color: '#fff' }); return; }
       await reloadWorkLog();
       showToast('Entry deleted', 'success');
     }
@@ -8963,7 +8972,7 @@ async function duplicateMarketingBanner(id) {
           });
           return;
         }
-        Swal.fire({ icon: 'error', title: 'Could not save', text: res.message, background: '#1e1e2a', color: '#fff' });
+        Swal.fire({ icon: 'error', title: 'Could not save', text: res.message, background: '#18181c', color: '#fff' });
         return;
       }
       closeModal();
@@ -9575,11 +9584,11 @@ async function duplicateMarketingBanner(id) {
             <h3 class="font-semibold mb-3">Pipeline</h3>
             <div class="space-y-2.5">
               ${[
-                { l: 'Enquiries received', n: d.enquiries.total, c: '#facc15' },
-                { l: 'Awaiting your reply', n: d.enquiries.pending, c: '#f59e0b' },
-                { l: 'Confirmed',           n: d.enquiries.confirmed, c: '#22c55e' },
-                { l: 'Completed',           n: d.enquiries.completed, c: '#3b82f6' },
-                { l: 'Cancelled',           n: d.enquiries.cancelled, c: '#ef4444' },
+                { l: 'Enquiries received', n: d.enquiries.total, c: '#d4af37' },
+                { l: 'Awaiting your reply', n: d.enquiries.pending, c: '#b8932a' },
+                { l: 'Confirmed',           n: d.enquiries.confirmed, c: '#d4af37' },
+                { l: 'Completed',           n: d.enquiries.completed, c: '#d6121a' },
+                { l: 'Cancelled',           n: d.enquiries.cancelled, c: '#ff6b5e' },
               ].map(f => `
                 <div>
                   <div class="flex justify-between text-xs mb-1">
@@ -9699,7 +9708,7 @@ async function duplicateMarketingBanner(id) {
             { name: 'Enquiries', type: 'line', data: d.series.map(p => p.enquiries) },
           ],
           stroke: { width: [0, 2], curve: 'smooth' },
-          colors: ['#38bdf8', '#facc15'],
+          colors: ['#d6121a', '#d4af37'],
           xaxis: {
             categories: labels,
             labels: {
@@ -9746,7 +9755,7 @@ async function duplicateMarketingBanner(id) {
             chart: { type: 'donut', height: 240, background: 'transparent' },
             series: rows.map(r => r.count),
             labels: rows.map(r => r.label),
-            colors: ['#facc15', '#38bdf8', '#eab308', '#0ea5e9', '#fde047', '#7dd3fc', '#a16207'],
+            colors: ['#d4af37', '#d6121a', '#b8932a', '#a80d14', '#e8cc72', '#ff9a9d', '#6b5414'],
             dataLabels: { enabled: true, formatter: (_v, o) => rows[o.seriesIndex].count },
             legend: { labels: { colors: '#9ca3af' }, position: 'bottom', fontSize: '11px' },
             theme: { mode: 'dark' },

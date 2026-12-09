@@ -10,7 +10,7 @@
   <link rel="canonical" id="canonicalLink" href="https://lawiesounds.com/gallery">
 
   <link rel="icon" type="image/jpeg" href="/IMAGES/LOGO/2.jpg">
-  <meta name="theme-color" content="#08080f">
+  <meta name="theme-color" content="#0b0b0d">
 
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Lawie Sounds">
@@ -24,12 +24,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800;900&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/css/lightgallery.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/css/lg-zoom.min.css">
-  <link rel="stylesheet" href="/css/theme.css?v=2026-09-06">
-  <link rel="stylesheet" href="/css/app.css?v=2026-11-10-social-contrast">
+  <link rel="stylesheet" href="/css/theme.css?v=2026-12-09">
+  <link rel="stylesheet" href="/css/app.css?v=2026-12-09">
 
   <style>
     /* ══════════════════════════════════════════════════════════════
@@ -48,11 +48,11 @@
     }
     .sc-hero::after {
       content: ''; position: absolute; inset: 0;
-      background: linear-gradient(to bottom, rgba(8,8,15,.55), var(--ink) 92%);
+      background: linear-gradient(to bottom, rgba(11,11,13,.55), var(--ink) 92%);
     }
     .sc-hero > .wrap { position: relative; z-index: 1; }
 
-    .sc-title { font-family: Sora, Inter, sans-serif; font-weight: 800; letter-spacing: -.025em;
+    .sc-title { font-family:var(--font-display); font-weight: 800; letter-spacing: -.025em;
                 font-size: clamp(30px, 5.5vw, 52px); line-height: 1.05; margin: 10px 0 14px; }
     .sc-facts { display: flex; flex-wrap: wrap; gap: 10px 22px; color: var(--text-muted); font-size: 14.5px; }
     .sc-facts span { display: inline-flex; align-items: center; gap: 7px; }
@@ -89,7 +89,7 @@
 
     .play-badge { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
     .play-badge span {
-      width: 48px; height: 48px; border-radius: 50%; background: rgba(8,8,15,.62);
+      width: 48px; height: 48px; border-radius: 50%; background: rgba(11,11,13,.62);
       display: grid; place-items: center; border: 1px solid rgba(255,255,255,.2);
       backdrop-filter: blur(5px);
     }
@@ -152,7 +152,7 @@
   <section id="missing" class="hidden" style="padding:calc(var(--header-h) + 90px) 0 100px">
     <div class="wrap" style="max-width:520px;text-align:center">
       <i class="fas fa-camera-retro" style="font-size:34px;color:var(--text-faint)"></i>
-      <h1 style="font-family:Sora,Inter,sans-serif;font-size:26px;margin:18px 0 10px">We could not find that event</h1>
+      <h1 style="font-family:var(--font-display);font-size:26px;margin:18px 0 10px">We could not find that event</h1>
       <p style="color:var(--text-soft);line-height:1.75">It may have been taken down. Everything else we have run is on the work page.</p>
       <a href="/gallery" class="btn btn-primary" style="margin-top:22px">See our work</a>
     </div>
@@ -179,7 +179,7 @@
 
     <section id="boothSection" class="hidden" style="padding:48px 0 0">
       <div class="wrap">
-        <h2 style="font-family:Sora,Inter,sans-serif;font-size:22px;font-weight:800;margin:0 0 6px">
+        <h2 style="font-family:var(--font-display);font-size:22px;font-weight:800;margin:0 0 6px">
           <i class="fas fa-camera-rotate" style="color:var(--gold);font-size:18px"></i> From the 360 booth
         </h2>
         <p style="color:var(--text-muted);font-size:14px;margin:0 0 18px">Tap to play. These are the clips guests took home.</p>
@@ -195,7 +195,7 @@
       <div class="wrap">
         <div class="kit-card">
           <p class="eyebrow">What we brought</p>
-          <h2 style="font-family:Sora,Inter,sans-serif;font-size:clamp(20px,3vw,26px);font-weight:800;margin:8px 0 18px">
+          <h2 style="font-family:var(--font-display);font-size:clamp(20px,3vw,26px);font-weight:800;margin:8px 0 18px">
             Everything you can see here, on your date.
           </h2>
           <div id="kitChips" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px"></div>
@@ -211,7 +211,7 @@
 
     <section id="moreSection" class="hidden" style="padding:0 0 70px">
       <div class="wrap">
-        <h2 style="font-family:Sora,Inter,sans-serif;font-size:22px;font-weight:800;margin:0 0 18px">More events like this</h2>
+        <h2 style="font-family:var(--font-display);font-size:22px;font-weight:800;margin:0 0 18px">More events like this</h2>
         <div id="moreGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px"></div>
       </div>
     </section>
@@ -242,7 +242,7 @@
   </div>
 </footer>
 
-<script src="/js/site.js?v=2026-09-06"></script>
+<script src="/js/site.js?v=2026-12-09"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/lightgallery.umd.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/plugins/zoom/lg-zoom.umd.js"></script>
 <script>

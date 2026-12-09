@@ -10,8 +10,8 @@
        type it; an icon in the app drawer removes that step entirely, and the
        standalone display drops the browser chrome so it behaves like an app. -->
   <link rel="manifest" href="/admin/admin.webmanifest">
-  <meta name="theme-color" content="#08080f">
-  <link rel="stylesheet" href="/css/theme.css?v=2026-09-06">
+  <meta name="theme-color" content="#0b0b0d">
+  <link rel="stylesheet" href="/css/theme.css?v=2026-12-09">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/icon-180.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -22,6 +22,48 @@
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    /* Same palette remap as the dashboard (see dashboard.html): red primary,
+       gold secondary, stone/ivory third, maroon reserved for danger. */
+    const RED  = { 50:'#fff1f1',100:'#ffe0e0',200:'#ffc5c6',300:'#ff9a9d',400:'#ff5a5f',
+                   500:'#ef2b32',600:'#d6121a',700:'#a80d14',800:'#870c12',900:'#5e0b0f' };
+    const GOLD = { 50:'#fbf7ea',100:'#f5ecc9',200:'#ecd993',300:'#e8cc72',400:'#d4af37',
+                   500:'#c29d2c',600:'#d4af37',700:'#b8932a',800:'#6b5414',900:'#4d3c10' };
+    /* "Informational / positive" used to be sky blue. The brand has no blue
+       any more, so it reads in the third colour's family: a warm stone ramp
+       from ivory down. 600-700 stay dark enough for white text (≥ 5.5:1). */
+    const STONE = { 50:'#fbf9f4',100:'#f7f2e8',200:'#ece4d4',300:'#d9d0c1',400:'#cfc6b6',
+                    500:'#8f857a',600:'#5f574e',700:'#4c453e',800:'#36312c',900:'#26221f' };
+    /* Danger is reserved for destructive actions. With a red brand it is
+       pushed to a deep maroon so a Delete fill can never be mistaken for the
+       red primary button; 400 stays a light coral for error TEXT on dark. */
+    const DANGER = { 50:'#fef2f2',100:'#fee2e2',200:'#fecaca',300:'#fca5a5',400:'#ff6b5e',
+                     500:'#8f1d1d',600:'#7a1616',700:'#621111',800:'#4d0e0e',900:'#3a0b0b' };
+    /* The ink ramp, warm-neutral to match the logo black. 800/900/950 match
+       --card-hi / --card / --ink in theme.css exactly. */
+    const INK  = { 50:'#f7f2e8',100:'#efe9de',200:'#e6e0d4',300:'#bdb6aa',400:'#a39c91',
+                   500:'#8f897f',600:'#4f4a44',700:'#2c2a28',800:'#1f1f24',900:'#18181c',950:'#0b0b0d' };
+
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            /* primary → brand red */
+            purple: RED, violet: RED, fuchsia: RED,
+            /* secondary → gold */
+            yellow: GOLD, amber: GOLD, orange: GOLD,
+            /* informational / positive → stone (ivory family) */
+            green: STONE, emerald: STONE, blue: STONE, sky: STONE, indigo: STONE,
+            teal: STONE, cyan: STONE, pink: STONE, lime: STONE,
+            /* reserved */
+            red: DANGER, rose: DANGER,
+            /* ground */
+            gray: INK, slate: INK, zinc: INK, neutral: INK, stone: INK,
+          },
+        },
+      },
+    };
+  </script>
   <!-- Font Awesome -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <!-- Google Fonts -->
@@ -52,7 +94,7 @@
     
     .gradient-border {
       position: relative;
-      background: linear-gradient(135deg, #1e1e2a 0%, #2d2d3a 100%);
+      background: linear-gradient(135deg, #18181c 0%, #2d2d3a 100%);
       border-radius: 1.5rem;
     }
     
@@ -60,7 +102,7 @@
       content: '';
       position: absolute;
       inset: -1px;
-      background: linear-gradient(135deg, #facc15, #fde047, #facc15);
+      background: linear-gradient(135deg, #d4af37, #e8cc72, #d4af37);
       border-radius: 1.5rem;
       z-index: -1;
       opacity: 0;
@@ -70,7 +112,7 @@
     .gradient-border:hover::before { opacity: 1; }
     
     .input-focus:focus {
-      box-shadow: 0 0 0 3px rgba(124, 77, 255, 0.2);
+      box-shadow: 0 0 0 3px rgba(214,18,26, 0.2);
       border-color: var(--gold);
     }
     
@@ -78,23 +120,23 @@
     .password-toggle:hover { color: var(--gold); }
     
     ::-webkit-scrollbar { width: 6px; }
-    ::-webkit-scrollbar-track { background: #1e1e2a; }
+    ::-webkit-scrollbar-track { background: #18181c; }
     ::-webkit-scrollbar-thumb { background: var(--gold-deep); border-radius: 3px; }
   </style>
 </head>
 <body class="bg-gradient-to-br from-gray-950 via-gray-900 to-gray-950 min-h-screen flex items-center justify-center p-4">
 
   <div class="fixed inset-0 overflow-hidden pointer-events-none">
-    <div class="absolute -top-40 -right-40 w-80 h-80 bg-yellow-400/20 rounded-full blur-3xl"></div>
-    <div class="absolute -bottom-40 -left-40 w-80 h-80 bg-pink-600/20 rounded-full blur-3xl"></div>
+    <div class="absolute -top-40 -right-40 w-80 h-80 bg-purple-600/20 rounded-full blur-3xl"></div>
+    <div class="absolute -bottom-40 -left-40 w-80 h-80 bg-yellow-500/10 rounded-full blur-3xl"></div>
   </div>
 
   <div class="w-full max-w-md animate-fade-up">
     <div class="text-center mb-8">
-      <div class="inline-block p-3 bg-gradient-to-br from-yellow-400/20 to-sky-400/20 rounded-2xl mb-4">
+      <div class="inline-block p-3 bg-gradient-to-br from-purple-600/20 to-yellow-400/10 rounded-2xl mb-4">
         <img src="/IMAGES/LOGO/2.jpg" alt="Lawie Sounds" class="w-20 h-20 rounded-full border-2 border-yellow-400 shadow-xl object-cover" onerror="this.src='https://placehold.co/80x80?text=LS'">
       </div>
-      <h1 class="text-2xl font-bold text-white">LAWIE <span class="text-yellow-400">SOUNDS</span></h1>
+      <h1 class="text-2xl font-bold text-white">LAWIE <span class="text-purple-400">SOUNDS</span></h1>
       <p class="text-gray-400 text-sm mt-2">Admin Control Panel</p>
     </div>
 
@@ -144,7 +186,7 @@
           <a href="#" id="forgotPassword" class="text-sm text-yellow-400 hover:text-yellow-300 transition">Forgot password?</a>
         </div>
 
-        <button type="submit" id="loginBtn" class="w-full bg-gradient-to-r from-yellow-400 to-yellow-300 hover:from-yellow-300 hover:to-yellow-200 text-black font-semibold py-3 rounded-xl transition-all duration-200 shadow-lg flex items-center justify-center gap-2">
+        <button type="submit" id="loginBtn" class="w-full bg-gradient-to-r from-purple-600 to-purple-500 hover:from-purple-500 hover:to-purple-400 text-white font-semibold py-3 rounded-xl transition-all duration-200 shadow-lg flex items-center justify-center gap-2">
           <i class="fas fa-sign-in-alt"></i>
           <span>Login to Dashboard</span>
         </button>
@@ -180,7 +222,7 @@
     const MAX_ATTEMPTS = 5;
     const LOCKOUT_DURATION = 15 * 60 * 1000;
 
-    const SWAL_DEFAULTS = { background: '#1e1e2a', color: '#fff', confirmButtonColor: '#facc15' };
+    const SWAL_DEFAULTS = { background: '#18181c', color: '#fff', confirmButtonColor: '#d6121a' };
 
     function showLoading(show) {
       const btn = document.getElementById('loginBtn');

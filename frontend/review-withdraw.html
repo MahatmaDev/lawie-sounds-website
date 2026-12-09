@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <link rel="icon" type="image/jpeg" href="/IMAGES/LOGO/2.jpg">
   <link rel="apple-touch-icon" href="/IMAGES/LOGO/2.jpg">
-  <meta name="theme-color" content="#facc15">
+  <meta name="theme-color" content="#d4af37">
   <title>Withdraw Your Review | LAWIE SOUNDS</title>
   <!-- noindex + no referrer: the token lives in the URL, and a referrer header
        would leak it to every third-party asset the page loads. -->
@@ -14,12 +14,12 @@
   <meta name="referrer" content="no-referrer">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <link rel="stylesheet" href="/css/theme.css?v=2026-09-06">
-  <link rel="stylesheet" href="/css/app.css?v=2026-11-10-social-contrast">
+  <link rel="stylesheet" href="/css/theme.css?v=2026-12-09">
+  <link rel="stylesheet" href="/css/app.css?v=2026-12-09">
 
   <style>
     /* Deliberately stripped down: no navigation, no announcement bar, no
@@ -87,7 +87,7 @@
 
     <!-- Done -->
     <div id="doneView" class="hidden text-center py-10">
-      <div class="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6" style="background:rgba(34,197,94,0.12)">
+      <div class="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6" style="background:rgba(212,175,55,0.12)">
         <i class="fas fa-check text-3xl text-green-400"></i>
       </div>
       <h1 class="text-2xl font-black mb-3">Your review has been withdrawn</h1>
@@ -122,7 +122,7 @@
     </div>
   </footer>
 
-  <script src="/js/site.js?v=2026-09-06"></script>
+  <script src="/js/site.js?v=2026-12-09"></script>
   <script>
     const $ = id => document.getElementById(id);
     const token = new URLSearchParams(location.search).get('token');
@@ -157,10 +157,10 @@
         const badge = $('reviewStatus');
         if (data.status === 'published') {
           badge.textContent = 'Live on the website';
-          badge.style.cssText = 'background:rgba(34,197,94,.15);color:#4ade80';
+          badge.style.cssText = 'background:rgba(212,175,55,.15);color:#4ade80';
         } else {
           badge.textContent = 'Not published yet';
-          badge.style.cssText = 'background:rgba(250,204,21,.15);color:#facc15';
+          badge.style.cssText = 'background:rgba(212,175,55,.15);color:#d4af37';
         }
 
         show('confirmView');

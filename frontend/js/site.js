@@ -193,18 +193,33 @@
   // short URL rather than a hash. One href works on every page, which
   // is what lets the header be shared markup at all.
   // ══════════════════════════════════════════════════════════════════
+  // On the homepage, /services and /gallery scroll to the matching
+  // section; on every other page they navigate to the full page. That is
+  // the client's path: welcome → services → gallery → full gallery.
+  // Canonical names come first: the first key that maps to an id is the
+  // one written back into the address bar.
   const SECTIONS = {
-    latest:  'latest',
-    work:    'work',
-    how:     'how',
-    reviews: 'reviews',
-    about:   'about',
-    faq:     'faq',
-    contact: 'contact',
+    services: 'services',
+    gallery:  'gallery',
+    latest:   'latest',
+    reviews:  'reviews',
+    contact:  'contact',
+    work:     'gallery',
+    how:      'services',
+    about:    'contact',
+    faq:      'contact',
+  };
+  const PAGE_ROUTES = new Set(['services', 'gallery']);
+
+  // A section that exists but is hidden (reviews before there are any)
+  // is not a scroll target — the link should navigate instead.
+  const onPage = (id) => {
+    const el = document.getElementById(id);
+    return el && !el.hidden && el.getClientRects().length > 0 ? el : null;
   };
 
   function scrollToSection(id) {
-    const target = document.getElementById(id);
+    const target = onPage(id);
     if (!target) return false;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
@@ -216,6 +231,14 @@
   }
 
   function wireSectionLinks() {
+    // /services and /gallery are also real pages, so on the homepage the
+    // address bar gets a #hash for them — a reload must stay on the home
+    // page, not jump to the full page.
+    const urlFor = (id) => {
+      const short = Object.keys(SECTIONS).find((k) => SECTIONS[k] === id);
+      return short && !PAGE_ROUTES.has(short) ? `/${short}` : `#${id}`;
+    };
+
     document.addEventListener('click', (ev) => {
       const a = ev.target.closest('a[href]');
       if (!a || ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button !== 0) return;
@@ -225,20 +248,25 @@
       const key = href.replace(/^\/+|\/+$/g, '');
       const id = SECTIONS[key] || (href.startsWith('#') ? href.slice(1) : null);
       if (!id) return;
-      if (!document.getElementById(id)) return;   // not on this page — let it navigate
+      if (!onPage(id)) return;   // not on this page (or hidden) — let it navigate
 
       ev.preventDefault();
+      // Close the mobile menu if the link was inside it.
+      const nav = $('mobileNav'), btn = $('menuBtn');
+      if (nav && !nav.hidden && nav.contains(a)) {
+        nav.hidden = true;
+        btn?.setAttribute('aria-expanded', 'false');
+        if (btn) btn.innerHTML = '<i class="fas fa-bars"></i><span>Menu</span>';
+      }
       scrollToSection(id);
-      const short = Object.keys(SECTIONS).find((k) => SECTIONS[k] === id);
-      try { history.replaceState(null, '', short ? `/${short}` : `#${id}`); } catch {}
+      try { history.replaceState(null, '', urlFor(id)); } catch {}
     });
 
     // Arriving at /#faq (which is where the 301 lands) — tidy the
-    // address bar to /faq so the URL that gets copied is the short one.
+    // address bar to the short form so the URL that gets copied is clean.
     const hash = (location.hash || '').slice(1);
-    if (hash && document.getElementById(hash)) {
-      const short = Object.keys(SECTIONS).find((k) => SECTIONS[k] === hash);
-      if (short) { try { history.replaceState(null, '', `/${short}`); } catch {} }
+    if (hash && onPage(hash)) {
+      try { history.replaceState(null, '', urlFor(hash)); } catch {}
     }
   }
 
@@ -266,12 +294,12 @@
         const open = mobileNav.hasAttribute('hidden');
         mobileNav.toggleAttribute('hidden', !open);
         menuBtn.setAttribute('aria-expanded', String(open));
-        menuBtn.innerHTML = `<i class="fas fa-${open ? 'xmark' : 'bars'}"></i>`;
+        menuBtn.innerHTML = `<i class="fas fa-${open ? 'xmark' : 'bars'}"></i><span>${open ? 'Close' : 'Menu'}</span>`;
       });
       $$('.mnav').forEach((a) => a.addEventListener('click', () => {
         mobileNav.setAttribute('hidden', '');
         menuBtn.setAttribute('aria-expanded', 'false');
-        menuBtn.innerHTML = '<i class="fas fa-bars"></i>';
+        menuBtn.innerHTML = '<i class="fas fa-bars"></i><span>Menu</span>';
       }));
     }
 
@@ -290,7 +318,7 @@
     for (const a of $$('.nav-link')) {
       const href = (a.getAttribute('href') || '').replace(/^\/+|^#/, '').replace(/\/+$/, '');
       const id = SECTIONS[href] || href;
-      if (id && document.getElementById(id)) links.set(id, a);
+      if (id && document.getElementById(id)) links.set(id, a);  // hidden ones simply never intersect
     }
     if (!links.size) return;
     const spy = new IntersectionObserver((entries) => {

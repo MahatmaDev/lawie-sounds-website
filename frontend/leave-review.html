@@ -17,7 +17,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
 
   <link rel="stylesheet" href="/css/theme.css?v=2026-12-09">
-  <link rel="stylesheet" href="/css/app.css?v=2026-12-11">
+  <link rel="stylesheet" href="/css/app.css?v=2026-12-12">
 
   <style>
     /* ══════════════════════════════════════════════════════════════
@@ -30,17 +30,44 @@
        announced correctly, with the visual layer drawn on top. The
        row-reverse is what makes "hover a star, light everything to its
        left" work in pure CSS. */
-    .stars-input { display: inline-flex; flex-direction: row-reverse; gap: 3px; }
+    /* Each star is a 52px target (Fitts: the first thing on the form, and
+       usually tapped with a thumb). Unselected stars were 16% white, about
+       1.5:1 on the page, so a visitor could not see there was anything to
+       tap; #6e6c69 is 3.8:1, clearly a control, still plainly "empty". */
+    .stars-input { display: inline-flex; flex-direction: row-reverse; gap: 2px; margin-left: -8px; }
     .stars-input input { position: absolute; opacity: 0; width: 0; height: 0; }
     .stars-input label {
-      font-size: 34px; line-height: 1; cursor: pointer; color: rgba(255,255,255,.16);
-      transition: color .12s, transform .12s; padding: 0 2px;
+      width: 52px; height: 52px; display: grid; place-items: center;
+      font-size: 42px; line-height: 1; cursor: pointer; color: #6e6c69; border-radius: 12px;
+      transition: color .12s, transform .12s;
     }
     .stars-input label:hover,
     .stars-input label:hover ~ label,
     .stars-input input:checked ~ label { color: var(--gold); }
     .stars-input label:active { transform: scale(.9); }
-    .stars-input input:focus-visible + label { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 4px; }
+    .stars-input input:focus-visible + label { outline: 3px solid var(--gold); outline-offset: 0; }
+    .stars-input[aria-invalid="true"] label { color: #8a5a55; }
+    #ratingLabel { min-height: 24px; margin-top: 6px; font-size: 16px; font-weight: 700; color: var(--gold); }
+
+    /* Readable sizes. The page leaned on Tailwind's text-sm / text-xs
+       (14px / 12px) while the rest of the site sets body copy at 16–18px. */
+    main .text-sm { font-size: 16px !important; line-height: 1.55 !important; }
+    main .text-xs { font-size: 15px !important; line-height: 1.5 !important; }
+    .intro { font-size: 17px !important; line-height: 1.6; }
+
+    /* Checkboxes drawn to match the dark theme. The browser default was a
+       bright white square that looked unfinished next to everything else. */
+    .chk {
+      appearance: none; -webkit-appearance: none; flex: none; margin: 1px 0 0;
+      width: 24px; height: 24px; border-radius: 6px; cursor: pointer;
+      border: 2px solid rgba(247, 242, 232, .5); background: rgba(255, 255, 255, .03);
+      display: grid; place-items: center; transition: background-color .15s, border-color .15s;
+    }
+    .chk:hover { border-color: var(--gold); }
+    .chk:checked { background: var(--gold); border-color: var(--gold); }
+    .chk:checked::after { content: ''; width: 7px; height: 12px; border: solid #14110a; border-width: 0 3px 3px 0; transform: translateY(-1px) rotate(45deg); }
+    .chk:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+    .chk[aria-invalid="true"] { border-color: var(--bad); }
 
     .consent-box { background: var(--gold-soft); border: 1.5px solid var(--gold-line); border-radius: var(--r-md); padding: 16px; }
     .panel { border-radius: var(--r-lg); background: var(--card); border: 1px solid var(--line); }
@@ -49,7 +76,7 @@
        alongside the message, and clears both together — an empty error
        paragraph that still occupies space makes the form jump as fields
        are validated. */
-    .err-msg { display: none; color: var(--bad); font-size: 12.5px; margin-top: 5px; }
+    .err-msg { display: none; color: var(--bad); font-size: 15px; font-weight: 600; margin-top: 6px; }
     .err-msg.show { display: flex; align-items: flex-start; gap: 6px; }
 
     a { color: var(--gold); }
@@ -111,7 +138,7 @@
     <div id="formView">
       <div class="text-center mb-8">
         <h1 class="text-3xl sm:text-4xl font-black mb-3">How did we do?</h1>
-        <p class="text-[var(--text-muted)] text-sm max-w-md mx-auto">
+        <p class="intro text-[var(--text-muted)] max-w-md mx-auto">
           If Lawie Sounds worked your event, we would genuinely value hearing about it — the good and the things we could do better.
         </p>
       </div>
@@ -121,14 +148,14 @@
         <!-- Rating -->
         <fieldset>
           <legend class="block text-sm font-semibold mb-2">Your rating <span class="text-red-400">*</span></legend>
-          <div class="stars-input" id="starGroup">
+          <div class="stars-input" id="starGroup" role="radiogroup" aria-label="Your rating, 1 to 5 stars" aria-describedby="err-rating">
             <input type="radio" name="rating" id="star5" value="5"><label for="star5" title="5 stars">★</label>
             <input type="radio" name="rating" id="star4" value="4"><label for="star4" title="4 stars">★</label>
             <input type="radio" name="rating" id="star3" value="3"><label for="star3" title="3 stars">★</label>
             <input type="radio" name="rating" id="star2" value="2"><label for="star2" title="2 stars">★</label>
             <input type="radio" name="rating" id="star1" value="1"><label for="star1" title="1 star">★</label>
           </div>
-          <p id="ratingLabel" class="text-xs text-[var(--text-muted)] mt-1 h-4"></p>
+          <p id="ratingLabel" aria-live="polite"></p>
           <p class="err-msg" id="err-rating"></p>
         </fieldset>
 
@@ -156,8 +183,8 @@
                preview, rather than buried in a policy page. Minimised is the
                default; showing more is an active choice. -->
           <div class="mt-3 rounded-lg p-3" style="background:rgba(255,255,255,0.03);border:1px solid var(--line)">
-            <label class="flex items-start gap-2.5 cursor-pointer">
-              <input type="checkbox" id="showFullName" class="mt-0.5 accent-yellow-400 w-4 h-4 flex-shrink-0">
+            <label class="flex items-start gap-3 cursor-pointer">
+              <input type="checkbox" id="showFullName" class="chk">
               <span class="text-sm text-[var(--text-soft)]">
                 Show my full name publicly
                 <span class="block text-xs text-[var(--text-muted)] mt-0.5">
@@ -198,8 +225,8 @@
           <input type="text" id="bookingReference" class="input" placeholder="LS-2607-A1B2C3" maxlength="20"
             style="text-transform:uppercase" autocomplete="off">
           <p class="text-xs text-[var(--text-muted)] mt-1.5">
-            <i class="fas fa-circle-check text-green-500 mr-1"></i>
-            If you have it, your review gets a <strong class="text-[var(--text-muted)]">Verified client</strong> badge. We never publish the reference itself.
+            <i class="fas fa-circle-check mr-1" style="color:var(--gold)" aria-hidden="true"></i>
+            If you have it, your review gets a <strong class="text-[var(--text-soft)]">Verified client</strong> badge. We never publish the reference itself.
           </p>
         </div>
 
@@ -211,8 +238,8 @@
 
         <!-- Consent -->
         <div class="consent-box">
-          <label class="flex items-start gap-2.5 cursor-pointer">
-            <input type="checkbox" id="consentPublish" class="mt-0.5 accent-yellow-400 w-4 h-4 flex-shrink-0">
+          <label class="flex items-start gap-3 cursor-pointer">
+            <input type="checkbox" id="consentPublish" class="chk" aria-describedby="consentNotice err-consentPublish">
             <span class="text-sm">
               <strong>I agree that Lawie Sounds may publish this review on their website.</strong>
               <span class="block text-xs text-[var(--text-muted)] mt-1.5" id="consentNotice">Loading…</span>
@@ -235,7 +262,7 @@
     <!-- ============ SUCCESS ============ -->
     <div id="successView" class="hidden text-center py-8">
       <div class="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6" style="background:rgba(212,175,55,0.12)">
-        <i class="fas fa-check text-3xl text-green-400"></i>
+        <i class="fas fa-check text-3xl" style="color:var(--gold)" aria-hidden="true"></i>
       </div>
       <h1 class="text-3xl font-black mb-3">Thank you</h1>
       <p class="text-[var(--text-muted)] text-sm max-w-md mx-auto mb-2">
@@ -339,14 +366,14 @@
   <a href="/book"><i class="fas fa-calendar-check"></i>Book now</a>
 </div>
 
-  <script src="/js/site.js?v=2026-12-11"></script>
+  <script src="/js/site.js?v=2026-12-12"></script>
   <script>
     const RATING_WORDS = { 1:'Not good', 2:'Below what we aim for', 3:'Fine', 4:'Good', 5:'Excellent' };
 
     const $ = id => document.getElementById(id);
     function showError(field, msg) {
       const el = $('err-' + field);
-      const input = $(field) || document.querySelector(`[name="${field}"]`);
+      const input = field === 'rating' ? $('starGroup') : ($(field) || document.querySelector(`[name="${field}"]`));
       if (el) { el.textContent = msg; el.classList.add('show'); }
       if (input) input.setAttribute('aria-invalid', 'true');
     }
@@ -375,7 +402,11 @@
     $('comment').addEventListener('input', e => { $('commentCount').textContent = e.target.value.length; });
 
     document.querySelectorAll('input[name="rating"]').forEach(r => {
-      r.addEventListener('change', () => { $('ratingLabel').textContent = RATING_WORDS[r.value] || ''; });
+      r.addEventListener('change', () => {
+        $('ratingLabel').textContent = RATING_WORDS[r.value] || '';
+        $('starGroup').removeAttribute('aria-invalid');
+        $('err-rating').classList.remove('show');
+      });
     });
 
     // The exact consent wording comes from the API, so the text shown here and
@@ -417,7 +448,13 @@
       if (!payload.rating)              { showError('rating', 'Please choose a star rating.'); firstBad ||= 'starGroup'; }
       if (payload.clientName.length < 2){ showError('clientName', 'Please tell us your name.'); firstBad ||= 'clientName'; }
       if (!payload.consentPublish)      { showError('consentPublish', 'We need your permission before we can publish your review.'); firstBad ||= 'consentPublish'; }
-      if (firstBad) { $(firstBad).scrollIntoView({ behavior:'smooth', block:'center' }); $(firstBad).focus?.(); return; }
+      if (firstBad) {
+        $(firstBad).scrollIntoView({ behavior:'smooth', block:'center' });
+        // The star row is a group, not a field: focus its first star so the
+        // arrow keys work straight away.
+        (firstBad === 'starGroup' ? $('star1') : $(firstBad)).focus({ preventScroll: true });
+        return;
+      }
 
       const btn = $('submitBtn');
       btn.disabled = true;
@@ -446,7 +483,7 @@
         $('successView').classList.remove('hidden');
         $('successName').textContent = json.data.displayName;
         if (json.data.isVerified) {
-          $('successVerified').innerHTML = ' with a <strong class="text-green-400">Verified client</strong> badge';
+          $('successVerified').innerHTML = ' with a <strong style="color:var(--gold)">Verified client</strong> badge';
         }
         $('withdrawLink').value = location.origin + json.data.withdrawalPath;
         $('srStatus').textContent = 'Review submitted. Save your withdrawal link.';

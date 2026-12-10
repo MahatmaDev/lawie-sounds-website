@@ -519,7 +519,33 @@ img { max-width: 100%; }
 .review q::before { content: '\201C'; font-family: var(--font-display); font-size: 48px; line-height: 0; color: var(--gold); vertical-align: -16px; margin-right: 4px; }
 .avatar { width: 46px; height: 46px; border-radius: 50%; background: var(--red-soft); border: 1px solid var(--red-line); color: var(--red-text); display: grid; place-items: center; font-weight: 800; flex: none; }
 .on-ivory .avatar { color: var(--red-deep); }
-.stars { color: var(--gold); font-size: 15px; letter-spacing: 1px; }
+.stars { color: var(--star, var(--gold)); font-size: 15px; letter-spacing: 1px; }
+
+/* Rating stars carry information, so they are held to the 3:1 contrast
+   that WCAG 1.4.11 asks of meaningful graphics. --gold (#d4af37) passes
+   easily on dark grounds; on ivory it measured 2.6:1 and the old
+   --gold-deep 2.85:1. #9c7a14 is the lightest gold that clears 3:1 on
+   both ivory surfaces (3.6:1 on the section, 4.0:1 on a card). */
+:root { --star: var(--gold); }
+.on-ivory { --star: #9c7a14; }
+.rv-rating { color: var(--star); font-size: 20px; letter-spacing: 3px; line-height: 1; }
+.review q::before { color: var(--star); }
+
+/* A review tied to a real booking reference. Shown wherever the review
+   is shown: it is the one thing that separates it from a stranger's
+   opinion, and the API has always sent it. */
+.verified {
+  display: inline-flex; align-items: center; gap: 6px; flex: none;
+  padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; line-height: 1.2;
+  background: var(--gold-soft); border: 1px solid var(--gold-line); color: var(--gold);
+}
+.on-ivory .verified { color: var(--gold-ink); background: rgba(156, 122, 20, .1); border-color: rgba(156, 122, 20, .35); }
+
+/* The owner's public reply under a review. */
+.rv-reply { border-left: 3px solid var(--star); padding: 10px 14px; background: var(--gold-soft); border-radius: 0 10px 10px 0; }
+.rv-reply b { display: block; margin-bottom: 4px; font-size: 14px; color: var(--gold); }
+.on-ivory .rv-reply b { color: var(--gold-ink); }
+.rv-reply p { margin: 0; font-size: 16px; line-height: 1.55; color: var(--text-muted); }
 
 /* ── FAQ ────────────────────────────────────────────────────────────── */
 .faq { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--card); overflow: hidden; transition: border-color var(--t-med); }
@@ -839,6 +865,7 @@ a.ct-wa:hover .dr-ic { background: var(--wa); color: #04220f; }
 .rv-sum small { display: block; font-size: 15px; color: var(--text-muted); }
 .rv-stars { color: var(--gold); letter-spacing: 2px; font-size: 20px; }
 .rv-card { padding: 16px 0; border-bottom: 1px solid var(--line); }
+.rv-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .rv-card p { margin: 8px 0 10px; font-size: 17px; line-height: 1.6; color: var(--text-soft); }
 .rv-card footer { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 15px; color: var(--text-muted); }
 .rv-card footer b { color: var(--text); }

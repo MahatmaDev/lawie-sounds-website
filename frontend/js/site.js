@@ -490,10 +490,20 @@
     const head = sum?.total > 0 && sum.average != null
       ? `<div class="rv-sum"><span class="rv-stars" aria-hidden="true">${starStr(sum.average)}</span><span><b>${sum.average.toFixed(1)} out of 5</b><small>from ${sum.total} review${sum.total === 1 ? '' : 's'}</small></span></div>`
       : '';
+    // Same display-only tidy as the homepage cards: drop a space typed
+    // before punctuation ("fast , i recommend"). The words are unchanged.
+    const tidy = (s) => String(s || '').replace(/\s+([,.!?;:])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+    // The sheet now shows what the homepage shows: the Verified client badge
+    // and the owner's reply. Leaving them out here meant the same review
+    // looked less trustworthy depending on where it was opened.
     const cards = list.map((r) => `
       <article class="rv-card">
-        <span class="rv-stars" aria-label="${esc(r.rating)} out of 5 stars">${starStr(r.rating)}</span>
-        ${r.comment ? `<p>${esc(r.comment)}</p>` : ''}
+        <div class="rv-top">
+          <span class="rv-stars" role="img" aria-label="${esc(r.rating)} out of 5 stars">${starStr(r.rating)}</span>
+          ${r.isVerified ? '<span class="verified"><i class="fas fa-circle-check" aria-hidden="true"></i>Verified client</span>' : ''}
+        </div>
+        ${r.comment ? `<p>${esc(tidy(r.comment))}</p>` : ''}
+        ${r.adminReply ? `<div class="rv-reply" style="margin:0 0 10px"><b>Lawie Sounds replied</b><p>${esc(tidy(r.adminReply))}</p></div>` : ''}
         <footer><b>${esc(r.name || 'A client')}</b><span>${esc(r.eventType || 'Event')}</span>${stamp(r.createdAt, { icon: '' })}</footer>
       </article>`).join('');
     body.innerHTML = (head + (cards || '<p class="sheet-lead">No reviews have been published yet.</p>')) +

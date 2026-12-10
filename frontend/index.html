@@ -642,9 +642,18 @@
   // Skipped entirely for Save-Data, 2G, and reduced-motion visitors —
   // they keep the still photo, which is already on screen.
   // ══════════════════════════════════════════════════════════════════
+  // Web cuts of the originals, made for a muted background loop:
+  //   reel-hero.mp4  15 s from 2:10 of Reel.mp4 (evening, under the stage
+  //                  lights), 464×848, no audio — 1.7 MB instead of the
+  //                  3 min 47 s, 42.8 MB original every phone was fetching.
+  //   pyro-hero.mp4  the same 3.6 s, 1080×1920 at 60 fps (played at 0.6×),
+  //                  no audio — 2.4 MB instead of 10.3 MB at 120 fps.
+  // Both have the index at the front of the file (faststart), so playback
+  // can begin before the download finishes. New file names, because
+  // /IMAGES and /Gallery are cached for a year as immutable.
   const LOCAL_CLIPS = {
-    portrait:  { src: '/Gallery/videos/Reel.mp4',      poster: '/Gallery/videos/reel-poster.jpg', rate: 1 },
-    landscape: { src: '/IMAGES/Pyrotechnics/pyro.mp4', poster: '/IMAGES/Hero%20section/1.jpg',    rate: 0.6 },
+    portrait:  { src: '/Gallery/videos/reel-hero.mp4',      poster: '/Gallery/videos/reel-hero-poster.jpg', rate: 1 },
+    landscape: { src: '/IMAGES/Pyrotechnics/pyro-hero.mp4', poster: '/IMAGES/Hero%20section/1.jpg',         rate: 0.6 },
   };
 
   function videoAllowed() {

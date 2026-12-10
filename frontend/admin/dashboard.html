@@ -360,6 +360,9 @@
            so managing them on two screens made "what is running?" a two-screen
            question. 14 tabs down to 13. -->
       <button type="button" data-tab="bookings" class="tab-btn px-3 sm:px-5 py-3 text-xs sm:text-sm font-medium hover:text-purple-400 transition border-b-2 border-transparent whitespace-nowrap">📥 Enquiries</button>
+      <!-- Damage, loss and breakdown of equipment. Owner and manager; the
+           developer account has no business in it. -->
+      <button type="button" data-tab="incidents" id="tabIncidents" class="tab-btn px-3 sm:px-5 py-3 text-xs sm:text-sm font-medium hover:text-purple-400 transition border-b-2 border-transparent whitespace-nowrap">🛠️ Incidents</button>
       <button type="button" data-tab="employees" id="tabEmployees" class="tab-btn px-3 sm:px-5 py-3 text-xs sm:text-sm font-medium hover:text-purple-400 transition border-b-2 border-transparent whitespace-nowrap">👥 Employees</button>
       <button type="button" data-tab="payroll" id="tabPayroll" class="tab-btn px-3 sm:px-5 py-3 text-xs sm:text-sm font-medium hover:text-purple-400 transition border-b-2 border-transparent whitespace-nowrap">💰 Payroll</button>
       <button type="button" data-tab="analytics" id="tabAnalytics" class="tab-btn px-3 sm:px-5 py-3 text-xs sm:text-sm font-medium hover:text-purple-400 transition border-b-2 border-transparent whitespace-nowrap">📈 Analytics</button>
@@ -401,6 +404,7 @@
       services: [],
       payroll: [],
       posters: [],
+      incidents: [],
       // null (not []) so renderMarketing can tell "not loaded yet" from "loaded
       // and empty" and only fetch once.
       offers: null
@@ -7845,6 +7849,9 @@ async function duplicateMarketingBanner(id) {
              should open immediately rather than wait on it. -->
         <div id="enquiryMoney" class="mb-5"></div>
 
+        <!-- Equipment damaged, lost or broken at this event. -->
+        <div id="enquiryIncidents" class="mb-5"></div>
+
         <div class="mb-5">
           <label for="enquiryNotesInput" class="block text-xs text-gray-400 font-semibold mb-1.5">
             Internal notes <span class="font-normal text-gray-600">— only your team sees this</span>
@@ -7870,6 +7877,7 @@ async function duplicateMarketingBanner(id) {
       });
 
       renderEnquiryMoney(b.id);
+      renderEnquiryIncidents(b.id);
 
       const notesBtn = document.getElementById('enquirySaveNotes');
       notesBtn.addEventListener('click', async () => {
@@ -7901,6 +7909,301 @@ async function duplicateMarketingBanner(id) {
 
     // Kept so older call sites (dashboard summary tables) keep working.
     function viewBookingDetails(id) { openEnquiry(id); }
+
+    // ==================== INCIDENTS & LOSSES ====================
+    //
+    // Equipment damage, loss, theft and breakdown, so the analytics can show
+    // what a job really cost. The rules (enforced by the server, mirrored
+    // here only to draw the right form):
+    //   • owner and manager can both report; the manager is usually on site;
+    //   • only the owner sees or enters money, who was on duty, the status
+    //     and voids;
+    //   • a manager can correct their report until the owner assesses it;
+    //   • nothing is deleted, only voided with a reason, and every change is
+    //     logged (see History).
+    const INC_KIND   = { damage: 'Damaged', loss: 'Lost', theft: 'Stolen', breakdown: 'Broke down' };
+    const INC_CAUSE  = { crew: 'Handling by our crew', client: 'Client or guests', venue: 'Venue', power_weather: 'Power or weather', transport: 'In transport', unknown: 'Not known' };
+    const INC_ITEM   = { camera: 'Camera', lens: 'Lens', audio: 'Speaker, mixer or mic', lighting: 'Lighting', led_screen: 'LED screen', drone: 'Drone', power: 'Generator or power', cable: 'Cables and stands', booth: '360 booth', other: 'Other' };
+    const INC_STATUS = { reported: 'Reported, not costed', assessed: 'Estimate in', resolved: 'Repaired and closed', written_off: 'Written off', void: 'Voided' };
+    const INC_STATUS_TONE = { reported: 'bg-yellow-500/15 text-yellow-300', assessed: 'bg-blue-500/15 text-blue-300', resolved: 'bg-green-500/15 text-green-300', written_off: 'bg-red-500/15 text-red-300', void: 'bg-gray-700 text-gray-400' };
+    const INC_RECOVERY = { insurance: 'Insurance', client: 'Client', venue: 'Venue', staff: 'Staff member', other: 'Other' };
+    // Which service's gear each kind of equipment usually is. Only a
+    // suggestion: the owner can always pick another.
+    const INC_ITEM_SERVICE = { camera: ['photography', 'live-streaming'], lens: ['photography', 'live-streaming'], drone: ['drone-services'], led_screen: ['led-screens'], lighting: ['power-lighting'], power: ['power-lighting'], audio: ['dj-mc-services', 'public-address'], booth: ['360-booth'] };
+
+    let incidentsUI = { filter: 'open' };
+    const myRole = () => window._adminRole || sessionStorage.getItem('adminRole') || 'admin';
+    const canRecordIncidents = () => ['admin', 'manager'].includes(myRole());
+    const kesFull = (n) => n === null || n === undefined ? '—' : 'KES ' + Number(n).toLocaleString('en-KE', { maximumFractionDigits: 0 });
+    const incDate = (iso) => iso ? new Date(iso + 'T00:00:00').toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+    const bookingLabel = (b) => b ? `${b.bookingReference || (b.id || '').slice(0, 8)} · ${b.name || 'Client'} · ${b.eventType || 'Event'}${b.eventDate ? ' · ' + incDate(b.eventDate) : ''}` : '';
+
+    async function loadIncidents(params = '') {
+      const res = await apiRequest('GET', '/api/admin/incidents' + params);
+      if (res?._error) return res;
+      return res.data || [];
+    }
+
+    async function renderIncidents() {
+      const container = document.getElementById('sectionContent');
+      if (!container) return;
+      if (!canRecordIncidents()) return renderNoAccess('Incidents');
+      container.innerHTML = `<div class="flex justify-center py-16"><div class="spinner"></div></div>`;
+
+      const list = await loadIncidents(`?status=${incidentsUI.filter}`);
+      if (list?._error) {
+        container.innerHTML = `<div class="bg-gray-900 border border-red-900/50 rounded-2xl p-10 text-center">
+          <h3 class="font-bold mb-1">Could not load incidents</h3>
+          <p class="text-sm text-gray-500 mb-4">${escapeHtml(list.message)}</p>
+          <button type="button" onclick="renderIncidents()" class="px-4 py-2 bg-purple-600 rounded-lg text-sm">Try again</button></div>`;
+        return;
+      }
+      store.incidents = list;
+      const full = isOwner();
+      const net = list.reduce((s, i) => s + (i.netLoss || 0), 0);
+      const open = list.filter(i => i.open).length;
+
+      const chip = (k, label) => `<button type="button" onclick="incidentsUI.filter='${k}';renderIncidents()"
+          class="px-3 py-1.5 rounded-lg text-xs font-medium border transition ${incidentsUI.filter === k ? 'bg-purple-600 border-purple-500 text-white' : 'bg-gray-800 border-gray-700 text-gray-400 hover:text-white'}">${label}</button>`;
+
+      const card = (i) => {
+        const b = store.bookings.find(x => x.id === i.bookingId);
+        const svc = store.services.find(s => s.id === i.serviceId);
+        return `
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+          <div class="flex-1 min-w-0">
+            <div class="flex flex-wrap items-center gap-2 mb-1">
+              <span class="text-xs font-mono text-gray-500">${escapeHtml(i.reference || '')}</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded ${INC_STATUS_TONE[i.status] || ''}">${INC_STATUS[i.status] || i.status}</span>
+              <span class="text-xs text-gray-500">${incDate(i.occurredOn)}</span>
+            </div>
+            <p class="font-semibold text-white">${escapeHtml(i.item)} <span class="text-gray-400 font-normal">· ${INC_KIND[i.kind] || i.kind}</span></p>
+            <p class="text-xs text-gray-400 mt-0.5">${INC_ITEM[i.itemCategory] || ''} · ${INC_CAUSE[i.cause] || ''}${svc ? ' · ' + escapeHtml(svc.name) : ''}</p>
+            <p class="text-xs mt-1 ${b ? 'text-purple-300' : 'text-gray-500'}">${b ? escapeHtml(bookingLabel(b)) : 'Not linked to an event'}</p>
+          </div>
+          <div class="flex items-center gap-3 sm:text-right">
+            ${full ? `<div><p class="text-lg font-bold ${i.netLoss ? 'text-red-400' : 'text-gray-500'}">${i.netLoss === null ? 'Not costed' : kesFull(i.netLoss)}</p>
+              ${i.recoveredAmount ? `<p class="text-[11px] text-green-400">${kesFull(i.recoveredAmount)} recovered</p>` : ''}</div>` : ''}
+            <button type="button" onclick="openIncidentForm('${i.id}')" class="px-3 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-sm font-medium">${full ? 'Open' : (i.status === 'reported' ? 'Edit' : 'View')}</button>
+            ${full ? `<button type="button" onclick="showIncidentHistory('${i.id}')" class="px-3 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-sm" title="Who changed what"><i class="fas fa-clock-rotate-left"></i><span class="sr-only">History</span></button>` : ''}
+          </div>
+        </div>`;
+      };
+
+      container.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 class="text-xl font-bold">Incidents &amp; losses</h2>
+            <p class="text-sm text-gray-400 mt-0.5">Equipment damaged, lost, stolen or broken down, and what it cost.${full ? '' : ' The owner adds the costs.'}</p>
+          </div>
+          <button type="button" onclick="openIncidentForm()" class="px-4 py-2.5 bg-purple-600 hover:bg-purple-700 rounded-xl text-sm font-semibold"><i class="fas fa-plus mr-1.5"></i>Report an incident</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 mb-4">
+          ${chip('open', 'Open')}${chip('closed', 'Closed')}${chip('all', 'All')}${full ? chip('void', 'Voided') : ''}
+          <span class="text-xs text-gray-500 ml-auto">${list.length} incident${list.length === 1 ? '' : 's'}${full && incidentsUI.filter !== 'void' ? ` · net loss <strong class="text-red-400">${kesFull(net)}</strong>` : ''}${open ? ` · ${open} still open` : ''}</span>
+        </div>
+        ${list.length ? `<div class="space-y-3">${list.map(card).join('')}</div>` : `
+          <div class="bg-gray-900 border-2 border-dashed border-gray-700 rounded-2xl p-10 text-center">
+            <i class="fas fa-screwdriver-wrench text-3xl text-gray-600 mb-3"></i>
+            <h3 class="font-bold text-white mb-1">${incidentsUI.filter === 'open' ? 'Nothing open' : 'No incidents here'}</h3>
+            <p class="text-sm text-gray-500 max-w-md mx-auto">When equipment is damaged, lost, stolen or breaks down, report it here, ideally from the event itself. The cost goes into Analytics, against the event and the service.</p>
+          </div>`}`;
+    }
+
+    // Report (new) or open (existing). `opts.bookingId` pre-links an event,
+    // used by the button inside an enquiry.
+    async function openIncidentForm(id = null, opts = {}) {
+      if (!canRecordIncidents()) return;
+      const full = isOwner();
+      let i = id ? store.incidents.find(x => x.id === id) : null;
+      if (id && !i) {
+        const all = await loadIncidents('?status=all');
+        i = Array.isArray(all) ? all.find(x => x.id === id) : null;
+        if (!i) return;
+      }
+      const readOnly = !full && i && i.status !== 'reported';
+      const v = (k, d = '') => (i && i[k] !== null && i[k] !== undefined ? i[k] : d);
+      const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      const bookingId = i ? i.bookingId : (opts.bookingId || '');
+
+      const opt = (map, sel) => Object.entries(map).map(([k, l]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${escapeHtml(l)}</option>`).join('');
+      const events = store.bookings.filter(b => b.status !== 'cancelled' || b.id === bookingId)
+        .sort((a, b) => (b.eventDate || '').localeCompare(a.eventDate || '')).slice(0, 300);
+      const lbl = 'block text-xs text-gray-400 font-semibold mb-1 mt-3';
+      const inp = 'swal2-input !m-0 !w-full';
+      const dis = readOnly ? 'disabled' : '';
+
+      const html = `
+        <div class="text-left text-sm" id="incForm">
+          ${readOnly ? `<p class="mb-3 px-3 py-2 rounded-lg bg-blue-500/10 text-blue-200 text-xs">The owner has assessed this incident, so it can no longer be edited here. Ask them if something needs changing.</p>` : ''}
+          <p class="text-xs uppercase tracking-wider text-gray-500 font-bold mt-1">What happened</p>
+          <div class="grid sm:grid-cols-2 gap-x-3">
+            <div><label class="${lbl}" for="incKind">What happened</label><select id="incKind" class="${inp}" ${dis}>${opt(INC_KIND, v('kind', 'damage'))}</select></div>
+            <div><label class="${lbl}" for="incDate">Date</label><input id="incDate" type="date" class="${inp}" max="${today}" value="${escapeHtml(v('occurredOn', today))}" ${dis}></div>
+            <div><label class="${lbl}" for="incItemCat">Type of equipment</label><select id="incItemCat" class="${inp}" ${dis}><option value="">Choose…</option>${opt(INC_ITEM, v('itemCategory'))}</select></div>
+            <div><label class="${lbl}" for="incItem">Which item</label><input id="incItem" class="${inp}" maxlength="120" placeholder="e.g. Canon R6 body" value="${escapeHtml(v('item'))}" ${dis}></div>
+          </div>
+          <label class="${lbl}" for="incCause">Cause</label>
+          <select id="incCause" class="${inp}" ${dis}>${opt(INC_CAUSE, v('cause', 'unknown'))}</select>
+          <label class="${lbl}" for="incDesc">What happened, briefly <span class="font-normal text-gray-600">(optional)</span></label>
+          <textarea id="incDesc" class="swal2-textarea !m-0 !w-full" rows="2" maxlength="2000" placeholder="e.g. Dropped from the tripod during the first dance; lens mount cracked." ${dis}>${escapeHtml(v('description'))}</textarea>
+
+          <p class="text-xs uppercase tracking-wider text-gray-500 font-bold mt-5">Where</p>
+          <label class="${lbl}" for="incBooking">Event</label>
+          <select id="incBooking" class="${inp}" ${dis}>
+            <option value="">Not at an event (store, transport, between jobs)</option>
+            ${events.map(b => `<option value="${b.id}" ${b.id === bookingId ? 'selected' : ''}>${escapeHtml(bookingLabel(b))}</option>`).join('')}
+          </select>
+          <label class="${lbl}" for="incService">Service whose equipment it was</label>
+          <select id="incService" class="${inp}" ${dis}>
+            <option value="">Not sure</option>
+            ${store.services.map(s => `<option value="${s.id}" ${s.id === v('serviceId') ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('')}
+          </select>
+          <p id="incServiceHint" class="text-[11px] text-gray-500 mt-1">The loss counts against this service in Analytics, not against every service on the booking.</p>
+
+          ${full ? `
+          <p class="text-xs uppercase tracking-wider text-gray-500 font-bold mt-5">Cost and outcome <span class="normal-case font-normal text-gray-600">(owner only)</span></p>
+          <div class="grid sm:grid-cols-2 gap-x-3">
+            <div><label class="${lbl}" for="incEst">Estimated cost (KES)</label><input id="incEst" type="number" min="0" step="1" inputmode="numeric" class="${inp}" placeholder="from the repair quote" value="${v('estimatedCost')}"></div>
+            <div><label class="${lbl}" for="incActual">Actual cost (KES)</label><input id="incActual" type="number" min="0" step="1" inputmode="numeric" class="${inp}" placeholder="from the final bill" value="${v('actualCost')}"></div>
+            <div><label class="${lbl}" for="incRecovered">Recovered (KES)</label><input id="incRecovered" type="number" min="0" step="1" inputmode="numeric" class="${inp}" value="${v('recoveredAmount', 0) || ''}" placeholder="0"></div>
+            <div><label class="${lbl}" for="incRecFrom">Recovered from</label><select id="incRecFrom" class="${inp}"><option value="">Nobody yet</option>${opt(INC_RECOVERY, v('recoveredFrom'))}</select></div>
+          </div>
+          <p id="incNet" class="mt-3 px-3 py-2 rounded-lg bg-gray-800 text-sm"></p>
+          <label class="${lbl}" for="incStatus">Status</label>
+          <select id="incStatus" class="${inp}">${opt(INC_STATUS, v('status', 'reported'))}</select>
+          <div id="incVoidWrap" class="${v('status') === 'void' ? '' : 'hidden'}">
+            <label class="${lbl}" for="incVoid">Reason for voiding</label>
+            <input id="incVoid" class="${inp}" maxlength="500" placeholder="e.g. entered twice" value="${escapeHtml(v('voidReason'))}">
+          </div>
+          <label class="${lbl}" for="incDuty">Who was on duty <span class="font-normal text-gray-600">(optional, never shown to the manager)</span></label>
+          <input id="incDuty" class="${inp}" maxlength="200" placeholder="for your own follow-up" value="${escapeHtml(v('onDuty'))}">
+          <p class="text-[11px] text-gray-500 mt-3 leading-relaxed">The loss is the actual cost, or the estimate until the bill comes in. Net loss is that minus anything recovered. Anything still open shows as an estimate in Analytics.</p>
+          ` : `<p class="text-xs text-gray-500 mt-4">The owner will add the cost once a repair quote is in.</p>`}
+          <ul id="incErrors" class="mt-3 text-xs text-red-400 space-y-1"></ul>
+        </div>`;
+
+      const result = await Swal.fire({
+        title: i ? `${escapeHtml(i.reference || 'Incident')}` : 'Report an incident',
+        html, width: 680, background: '#18181c', color: '#fff', focusConfirm: false,
+        showCancelButton: true, showConfirmButton: !readOnly,
+        confirmButtonText: i ? 'Save changes' : 'Report it', confirmButtonColor: '#7c3aed',
+        cancelButtonText: readOnly ? 'Close' : 'Cancel',
+        didOpen: () => {
+          const $i = (x) => document.getElementById(x);
+          // Suggest the service from the equipment type, preferring a service
+          // that is actually on the chosen event.
+          const suggest = () => {
+            if ($i('incService').value) return;
+            const slugs = INC_ITEM_SERVICE[$i('incItemCat').value] || [];
+            const b = store.bookings.find(x => x.id === $i('incBooking').value);
+            const onBooking = (b?.services || []).map(n => String(n).toLowerCase());
+            const cands = slugs.map(sl => store.services.find(s => s.slug === sl)).filter(Boolean);
+            const pick = cands.find(s => onBooking.some(n => n.replace(/s$/, '') === s.name.toLowerCase().replace(/s$/, ''))) || cands[0];
+            if (pick) { $i('incService').value = pick.id; $i('incServiceHint').textContent = `Suggested from the equipment type: ${pick.name}. Change it if it was another service's gear.`; }
+          };
+          if (!readOnly) { $i('incItemCat').addEventListener('change', suggest); $i('incBooking').addEventListener('change', suggest); }
+          if (full) {
+            const net = () => {
+              const cost = $i('incActual').value !== '' ? Number($i('incActual').value) : ($i('incEst').value !== '' ? Number($i('incEst').value) : null);
+              const rec = Number($i('incRecovered').value || 0);
+              $i('incNet').innerHTML = cost === null
+                ? '<span class="text-gray-400">Net loss: not costed yet</span>'
+                : `Net loss: <strong class="text-red-400">${kesFull(Math.max(cost - rec, 0))}</strong>${$i('incActual').value === '' ? ' <span class="text-gray-500">(estimate)</span>' : ''}`;
+            };
+            ['incEst', 'incActual', 'incRecovered'].forEach(x => $i(x).addEventListener('input', net));
+            $i('incStatus').addEventListener('change', () => $i('incVoidWrap').classList.toggle('hidden', $i('incStatus').value !== 'void'));
+            net();
+          }
+        },
+        preConfirm: async () => {
+          const $i = (x) => document.getElementById(x);
+          const body = {
+            kind: $i('incKind').value, occurredOn: $i('incDate').value, itemCategory: $i('incItemCat').value,
+            item: $i('incItem').value, cause: $i('incCause').value, description: $i('incDesc').value,
+            bookingId: $i('incBooking').value || null, serviceId: $i('incService').value || null,
+          };
+          if (full) Object.assign(body, {
+            estimatedCost: $i('incEst').value, actualCost: $i('incActual').value,
+            recoveredAmount: $i('incRecovered').value, recoveredFrom: $i('incRecFrom').value,
+            onDuty: $i('incDuty').value, voidReason: $i('incVoid').value,
+            // Only send a status the owner actually changed, so entering an
+            // estimate can move "reported" to "assessed" on its own.
+            ...(i && $i('incStatus').value === i.status ? {} : { status: $i('incStatus').value }),
+          });
+          const res = i ? await apiRequest('PATCH', `/api/admin/incidents/${i.id}`, body)
+                        : await apiRequest('POST', '/api/admin/incidents', body);
+          if (res?._error) {
+            const map = { kind: 'incKind', occurredOn: 'incDate', itemCategory: 'incItemCat', item: 'incItem', cause: 'incCause', bookingId: 'incBooking', serviceId: 'incService', estimatedCost: 'incEst', actualCost: 'incActual', recoveredAmount: 'incRecovered', recoveredFrom: 'incRecFrom', voidReason: 'incVoid', status: 'incStatus' };
+            document.querySelectorAll('#incForm [aria-invalid]').forEach(e => e.removeAttribute('aria-invalid'));
+            const msgs = res.fields ? Object.entries(res.fields) : [['', res.message]];
+            msgs.forEach(([k]) => { const el = $i(map[k]); if (el) { el.setAttribute('aria-invalid', 'true'); el.style.borderColor = '#f87171'; } });
+            $i('incErrors').innerHTML = msgs.map(([, m]) => `<li>• ${escapeHtml(m)}</li>`).join('');
+            Swal.showValidationMessage(res.fields ? 'Please fix the items listed above.' : res.message);
+            return false;
+          }
+          return res.data;
+        },
+      });
+
+      if (result.isConfirmed && result.value) {
+        showToast(i ? 'Incident updated' : `Incident ${result.value.reference} reported`, 'success');
+        if (currentTab === 'incidents') renderIncidents();
+        const drawer = document.getElementById('enquiryIncidents');
+        if (drawer && drawer.dataset.bookingId) renderEnquiryIncidents(drawer.dataset.bookingId);
+      }
+    }
+
+    // Who changed what. Owner only; the server refuses anyone else.
+    async function showIncidentHistory(id) {
+      const res = await apiRequest('GET', `/api/admin/incidents/${id}/history`);
+      if (res?._error) { Swal.fire({ icon: 'error', title: 'Could not load history', text: res.message, background: '#18181c', color: '#fff' }); return; }
+      const NAMES = { estimated_cost: 'Estimated cost', actual_cost: 'Actual cost', recovered_amount: 'Recovered', recovered_from: 'Recovered from', status: 'Status', void_reason: 'Void reason', on_duty: 'On duty', occurred_on: 'Date', kind: 'What happened', cause: 'Cause', item: 'Item', item_category: 'Equipment type', description: 'Description', booking_id: 'Event', service_id: 'Service', assessed_by: 'Assessed by', reported_by: 'Reported by', reference: 'Reference' };
+      const show = (k, val) => {
+        if (val === null || val === undefined || val === '') return '—';
+        if (/cost|amount/.test(k)) return kesFull(val);
+        if (k === 'status') return INC_STATUS[val] || val;
+        if (k === 'booking_id') return escapeHtml(bookingLabel(store.bookings.find(b => b.id === val)) || 'another event');
+        if (k === 'service_id') return escapeHtml(store.services.find(s => s.id === val)?.name || 'another service');
+        return escapeHtml(String(val));
+      };
+      const rows = (res.data || []).map(e => {
+        const when = new Date(e.at).toLocaleString('en-KE', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        const changes = e.action === 'created'
+          ? '<li>Reported</li>'
+          : Object.entries(e.changes || {}).filter(([k]) => NAMES[k] && k !== 'assessed_by')
+              .map(([k, c]) => `<li>${NAMES[k]}: ${show(k, c.from)} → <strong>${show(k, c.to)}</strong></li>`).join('');
+        return `<div class="border-b border-gray-800 py-2"><p class="text-xs text-gray-400">${when} · ${escapeHtml(e.actor || 'unknown')}${e.action === 'voided' ? ' · <span class="text-red-400">voided</span>' : ''}</p><ul class="text-sm mt-1 space-y-0.5">${changes || '<li class="text-gray-500">No visible change</li>'}</ul></div>`;
+      }).join('');
+      Swal.fire({ title: 'Change history', html: `<div class="text-left max-h-[60vh] overflow-y-auto">${rows || '<p class="text-gray-500">No history.</p>'}</div>`, width: 620, background: '#18181c', color: '#fff', confirmButtonColor: '#7c3aed' });
+    }
+
+    // The incidents section inside an enquiry: what went wrong at this event,
+    // and a button to report something, with the event already filled in.
+    async function renderEnquiryIncidents(bookingId) {
+      const el = document.getElementById('enquiryIncidents');
+      if (!el) return;
+      if (!canRecordIncidents()) { el.innerHTML = ''; return; }
+      el.dataset.bookingId = bookingId;
+      el.innerHTML = '<p class="text-xs text-gray-500">Loading incidents…</p>';
+      const list = await loadIncidents(`?bookingId=${bookingId}&status=all`);
+      if (list?._error) { el.innerHTML = `<p class="text-xs text-red-400">Incidents could not be loaded: ${escapeHtml(list.message)}</p>`; return; }
+      list.forEach(x => { if (!store.incidents.some(y => y.id === x.id)) store.incidents.push(x); });
+      const full = isOwner();
+      const live = list.filter(x => x.status !== 'void');
+      const net = live.reduce((s, x) => s + (x.netLoss || 0), 0);
+      el.innerHTML = `
+        <div class="flex items-center justify-between mb-1.5">
+          <h4 class="text-xs text-gray-400 font-semibold">Incidents at this event${full && live.length ? ` · <span class="text-red-400">${kesFull(net)} net loss</span>` : ''}</h4>
+          <button type="button" onclick="openIncidentForm(null, { bookingId: '${bookingId}' })" class="text-xs font-semibold text-purple-300 hover:text-purple-200"><i class="fas fa-plus mr-1"></i>Report an incident</button>
+        </div>
+        ${live.length ? `<div class="space-y-1.5">${live.map(x => `
+          <button type="button" onclick="openIncidentForm('${x.id}')" class="w-full text-left bg-gray-800/60 border border-gray-700 hover:border-gray-600 rounded-lg px-3 py-2 text-sm flex justify-between gap-3">
+            <span><span class="text-white">${escapeHtml(x.item)}</span> <span class="text-gray-400">· ${INC_KIND[x.kind] || x.kind}</span></span>
+            <span class="${INC_STATUS_TONE[x.status]} text-[11px] font-semibold px-2 py-0.5 rounded self-center whitespace-nowrap">${full && x.netLoss !== null ? kesFull(x.netLoss) : INC_STATUS[x.status]}</span>
+          </button>`).join('')}</div>`
+          : '<p class="text-xs text-gray-500">Nothing reported. If equipment was damaged, lost or broke down, report it here.</p>'}`;
+    }
 
     // Budget codes from the public form, in words.
     const BUDGET_TEXT = {
@@ -7990,8 +8293,8 @@ async function duplicateMarketingBanner(id) {
 
     // ==================== PAYROLL MANAGEMENT ====================
     function renderPayroll() { if (!isOwner()) return renderNoAccess('Payroll'); const container = document.getElementById('sectionContent'); const totalPaid = store.payroll.filter(p => p.status === 'paid').reduce((sum, p) => sum + p.amount, 0); const totalPending = store.payroll.filter(p => p.status === 'pending').reduce((sum, p) => sum + p.amount, 0); container.innerHTML = `<div class="grid md:grid-cols-3 gap-4 mb-8"><div class="bg-gray-900 rounded-xl p-4 border border-gray-800"><p class="text-gray-400 text-sm">Total Paid</p><p class="text-2xl font-bold text-green-400">KES ${totalPaid.toLocaleString()}</p></div><div class="bg-gray-900 rounded-xl p-4 border border-gray-800"><p class="text-gray-400 text-sm">Pending Payments</p><p class="text-2xl font-bold text-yellow-400">KES ${totalPending.toLocaleString()}</p></div><div class="bg-gray-900 rounded-xl p-4 border border-gray-800"><p class="text-gray-400 text-sm">Total Transactions</p><p class="text-2xl font-bold text-white">${store.payroll.length}</p></div></div><div class="flex justify-end mb-4"><button type="button" onclick="openPayrollForm()" class="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-lg transition"><i class="fas fa-plus mr-2"></i>Add payment</button></div><div class="bg-gray-900 rounded-xl border border-gray-800 overflow-hidden"><div class="overflow-x-auto table-responsive"><table class="w-full payroll-table"><thead class="bg-gray-800/50"><tr><th class="px-4 py-3 text-left">Employee</th><th class="px-4 py-3 text-left">Event</th><th class="px-4 py-3 text-left">Date</th><th class="px-4 py-3 text-left">Amount</th><th class="px-4 py-3 text-left">Status</th><th class="px-4 py-3 text-left">Rating</th><th class="px-4 py-3 text-left">Actions</th></tr></thead><tbody>${store.payroll.map(p => `<tr class="table-row border-t border-gray-800"><td class="px-4 py-3">${escapeHtml(p.employeeName)}</td><td class="px-4 py-3">${escapeHtml(p.eventName)}</td><td class="px-4 py-3">${new Date(p.eventDate).toLocaleDateString()}</td><td class="px-4 py-3">KES ${p.amount.toLocaleString()}</td><td class="px-4 py-3"><span class="px-2 py-1 rounded-full text-xs ${p.status === 'paid' ? 'bg-green-600/20 text-green-400' : 'bg-yellow-600/20 text-yellow-400'}">${p.status}</span></td><td class="px-4 py-3"><span class="text-yellow-400">${'★'.repeat(p.rating)}${'☆'.repeat(5-p.rating)}</span></td><td class="px-4 py-3"><button type="button" onclick="editPayroll('${p.id}')" class="text-purple-400 mr-2">Edit</button><button type="button" onclick="deletePayroll('${p.id}')" class="text-red-400">Delete</button></td></tr>`).join('')}</tbody></table></div></div>`; }
-    function openPayrollForm(id = null) { currentEditId = id; const payroll = id ? store.payroll.find(p => p.id === id) : null; document.getElementById('modalTitle').textContent = id ? 'Edit payment' : 'New payment'; document.getElementById('modalForm').innerHTML = `<div><label for="payrollEmployee" class="block text-sm mb-1">Employee *</label><select id="payrollEmployee" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" required><option value="">Select an employee</option>${store.employees.map(emp => `<option value="${emp.id}|${emp.name}" ${payroll?.employeeId === emp.id ? 'selected' : ''}>${emp.name} (${emp.role})</option>`).join('')}</select></div><div><label for="payrollEvent" class="block text-sm mb-1">Event name *</label><input type="text" id="payrollEvent" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" value="${escapeHtml(payroll?.eventName || '')}" required></div><div><label for="payrollDate" class="block text-sm mb-1">Event date *</label><input type="date" id="payrollDate" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" value="${payroll?.eventDate || ''}" required></div><div><label for="payrollAmount" class="block text-sm mb-1">Amount (KES) *</label><input type="number" id="payrollAmount" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" value="${payroll?.amount || ''}" required></div><div><label for="payrollRating" class="block text-sm mb-1">Rating (1-5)</label><select id="payrollRating" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700"><option ${payroll?.rating === 5 ? 'selected' : ''}>5 - Excellent</option><option ${payroll?.rating === 4 ? 'selected' : ''}>4 - Very Good</option><option ${payroll?.rating === 3 ? 'selected' : ''}>3 - Good</option><option ${payroll?.rating === 2 ? 'selected' : ''}>2 - Fair</option><option ${payroll?.rating === 1 ? 'selected' : ''}>1 - Poor</option></select></div><div><label for="payrollStatus" class="block text-sm mb-1">Status</label><select id="payrollStatus" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700"><option ${payroll?.status === 'paid' ? 'selected' : ''}>paid</option><option ${payroll?.status === 'pending' ? 'selected' : ''}>pending</option></select></div>`; document.getElementById('formModal').classList.remove('hidden'); }
-    function savePayroll() { const employeeSelect = document.getElementById('payrollEmployee').value; const [empId, empName] = employeeSelect.split('|'); const ratingMap = { '5 - Excellent': 5, '4 - Very Good': 4, '3 - Good': 3, '2 - Fair': 2, '1 - Poor': 1 }; const ratingValue = ratingMap[document.getElementById('payrollRating').value] || 0; const newPayroll = { id: currentEditId || Date.now().toString(), employeeId: empId, employeeName: empName, eventName: document.getElementById('payrollEvent').value, eventDate: document.getElementById('payrollDate').value, amount: parseInt(document.getElementById('payrollAmount').value), status: document.getElementById('payrollStatus').value, paymentDate: document.getElementById('payrollStatus').value === 'paid' ? new Date().toISOString().split('T')[0] : null, rating: ratingValue }; if (currentEditId) store.payroll = store.payroll.map(p => p.id === currentEditId ? newPayroll : p); else store.payroll.push(newPayroll); const employeePayments = store.payroll.filter(p => p.employeeId === empId && p.rating > 0); const totalRatings = employeePayments.reduce((sum, p) => sum + p.rating, 0); const avgRating = employeePayments.length > 0 ? totalRatings / employeePayments.length : 0; const totalEvents = employeePayments.length; store.employees = store.employees.map(e => e.id === empId ? { ...e, totalEvents, avgRating: parseFloat(avgRating.toFixed(1)) } : e); const _payPath = currentEditId ? `/api/admin/payroll/${currentEditId}` : '/api/admin/payroll'; apiRequest(currentEditId ? 'PUT' : 'POST', _payPath, newPayroll); closeModal(); renderPayroll(); Swal.fire({ icon: 'success', title: 'Saved!', timer: 1500, showConfirmButton: false, background: '#18181c', color: '#fff' }); }
+    function openPayrollForm(id = null) { currentEditId = id; const payroll = id ? store.payroll.find(p => p.id === id) : null; document.getElementById('modalTitle').textContent = id ? 'Edit payment' : 'New payment'; document.getElementById('modalForm').innerHTML = `<div><label for="payrollEmployee" class="block text-sm mb-1">Employee *</label><select id="payrollEmployee" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" required><option value="">Select an employee</option>${store.employees.map(emp => `<option value="${emp.id}|${emp.name}" ${payroll?.employeeId === emp.id ? 'selected' : ''}>${emp.name} (${emp.role})</option>`).join('')}</select></div><div><label for="payrollBooking" class="block text-sm mb-1">Which job was this for?</label><select id="payrollBooking" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" onchange="(function(sel){const b=store.bookings.find(x=>x.id===sel.value);if(!b)return;const ev=document.getElementById('payrollEvent');const dt=document.getElementById('payrollDate');if(!ev.value)ev.value=(b.eventType||'Event')+' - '+(b.name||'');if(!dt.value&&b.eventDate)dt.value=b.eventDate;})(this)"><option value="">Not linked to an enquiry</option>${store.bookings.filter(b => ['confirmed','completed'].includes(b.status) || b.id === payroll?.bookingId).sort((a,b)=>(b.eventDate||'').localeCompare(a.eventDate||'')).map(b => `<option value="${b.id}" ${payroll?.bookingId === b.id ? 'selected' : ''}>${escapeHtml(bookingLabel(b))}</option>`).join('')}</select><p class="text-xs text-gray-500 mt-1">Links the crew cost to the job, so Analytics can show what each event really earned.</p></div><div><label for="payrollEvent" class="block text-sm mb-1">Event name *</label><input type="text" id="payrollEvent" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" value="${escapeHtml(payroll?.eventName || '')}" required></div><div><label for="payrollDate" class="block text-sm mb-1">Event date *</label><input type="date" id="payrollDate" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" value="${payroll?.eventDate || ''}" required></div><div><label for="payrollAmount" class="block text-sm mb-1">Amount (KES) *</label><input type="number" id="payrollAmount" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" value="${payroll?.amount || ''}" required></div><div><label for="payrollRating" class="block text-sm mb-1">Rating (1-5)</label><select id="payrollRating" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700"><option ${payroll?.rating === 5 ? 'selected' : ''}>5 - Excellent</option><option ${payroll?.rating === 4 ? 'selected' : ''}>4 - Very Good</option><option ${payroll?.rating === 3 ? 'selected' : ''}>3 - Good</option><option ${payroll?.rating === 2 ? 'selected' : ''}>2 - Fair</option><option ${payroll?.rating === 1 ? 'selected' : ''}>1 - Poor</option></select></div><div><label for="payrollStatus" class="block text-sm mb-1">Status</label><select id="payrollStatus" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700"><option ${payroll?.status === 'paid' ? 'selected' : ''}>paid</option><option ${payroll?.status === 'pending' ? 'selected' : ''}>pending</option></select></div>`; document.getElementById('formModal').classList.remove('hidden'); }
+    function savePayroll() { const employeeSelect = document.getElementById('payrollEmployee').value; const [empId, empName] = employeeSelect.split('|'); const ratingMap = { '5 - Excellent': 5, '4 - Very Good': 4, '3 - Good': 3, '2 - Fair': 2, '1 - Poor': 1 }; const ratingValue = ratingMap[document.getElementById('payrollRating').value] || 0; const newPayroll = { id: currentEditId || Date.now().toString(), employeeId: empId, employeeName: empName, eventName: document.getElementById('payrollEvent').value, eventDate: document.getElementById('payrollDate').value, amount: parseInt(document.getElementById('payrollAmount').value), status: document.getElementById('payrollStatus').value, paymentDate: document.getElementById('payrollStatus').value === 'paid' ? new Date().toISOString().split('T')[0] : null, rating: ratingValue, bookingId: document.getElementById('payrollBooking')?.value || null }; if (currentEditId) store.payroll = store.payroll.map(p => p.id === currentEditId ? newPayroll : p); else store.payroll.push(newPayroll); const employeePayments = store.payroll.filter(p => p.employeeId === empId && p.rating > 0); const totalRatings = employeePayments.reduce((sum, p) => sum + p.rating, 0); const avgRating = employeePayments.length > 0 ? totalRatings / employeePayments.length : 0; const totalEvents = employeePayments.length; store.employees = store.employees.map(e => e.id === empId ? { ...e, totalEvents, avgRating: parseFloat(avgRating.toFixed(1)) } : e); const _payPath = currentEditId ? `/api/admin/payroll/${currentEditId}` : '/api/admin/payroll'; apiRequest(currentEditId ? 'PUT' : 'POST', _payPath, newPayroll); closeModal(); renderPayroll(); Swal.fire({ icon: 'success', title: 'Saved!', timer: 1500, showConfirmButton: false, background: '#18181c', color: '#fff' }); }
     async function deletePayroll(id) { const result = await Swal.fire({ title: 'Delete payment record?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#7a1616', confirmButtonText: 'Delete', background: '#18181c', color: '#fff' }); if (result.isConfirmed) { const deleted = store.payroll.find(p => p.id === id); store.payroll = store.payroll.filter(p => p.id !== id); const employeePayments = store.payroll.filter(p => p.employeeId === deleted.employeeId && p.rating > 0); const totalRatings = employeePayments.reduce((sum, p) => sum + p.rating, 0); const avgRating = employeePayments.length > 0 ? totalRatings / employeePayments.length : 0; const totalEvents = employeePayments.length; store.employees = store.employees.map(e => e.id === deleted.employeeId ? { ...e, totalEvents, avgRating: parseFloat(avgRating.toFixed(1)) } : e); await apiRequest('DELETE', `/api/admin/payroll/${id}`); renderPayroll(); Swal.fire({ icon: 'success', title: 'Deleted!', timer: 1500, showConfirmButton: false, background: '#18181c', color: '#fff' }); } }
     function editPayroll(id) { openPayrollForm(id); }
 
@@ -9399,6 +9702,83 @@ async function duplicateMarketingBanner(id) {
         </p>`;
     }
 
+    // ── Losses (loss_summary) ───────────────────────────────────
+    // The owner sees money: net loss, recovered, what is still an estimate,
+    // loss ratio by service, causes, equipment and the costliest events.
+    // The manager sees how often and where things break, never what it cost;
+    // the server has already removed the shillings from their copy.
+    function lossesSection(l, full) {
+      const card = (body) => `<div class="bg-gray-900 rounded-2xl border border-gray-800 p-5 mb-5">${body}</div>`;
+      const head = (sub) => `
+        <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+          <div><h3 class="font-semibold">Equipment losses</h3><p class="text-xs text-gray-500 mt-0.5">${sub}</p></div>
+          <div class="flex gap-2">
+            <button type="button" onclick="switchTab('incidents')" class="px-3 py-1.5 rounded-lg text-xs bg-gray-800 border border-gray-700 hover:bg-gray-700">All incidents</button>
+            <button type="button" onclick="openIncidentForm()" class="px-3 py-1.5 rounded-lg text-xs bg-purple-600 hover:bg-purple-700 font-semibold"><i class="fas fa-plus mr-1"></i>Report</button>
+          </div>
+        </div>`;
+      if (!l) return card(head('Not available right now.') + '<p class="text-sm text-gray-500">Loss figures could not be loaded. The rest of this page is unaffected.</p>');
+      if (!l.count) return card(head('Damage, loss, theft and breakdown, by the day it happened.') +
+        `<p class="text-sm text-gray-500">No incidents recorded in this period.${l.countPrev ? ` There ${l.countPrev === 1 ? 'was 1' : 'were ' + l.countPrev} in the previous period.` : ''}</p>`);
+
+      const bars = (rows, labelOf, valueOf, fmt, sub) => {
+        const max = Math.max(...rows.map(valueOf), 1);
+        return rows.map(r => `
+          <div class="py-1.5">
+            <div class="flex justify-between text-sm gap-3"><span class="truncate">${labelOf(r)}</span><span class="font-semibold whitespace-nowrap">${fmt(r)}</span></div>
+            <div class="h-1.5 bg-gray-800 rounded mt-1"><div class="h-1.5 rounded bg-red-500/70" style="width:${Math.max(4, valueOf(r) / max * 100)}%"></div></div>
+            ${sub ? `<p class="text-[11px] text-gray-500 mt-0.5">${sub(r)}</p>` : ''}
+          </div>`).join('');
+      };
+      const tile = (label, value, hint, accent = 'text-white') => `
+        <div class="bg-gray-800/50 rounded-xl p-3"><p class="text-xs text-gray-400">${label}</p>
+          <p class="text-xl font-bold ${accent}">${value}</p><p class="text-[11px] text-gray-500 mt-0.5">${hint}</p></div>`;
+      const n = (x) => Number(x || 0);
+
+      if (!full) {
+        return card(head('How often equipment is damaged, lost or breaks down. The owner sees the costs.') + `
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+            ${tile('Incidents', l.count, `${deltaChip(l.count, l.countPrev, { goodIsUp: false })}`)}
+            ${tile('Still open', l.openCount, 'waiting on a cost from the owner')}
+            ${tile('Jobs in period', l.jobs, 'confirmed or completed')}
+            ${tile('Not at an event', l.unlinkedCount, 'store, transport, between jobs')}
+          </div>
+          <div class="grid md:grid-cols-2 gap-5">
+            <div><p class="text-xs font-semibold text-gray-400 mb-1">By service, per 10 jobs</p>
+              ${bars(l.byService, r => escapeHtml(r.name), r => n(r.per10Jobs ?? r.count), r => r.per10Jobs !== null && r.per10Jobs !== undefined ? `${r.per10Jobs} per 10 jobs` : `${r.count}`, r => `${r.count} incident${r.count === 1 ? '' : 's'} in ${r.jobs} job${r.jobs === 1 ? '' : 's'}`)}</div>
+            <div><p class="text-xs font-semibold text-gray-400 mb-1">By cause</p>
+              ${bars(l.byCause, r => INC_CAUSE[r.cause] || r.cause, r => n(r.count), r => `${r.count}`)}</div>
+          </div>`);
+      }
+
+      const ratio = n(l.revenue) > 0 ? (n(l.net) / n(l.revenue) * 100) : null;
+      return card(head(`By the day it happened. Loss = actual cost, or the estimate until the bill is in; net = loss minus anything recovered.`) + `
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+          ${tile('Net loss', kesShort(l.net), `${deltaChip(n(l.net), n(l.netPrev), { goodIsUp: false })} · ${l.count} incident${l.count === 1 ? '' : 's'}`, 'text-red-400')}
+          ${tile('Recovered', kesShort(l.recovered), `of ${kesShort(l.gross)} gross`, n(l.recovered) ? 'text-green-400' : 'text-gray-400')}
+          ${tile('Still an estimate', kesShort(l.provisional), `${l.openCount} open${l.unpriced ? ` · ${l.unpriced} not costed` : ''}`, n(l.provisional) ? 'text-yellow-400' : 'text-gray-400')}
+          ${tile('Loss ratio', ratio === null ? '—' : ratio.toFixed(1) + '%', ratio === null ? 'needs agreed prices on jobs' : `of ${kesShort(l.revenue)} job revenue`, ratio === null ? 'text-gray-400' : ratio >= 10 ? 'text-red-400' : 'text-white')}
+        </div>
+        ${l.pricedJobs < l.jobs ? `<p class="text-xs text-yellow-300/80 mb-4"><i class="fas fa-circle-info mr-1"></i>${l.jobs - l.pricedJobs} of ${l.jobs} jobs in this period have no agreed price, so loss ratios are overstated or missing. Fill in Agreed price on each enquiry.</p>` : ''}
+        <div class="grid lg:grid-cols-3 gap-5">
+          <div><p class="text-xs font-semibold text-gray-400 mb-1">By service</p>
+            ${bars(l.byService, r => escapeHtml(r.name), r => n(r.net), r => kesShort(r.net),
+              r => `${r.count} incident${r.count === 1 ? '' : 's'}${r.jobs ? ` in ${r.jobs} job${r.jobs === 1 ? '' : 's'}` : ''}${r.lossRatio !== null && r.lossRatio !== undefined ? ` · ${(r.lossRatio * 100).toFixed(1)}% of its revenue (approx.)` : ''}`)}</div>
+          <div><p class="text-xs font-semibold text-gray-400 mb-1">By cause</p>
+            ${bars(l.byCause, r => INC_CAUSE[r.cause] || r.cause, r => n(r.net), r => kesShort(r.net), r => `${r.count} incident${r.count === 1 ? '' : 's'}`)}</div>
+          <div><p class="text-xs font-semibold text-gray-400 mb-1">By equipment</p>
+            ${bars(l.byItem, r => INC_ITEM[r.category] || r.category, r => n(r.net), r => kesShort(r.net), r => `${r.count} incident${r.count === 1 ? '' : 's'}`)}</div>
+        </div>
+        ${l.topEvents.length ? `
+          <p class="text-xs font-semibold text-gray-400 mt-5 mb-2">Costliest events</p>
+          <div class="divide-y divide-gray-800">${l.topEvents.map(e => `
+            <button type="button" onclick="openEnquiry('${e.bookingId}')" class="w-full text-left py-2 flex justify-between gap-3 hover:bg-gray-800/40 px-2 rounded">
+              <span class="text-sm"><span class="font-mono text-xs text-gray-500">${escapeHtml(e.reference || '')}</span> ${escapeHtml(e.client || '')} · ${escapeHtml(e.eventType || 'Event')}${e.eventDate ? ' · ' + incDate(e.eventDate) : ''}</span>
+              <span class="text-sm whitespace-nowrap"><strong class="text-red-400">${kesShort(e.net)}</strong>${e.agreedAmount ? ` <span class="text-gray-500">of ${kesShort(e.agreedAmount)}</span>` : ''}</span>
+            </button>`).join('')}</div>` : ''}
+        ${l.unlinkedCount ? `<p class="text-xs text-gray-500 mt-3">${l.unlinkedCount} incident${l.unlinkedCount === 1 ? '' : 's'} not at an event (store, transport, between jobs): ${kesShort(l.unlinkedNet)}.</p>` : ''}`);
+    }
+
     async function renderAnalytics() {
       destroyAnalyticsCharts();
       const container = document.getElementById('sectionContent');
@@ -9454,8 +9834,12 @@ async function duplicateMarketingBanner(id) {
       const noMoneyYet = full && d.revenue.booked === 0 && d.revenue.collected === 0 && dq.wonTotal === 0;
 
       // ── KPI tiles ─────────────────────────────────────────────
-      const net     = full ? Number(d.revenue.collected)     - Number(d.costs.payroll)     : 0;
-      const netPrev = full ? Number(d.revenue.collectedPrev) - Number(d.costs.payrollPrev) : 0;
+      // Net is now after payroll AND equipment losses. A job that broke a
+      // KES 30,000 lens did not earn what its invoice says.
+      const lossNet     = Number(d.losses?.net || 0);
+      const lossNetPrev = Number(d.losses?.netPrev || 0);
+      const net     = full ? Number(d.revenue.collected)     - Number(d.costs.payroll)     - lossNet     : 0;
+      const netPrev = full ? Number(d.revenue.collectedPrev) - Number(d.costs.payrollPrev) - lossNetPrev : 0;
       // The win rate is no longer computed here: analytics_summary() sends it
       // with an interval, and a second figure derived a different way in the
       // browser would eventually disagree with it on the same screen.
@@ -9512,10 +9896,12 @@ async function duplicateMarketingBanner(id) {
           ${tile('Still owed', kesShort(d.revenue.outstanding),
                  `<span class="text-xs text-gray-500">all time</span>`,
                  'across every confirmed job', d.revenue.outstanding > 0 ? 'text-yellow-400' : 'text-gray-400')}
-          ${tile('Net after payroll', kesShort(net),
+          ${tile('Net after costs', kesShort(net),
                  deltaChip(net, netPrev),
-                 `payroll ${kesShort(d.costs.payroll)}`, net >= 0 ? 'text-green-400' : 'text-red-400')}
+                 `payroll ${kesShort(d.costs.payroll)} · losses ${kesShort(lossNet)}`, net >= 0 ? 'text-green-400' : 'text-red-400')}
         </div>` : ''}
+
+        ${lossesSection(d.losses, full)}
 
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           ${tile('Enquiries', d.enquiries.total,
@@ -10022,7 +10408,7 @@ info@lawiesounds.co.ke | WhatsApp: +254 700 000 000</pre>
     }
 
     // ==================== SWITCH TAB & CLOSE MODAL ====================
-    function switchTab(tab) { currentTab = tab; document.querySelectorAll('.tab-btn').forEach(btn => { btn.classList.remove('tab-active', 'border-purple-500', 'text-purple-400'); btn.classList.add('border-transparent'); }); const activeBtn = document.querySelector(`.tab-btn[data-tab="${tab}"]`); if (activeBtn) { activeBtn.classList.add('tab-active', 'border-purple-500', 'text-purple-400'); activeBtn.classList.remove('border-transparent'); } if (tab === 'dashboard') renderDashboard(); else if (tab === 'events') renderEvents(); else if (tab === 'services') renderServices(); else if (tab === 'gallery') renderGallery(); else if (tab === 'work') renderWork(); else if (tab === 'albums') renderAlbums(); else if (tab === 'reviews') renderReviews(); else if (tab === 'marketing') renderMarketing(); else if (tab === 'posters') { marketingUI.view = 'posters'; currentTab = 'marketing'; renderMarketing(); } else if (tab === 'bookings') renderBookings(); else if (tab === 'employees') renderEmployees(); else if (tab === 'payroll') renderPayroll(); else if (tab === 'analytics') { destroyAnalyticsCharts(); renderAnalytics(); } else if (tab === 'training') renderTraining(); else if (tab === 'beta') renderBeta(); else if (tab === 'updates') renderUpdates(); }
+    function switchTab(tab) { currentTab = tab; document.querySelectorAll('.tab-btn').forEach(btn => { btn.classList.remove('tab-active', 'border-purple-500', 'text-purple-400'); btn.classList.add('border-transparent'); }); const activeBtn = document.querySelector(`.tab-btn[data-tab="${tab}"]`); if (activeBtn) { activeBtn.classList.add('tab-active', 'border-purple-500', 'text-purple-400'); activeBtn.classList.remove('border-transparent'); } if (tab === 'dashboard') renderDashboard(); else if (tab === 'events') renderEvents(); else if (tab === 'services') renderServices(); else if (tab === 'gallery') renderGallery(); else if (tab === 'work') renderWork(); else if (tab === 'albums') renderAlbums(); else if (tab === 'reviews') renderReviews(); else if (tab === 'marketing') renderMarketing(); else if (tab === 'posters') { marketingUI.view = 'posters'; currentTab = 'marketing'; renderMarketing(); } else if (tab === 'bookings') renderBookings(); else if (tab === 'incidents') renderIncidents(); else if (tab === 'employees') renderEmployees(); else if (tab === 'payroll') renderPayroll(); else if (tab === 'analytics') { destroyAnalyticsCharts(); renderAnalytics(); } else if (tab === 'training') renderTraining(); else if (tab === 'beta') renderBeta(); else if (tab === 'updates') renderUpdates(); }
     function closeModal() { document.getElementById('formModal').classList.add('hidden'); currentEditId = null; }
     function logout() { localStorage.removeItem('lawie_admin_session'); sessionStorage.removeItem('lawie_admin_session'); window.location.href = 'login.html?logout=1'; }
 
@@ -10059,7 +10445,7 @@ info@lawiesounds.co.ke | WhatsApp: +254 700 000 000</pre>
         manager:   ['tabEmployees', 'tabPayroll', 'tabUpdates'],
         // The developer keeps the work log — recording deliverables is the point
         // of that account — but staff records and payroll are the owner's alone.
-        developer: ['tabEmployees', 'tabPayroll'],
+        developer: ['tabEmployees', 'tabPayroll', 'tabIncidents'],
       };
       (HIDDEN_TABS_BY_ROLE[role] || [])
         .forEach(id => document.getElementById(id)?.classList.add('hidden'));
@@ -10072,7 +10458,7 @@ info@lawiesounds.co.ke | WhatsApp: +254 700 000 000</pre>
       await loadAllDataFromAPI();
       updateStats();
       const urlTab = new URLSearchParams(window.location.search).get('tab');
-      const validTabs = ['dashboard','events','services','gallery','work','albums','reviews','marketing','posters','bookings','employees','payroll','analytics','training','beta','updates'];
+      const validTabs = ['dashboard','events','services','gallery','work','albums','reviews','marketing','posters','bookings','incidents','employees','payroll','analytics','training','beta','updates'];
       switchTab(validTabs.includes(urlTab) ? urlTab : 'dashboard');
       updateNotifBadge();
       updateBadge();

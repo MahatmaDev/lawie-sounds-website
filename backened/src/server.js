@@ -174,7 +174,7 @@ const map = {
     contactPreference: r.contact_preference || null,
     createdAt: r.created_at }),
   employee: (r) => r && ({ id: r.id, name: r.name, role: r.role, phone: r.phone, email: r.email, hireDate: r.hire_date, status: r.status, totalEvents: r.total_events, avgRating: r.avg_rating, createdAt: r.created_at }),
-  payroll: (r) => r && ({ id: r.id, employeeId: r.employee_id, employeeName: r.employee_name, eventName: r.event_name, eventDate: r.event_date, amount: r.amount, status: r.status, paymentDate: r.payment_date, rating: r.rating, createdAt: r.created_at }),
+  payroll: (r) => r && ({ id: r.id, employeeId: r.employee_id, employeeName: r.employee_name, eventName: r.event_name, eventDate: r.event_date, amount: r.amount, status: r.status, paymentDate: r.payment_date, rating: r.rating, bookingId: r.booking_id || null, createdAt: r.created_at }),
   poster: (r) => r && ({ id: r.id, title: r.title, imageUrl: r.image_url, caption: r.caption, isActive: r.is_active, startDate: r.start_date, endDate: r.end_date, displayOrder: r.display_order, mediaType: r.media_type || 'image', storagePath: r.storage_path, thumbUrl: r.thumb_url, thumbPath: r.thumb_path, mimeType: r.mime_type, fileSize: r.file_size, width: r.width, height: r.height, createdAt: r.created_at }),
   // The homepage needs enough to render the poster and nothing else. storage_path
   // is internal plumbing — it names an object in our bucket, and publishing it
@@ -308,8 +308,15 @@ function toBannerDB(b, isUpdate = false) {
 function toEmployeeDB(b) {
   return { name: b.name, role: b.role, phone: b.phone, email: b.email, hire_date: b.hireDate, status: b.status || 'active', total_events: b.totalEvents || 0, avg_rating: b.avgRating || 0 };
 }
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function toPayrollDB(b) {
-  return { employee_id: b.employeeId, employee_name: b.employeeName, event_name: b.eventName, event_date: b.eventDate, amount: b.amount, status: b.status || 'pending', payment_date: b.status === 'paid' ? (b.paymentDate || new Date().toISOString().split('T')[0]) : null, rating: b.rating || 0 };
+  const row = { employee_id: b.employeeId, employee_name: b.employeeName, event_name: b.eventName, event_date: b.eventDate, amount: b.amount, status: b.status || 'pending', payment_date: b.status === 'paid' ? (b.paymentDate || new Date().toISOString().split('T')[0]) : null, rating: b.rating || 0 };
+  // The job this crew payment was for (2026-12-10_incidents_and_losses.sql).
+  // Free-text event names could never be matched to a booking, so crew cost
+  // could not be set against the job that earned the money. Only written when
+  // the dashboard sends it, so an older client cannot blank an existing link.
+  if (b.bookingId !== undefined) row.booking_id = UUID_RE.test(b.bookingId || '') ? b.bookingId : null;
+  return row;
 }
 
 // Update employee stats after payroll changes
@@ -4525,6 +4532,220 @@ app.delete('/api/admin/employees/:id', adminAuth, adminOnly, async (req, res) =>
   res.json({ success: true });
 });
 
+// ==================== ADMIN — INCIDENTS & LOSSES ====================
+//
+// Damage, loss, theft and breakdown of equipment, so the analytics can show
+// what each job really cost. Design and reasoning: the header of
+// database/migrations/2026-12-10_incidents_and_losses.sql. The rules enforced
+// here:
+//
+//   • The owner (admin) and the manager can both report an incident. The
+//     manager is the one on site, and an incident typed in days later from
+//     memory is the one that never gets typed in.
+//   • Only the owner sees or sets money, the person on duty, the status and
+//     voids. The manager's view is stripped on the server, not hidden in the
+//     page, the same rule operationalAnalytics() follows.
+//   • A manager can correct the description of an incident they reported
+//     until the owner has assessed it; after that it is the owner's record.
+//   • There is no delete route. The database refuses deletes too.
+
+const INCIDENT_KINDS    = ['damage', 'loss', 'theft', 'breakdown'];
+const INCIDENT_CAUSES   = ['crew', 'client', 'venue', 'power_weather', 'transport', 'unknown'];
+const INCIDENT_ITEMS    = ['camera', 'lens', 'audio', 'lighting', 'led_screen', 'drone', 'power', 'cable', 'booth', 'other'];
+const INCIDENT_STATUSES = ['reported', 'assessed', 'resolved', 'written_off', 'void'];
+const RECOVERY_SOURCES  = ['insurance', 'client', 'venue', 'staff', 'other'];
+
+function incidentStaff(req, res, next) {
+  if (!['admin', 'manager'].includes(req.admin?.role)) {
+    return res.status(403).json({ error: 'Only the owner and the manager can record incidents.' });
+  }
+  next();
+}
+
+const moneyOrNull = (v) => (v === null || v === undefined || v === '' ? null : Number(v));
+
+function incidentView(r, full) {
+  if (!r) return r;
+  const base = {
+    id: r.id, reference: r.reference, bookingId: r.booking_id, serviceId: r.service_id,
+    occurredOn: r.occurred_on, kind: r.kind, cause: r.cause, itemCategory: r.item_category,
+    item: r.item, description: r.description, status: r.status,
+    open: r.status === 'reported' || r.status === 'assessed',
+    reportedBy: r.reported_by, createdAt: r.created_at, updatedAt: r.updated_at,
+  };
+  if (!full) return base;
+  const cost = moneyOrNull(r.actual_cost ?? r.estimated_cost);
+  const recovered = Number(r.recovered_amount || 0);
+  return {
+    ...base,
+    onDuty: r.on_duty,
+    estimatedCost: moneyOrNull(r.estimated_cost),
+    actualCost: moneyOrNull(r.actual_cost),
+    recoveredAmount: recovered,
+    recoveredFrom: r.recovered_from,
+    voidReason: r.void_reason,
+    assessedBy: r.assessed_by,
+    loss: cost,
+    netLoss: cost === null ? null : Math.max(cost - recovered, 0),
+  };
+}
+
+// Turns a request body into a row patch. Only keys present in the body are
+// written, so PATCH can change one field without restating the rest.
+// `existing` is the current row on update, used for the cross-field rules.
+function readIncident(body, { full, existing }) {
+  const errors = {};
+  const row = {};
+  const has = (k) => Object.prototype.hasOwnProperty.call(body, k);
+  const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+
+  if (has('occurredOn') || !existing) {
+    const d = body.occurredOn;
+    const tomorrow = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '') || isNaN(Date.parse(d))) errors.occurredOn = 'Choose the date it happened.';
+    else if (d > tomorrow) errors.occurredOn = 'That date is in the future.';
+    else row.occurred_on = d;
+  }
+  if (has('kind') || !existing) {
+    if (!INCIDENT_KINDS.includes(body.kind)) errors.kind = 'Choose what happened: damage, loss, theft or breakdown.';
+    else row.kind = body.kind;
+  }
+  if (has('cause')) {
+    if (!INCIDENT_CAUSES.includes(body.cause)) errors.cause = 'Choose a cause, or "Not known".';
+    else row.cause = body.cause;
+  }
+  if (has('itemCategory') || !existing) {
+    if (!INCIDENT_ITEMS.includes(body.itemCategory)) errors.itemCategory = 'Choose the type of equipment.';
+    else row.item_category = body.itemCategory;
+  }
+  if (has('item') || !existing) {
+    const v = text(body.item, 120);
+    if (v.length < 2) errors.item = 'Say which item, e.g. "Canon R6 body" or "Sony 24-70 lens".';
+    else row.item = v;
+  }
+  if (has('description')) row.description = text(body.description, 2000) || null;
+  for (const [k, col] of [['bookingId', 'booking_id'], ['serviceId', 'service_id']]) {
+    if (!has(k)) continue;
+    if (!body[k]) row[col] = null;
+    else if (!UUID_RE.test(body[k])) errors[k] = 'That reference is not valid.';
+    else row[col] = body[k];
+  }
+
+  if (full) {
+    for (const [k, col] of [['estimatedCost', 'estimated_cost'], ['actualCost', 'actual_cost'], ['recoveredAmount', 'recovered_amount']]) {
+      if (!has(k)) continue;
+      const v = moneyOrNull(body[k]);
+      if (v !== null && (!Number.isFinite(v) || v < 0)) errors[k] = 'Enter an amount in KES, e.g. 30000.';
+      else if (v !== null && v > 100000000) errors[k] = 'That amount looks wrong. Check for an extra digit.';
+      else row[col] = k === 'recoveredAmount' ? (v ?? 0) : v;
+    }
+    if (has('recoveredFrom')) {
+      if (body.recoveredFrom && !RECOVERY_SOURCES.includes(body.recoveredFrom)) errors.recoveredFrom = 'Choose who paid it back.';
+      else row.recovered_from = body.recoveredFrom || null;
+    }
+    if (has('onDuty')) row.on_duty = text(body.onDuty, 200) || null;
+    if (has('voidReason')) row.void_reason = text(body.voidReason, 500) || null;
+    if (has('status')) {
+      if (!INCIDENT_STATUSES.includes(body.status)) errors.status = 'Choose a status.';
+      else row.status = body.status;
+    }
+  }
+
+  // Cross-field rules, checked against the row as it will be after the write.
+  // The database enforces the same rules; checking here gives a message that
+  // names the field instead of a constraint name.
+  const after = { status: 'reported', estimated_cost: null, actual_cost: null, recovered_amount: 0, ...(existing || {}), ...row };
+
+  // Entering a figure on a freshly reported incident is the assessment, so
+  // move it along unless the owner chose a status explicitly.
+  if (full && !has('status') && after.status === 'reported' && (after.estimated_cost !== null || after.actual_cost !== null)) {
+    row.status = after.status = 'assessed';
+  }
+  const cost = after.actual_cost ?? after.estimated_cost;
+  if (['resolved', 'written_off'].includes(after.status) && after.actual_cost === null) {
+    errors.actualCost = after.status === 'written_off'
+      ? 'Enter what it cost to replace before writing it off.'
+      : 'Enter the final repair cost before marking it resolved.';
+  }
+  if (after.status === 'assessed' && cost === null) errors.estimatedCost = 'Enter an estimate (or the actual cost) to mark it assessed.';
+  if (Number(after.recovered_amount) > 0) {
+    if (cost === null || Number(after.recovered_amount) > Number(cost)) errors.recoveredAmount = 'Money recovered cannot be more than the cost.';
+    if (!(after.recovered_from)) errors.recoveredFrom = 'Say who paid it back.';
+  }
+  if (after.status === 'void' && !(after.void_reason || '').trim()) errors.voidReason = 'Give a reason for voiding it, e.g. "entered twice".';
+
+  return { row, errors };
+}
+
+function incidentDbError(res, error) {
+  if (error?.code === '23503') return res.status(400).json({ error: 'That event or service no longer exists. Choose another.' });
+  if (error?.code === '23514') return res.status(400).json({ error: 'Those figures do not fit together. Check the costs, the amount recovered and the status.' });
+  return handleError(res, error);
+}
+
+app.get('/api/admin/incidents', adminAuth, incidentStaff, async (req, res) => {
+  const full = req.admin.role === 'admin';
+  let q = supabase.from('incidents').select('*').order('occurred_on', { ascending: false }).order('created_at', { ascending: false }).limit(500);
+  if (UUID_RE.test(req.query.bookingId || '')) q = q.eq('booking_id', req.query.bookingId);
+  if (req.query.status === 'open')   q = q.in('status', ['reported', 'assessed']);
+  if (req.query.status === 'closed') q = q.in('status', ['resolved', 'written_off']);
+  if (req.query.status === 'void')   q = q.eq('status', 'void');
+  if (req.query.status !== 'void' && req.query.status !== 'all') q = q.neq('status', 'void');
+  const { data, error } = await q;
+  if (error) return handleError(res, error);
+  res.json({ success: true, data: data.map((r) => incidentView(r, full)), scope: full ? 'full' : 'operational' });
+});
+
+app.post('/api/admin/incidents', adminAuth, incidentStaff, async (req, res) => {
+  const full = req.admin.role === 'admin';
+  const { row, errors } = readIncident(req.body || {}, { full, existing: null });
+  if (Object.keys(errors).length) return res.status(400).json({ error: 'Please correct the highlighted fields.', fields: errors });
+  const actor = req.admin?.username || req.admin?.role || null;
+  row.reported_by = actor;
+  row.updated_by  = actor;
+  if (full && (row.estimated_cost != null || row.actual_cost != null)) row.assessed_by = actor;
+  const { data, error } = await supabase.from('incidents').insert(row).select().single();
+  if (error) return incidentDbError(res, error);
+  res.status(201).json({ success: true, data: incidentView(data, full) });
+});
+
+app.patch('/api/admin/incidents/:id', adminAuth, incidentStaff, async (req, res) => {
+  if (!UUID_RE.test(req.params.id)) return res.status(404).json({ error: 'Incident not found' });
+  const full = req.admin.role === 'admin';
+  const { data: existing, error: readErr } = await supabase.from('incidents').select('*').eq('id', req.params.id).maybeSingle();
+  if (readErr) return handleError(res, readErr);
+  if (!existing) return res.status(404).json({ error: 'Incident not found' });
+
+  if (!full && existing.status !== 'reported') {
+    return res.status(403).json({ error: 'The owner has already assessed this incident. Ask them to make the change.' });
+  }
+  if (existing.status === 'void' && req.body?.status !== undefined && req.body.status !== 'void' && !full) {
+    return res.status(403).json({ error: 'Only the owner can restore a voided incident.' });
+  }
+
+  const { row, errors } = readIncident(req.body || {}, { full, existing });
+  if (Object.keys(errors).length) return res.status(400).json({ error: 'Please correct the highlighted fields.', fields: errors });
+  if (!Object.keys(row).length) return res.json({ success: true, data: incidentView(existing, full) });
+
+  const actor = req.admin?.username || req.admin?.role || null;
+  row.updated_by = actor;
+  const moneyTouched = ['estimated_cost', 'actual_cost', 'recovered_amount'].some((k) => k in row);
+  if (full && moneyTouched) row.assessed_by = actor;
+
+  const { data, error } = await supabase.from('incidents').update(row).eq('id', req.params.id).select().maybeSingle();
+  if (error) return incidentDbError(res, error);
+  res.json({ success: true, data: incidentView(data, full) });
+});
+
+// Who changed what, and when. Owner only: the history includes every cost.
+app.get('/api/admin/incidents/:id/history', adminAuth, adminOnly, async (req, res) => {
+  if (!UUID_RE.test(req.params.id)) return res.status(404).json({ error: 'Incident not found' });
+  const { data, error } = await supabase.from('incident_events').select('*')
+    .eq('incident_id', req.params.id).order('created_at', { ascending: true });
+  if (error) return handleError(res, error);
+  res.json({ success: true, data: data.map((e) => ({ id: e.id, action: e.action, actor: e.actor, changes: e.changes, at: e.created_at })) });
+});
+
 // ==================== ADMIN — PAYROLL ====================
 app.get('/api/admin/payroll', adminAuth, adminOnly, async (req, res) => {
   const { data, error } = await supabase.from('payroll').select('*').order('created_at', { ascending: false });
@@ -4918,8 +5139,27 @@ function operationalAnalytics(d) {
       byEventType: (d.breakdown?.byEventType || []).map(r => ({ label: r.label, count: r.count })),
     },
     series: (d.series || []).map(r => ({ day: r.day, enquiries: r.enquiries, won: r.won })),
+    losses: operationalLosses(d.losses),
     // Lets the dashboard render the manager's view without guessing from
     // which keys happen to be absent.
+    scope: 'operational',
+  };
+}
+
+// The manager's half of loss_summary(): how often, where and why things break,
+// with every shilling removed. "Drones: 3 incidents in 4 jobs" is something a
+// manager can act on (briefing, packing, a second pilot) without the view
+// disclosing what the repairs cost.
+function operationalLosses(l) {
+  if (!l) return null;
+  return {
+    period: l.period,
+    count: l.count, countPrev: l.countPrev, openCount: l.openCount,
+    unlinkedCount: l.unlinkedCount, jobs: l.jobs,
+    byCause: (l.byCause || []).map(r => ({ cause: r.cause, count: r.count })),
+    byItem:  (l.byItem  || []).map(r => ({ category: r.category, count: r.count })),
+    byKind:  (l.byKind  || []).map(r => ({ kind: r.kind, count: r.count })),
+    byService: (l.byService || []).map(r => ({ id: r.id, name: r.name, count: r.count, jobs: r.jobs, per10Jobs: r.per10Jobs })),
     scope: 'operational',
   };
 }
@@ -4944,14 +5184,23 @@ app.get('/api/admin/analytics', adminAuth, async (req, res) => {
     return res.status(400).json({ error: `Choose a range of ${ANALYTICS_MAX_DAYS} days or fewer.` });
   }
 
-  const { data, error } = await supabase.rpc('analytics_summary', { p_from: from, p_to: to });
+  const [{ data, error }, lossRes] = await Promise.all([
+    supabase.rpc('analytics_summary', { p_from: from, p_to: to }),
+    supabase.rpc('loss_summary', { p_from: from, p_to: to }),
+  ]);
   if (error) return handleError(res, error);
+
+  // Losses are an addition, not a dependency: if loss_summary() is missing
+  // (migration not yet applied) or fails, the rest of the analytics still
+  // load and the dashboard says losses are unavailable.
+  if (lossRes.error) console.error('[ANALYTICS] loss_summary failed (non-fatal):', lossRes.error.message);
+  const merged = { ...data, losses: lossRes.error ? null : lossRes.data };
 
   // The owner sees the full picture; everyone else sees the operational subset.
   // Defaulting to the reduced form means a role added later is private by
   // default rather than inheriting the finances by omission.
   const full = req.admin?.role === 'admin';
-  res.json({ success: true, data: full ? { ...data, scope: 'full' } : operationalAnalytics(data) });
+  res.json({ success: true, data: full ? { ...merged, scope: 'full' } : operationalAnalytics(merged) });
 });
 
 // Record what the client agreed to pay. This is the number every revenue figure

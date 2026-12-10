@@ -761,7 +761,6 @@
     '50k-100k': 'KES 50,000 – 100,000', '100k-200k': 'KES 100,000 – 200,000', '200k+': 'KES 200,000+',
   };
   const GUEST_LABEL = { '0-50': 'Up to 50', '51-100': '51 – 100', '101-250': '101 – 250', '251-500': '251 – 500', '500+': 'More than 500', 'Not sure': 'Not sure yet' };
-  const CONTACT_LABEL = { whatsapp: 'WhatsApp', call: 'Phone call', email: 'Email' };
 
   // ═════════════════════════ HELPERS ═════════════════════════
   const $  = (id) => document.getElementById(id);
@@ -1082,10 +1081,13 @@
       for (let i = 0; i < n; i++) days.push({ date: addDays(from, i), start, end });
     }
     if (m === 'separate') days = sched.list.filter((d) => d.date).map((d) => ({ ...d }));
+    // Written as finished sentences, because it is shown to staff word for
+    // word: "The dates are flexible. Setup the evening before."
+    const sentence = (s) => { s = s.trim(); return s ? s[0].toUpperCase() + s.slice(1) + (/[.!?]$/.test(s) ? '' : '.') : ''; };
     const note = [
-      $('flexible').checked && m !== 'undecided' ? 'Dates are flexible' : '',
-      $('dateNote').value.trim(),
-    ].filter(Boolean).join('. ');
+      $('flexible').checked && m !== 'undecided' ? 'The dates are flexible.' : '',
+      sentence($('dateNote').value),
+    ].filter(Boolean).join(' ');
     return {
       mode: m,
       days: days.map((d) => ({ date: d.date, start: d.start || null, end: d.end || null, label: d.label || null, venue: d.venue || null })),
@@ -1094,27 +1096,47 @@
     };
   }
 
-  // The plan in plain words — used on the review card and in WhatsApp.
-  function scheduleLines() {
+  // The plan as short lines of plain text, used on the review card and in the
+  // WhatsApp message. Same layout as scheduleLines() in server.js, so the
+  // client and the team read the schedule the same way:
+  //
+  //   Sat 16 Jan 2027, 6pm to 10pm
+  //   Live concert
+  //   Venue: Riverside Chania Gardens
+  //
+  // A day without its own venue shows the main one, so a venue is never
+  // missing and never printed twice. Fixed month names: the browser's en-GB
+  // short form for September is "Sept".
+  const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const MO_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const dayText = (iso, year = true) => { const d = toDate(iso); return `${WD[d.getUTCDay()]} ${d.getUTCDate()} ${MO[d.getUTCMonth()]}${year ? ' ' + d.getUTCFullYear() : ''}`; };
+  const timeRange = (s, e) => (s && e ? `${say(s)} to ${say(e)}${e <= s ? ' (overnight)' : ''}` : s ? `from ${say(s)}` : e ? `until ${say(e)}` : '');
+
+  function scheduleLines(mainVenue) {
     const p = schedulePayload();
+    const venue = (v) => (v ? [`Venue: ${v}`] : []);
     const lines = [];
     if (p.mode === 'undecided') {
-      lines.push('Date not fixed yet' + (p.approxMonth
-        ? `, around ${toDate(p.approxMonth + '-01').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}` : ''));
+      const [y, m] = (p.approxMonth || '').split('-').map(Number);
+      lines.push(p.approxMonth ? `Date not fixed yet, probably ${MO_LONG[m - 1]} ${y}` : 'Date not fixed yet');
+      lines.push(...venue(mainVenue));
     } else if (p.mode === 'consecutive' && p.days.length > 1) {
-      lines.push(`${p.days.length} days in a row: ${pretty(p.days[0].date, true)} to ${pretty(p.days[p.days.length - 1].date, true)}`);
-      const t = sayTimes(p.days[0].start, p.days[0].end);
-      if (t) lines.push(`Each day ${t}`);
+      const a = p.days[0].date, b = p.days[p.days.length - 1].date;
+      lines.push(`${dayText(a, a.slice(0, 4) !== b.slice(0, 4))} to ${dayText(b)} (${p.days.length} days)`);
+      const t = timeRange(p.days[0].start, p.days[0].end);
+      if (t) lines.push(`${t[0].toUpperCase()}${t.slice(1)} each day`);
+      lines.push(...venue(mainVenue));
     } else {
       p.days.forEach((d, i) => {
-        const bits = [pretty(d.date, true)];
-        const t = sayTimes(d.start, d.end); if (t) bits.push(t);
-        if (d.label) bits.push(d.label);
-        if (d.venue) bits.push('at ' + d.venue);
-        lines.push((p.days.length > 1 ? `Day ${i + 1}: ` : '') + bits.join(' · '));
+        if (i) lines.push('');
+        const t = timeRange(d.start, d.end);
+        lines.push(dayText(d.date) + (t ? `, ${t}` : ''));
+        if (d.label) lines.push(d.label);
+        lines.push(...venue(d.venue || mainVenue));
       });
     }
-    if (p.note) lines.push(p.note);
+    if (p.note) lines.push('', p.note);
     return lines;
   }
 
@@ -1513,21 +1535,64 @@
   const selectedPackage = params.get('package') || null;
 
   // ═════════════════════════ WHATSAPP ═════════════════════════
+  // The message the client sends us from their own WhatsApp. It goes out under
+  // their name, so it is written in their voice, the way a person would write
+  // a booking request: a greeting, one sentence saying what they want, the
+  // details in short lines, and their name and number at the end. No emoji,
+  // no bold label on every line, no symbols a person wouldn't type.
+  const EVENT_PHRASE = {
+    'Wedding': 'a wedding', 'Ruracio': 'a Ruracio', 'Birthday Party': 'a birthday party',
+    'Corporate Event': 'a corporate event', 'Graduation': 'a graduation', 'Church Event': 'a church event',
+    'Funeral / Memorial': 'a memorial service', 'Concert': 'a concert',
+  };
+  const BUDGET_SAY = {
+    'quote-first': "I'd like to see a quote first", 'under-10k': 'under KES 10,000',
+    '10k-30k': 'KES 10,000 to 30,000', '30k-50k': 'KES 30,000 to 50,000', '50k-100k': 'KES 50,000 to 100,000',
+    '100k-200k': 'KES 100,000 to 200,000', '200k+': 'KES 200,000 or more',
+  };
+  const GUEST_SAY = { '0-50': 'up to 50', '51-100': '51 to 100', '101-250': '101 to 250', '251-500': '251 to 500', '500+': 'more than 500', 'Not sure': 'not sure yet' };
+  function localPhone(p) {
+    const d = String(p || '').replace(/\D/g, '');
+    const l = /^254\d{9}$/.test(d) ? '0' + d.slice(3) : d;
+    return /^0\d{9}$/.test(l) ? `${l.slice(0, 4)} ${l.slice(4, 7)} ${l.slice(7)}` : p;
+  }
+
   function waLink(d, ref) {
+    const type = d.eventType || '';
+    const what = EVENT_PHRASE[type] || (type.startsWith('Other: ') ? `an event (${type.slice(7)})` : 'an event');
+    const saved = ref && ref !== 'not saved';
+    const dayCount = d.schedule.days.length;
+    const advise = $('adviseMe').checked;
+    const notes = $('special_requests').value.trim();
+    const closing = {
+      call: 'Please call me on this number.',
+      whatsapp: 'You can reply to me here on WhatsApp.',
+      email: d.email ? `Please reply by email to ${d.email}.` : '',
+    }[d.contactPreference] || '';
+
     const lines = [
-      `*NEW ENQUIRY* — Ref ${ref}`, '',
-      `*Name:* ${d.name}`, `*Phone:* ${d.phone}`,
-      ...(d.email ? [`*Email:* ${d.email}`] : []),
-      ...(d.contactPreference ? [`*Best way to reach me:* ${CONTACT_LABEL[d.contactPreference]}`] : []), '',
-      `*Event:* ${d.eventType}`,
-      `*When:* ${scheduleLines().join('\n')}`,
-      `*Venue:* ${d.venue}`,
-      `*Guests:* ${GUEST_LABEL[d.guestCount] || d.guestCount}`,
-      `*Budget:* ${BUDGET_LABEL[d.budget] || 'Not given'}`, '',
-      `*Services:* ${d.services.join(', ') || 'Please advise'}`,
-      d.specialRequests ? `*Notes:* ${d.specialRequests}` : '',
-    ].filter((l) => l !== null);
-    return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(lines.join('\n').replace(/\n{3,}/g, '\n\n'))}`;
+      'Hello Lawie Sounds,',
+      '',
+      saved
+        ? `I'd like a quote for ${what}. I've sent the details through your website (ref ${ref}).`
+        : `I'd like a quote for ${what}. I tried to send this through your website but it didn't go through, so here are the details.`,
+      '',
+      `*${dayCount > 1 ? 'Dates' : 'Date'}*`,
+      ...scheduleLines(d.venue),
+      '',
+      '*Details*',
+      `Guests: ${GUEST_SAY[d.guestCount] || d.guestCount}`,
+      ...(d.budget ? [`Budget: ${BUDGET_SAY[d.budget] || d.budget}`] : []),
+      `Services: ${d.services.length ? d.services.join(', ') : "I'm not sure yet, I'd like your advice"}`,
+      ...(advise && d.services.length ? ["I'd also welcome your advice on what else we need."] : []),
+      ...(notes ? ['', notes] : []),
+      '',
+      d.name,
+      localPhone(d.phone),
+      ...(d.email && d.contactPreference !== 'email' ? [d.email] : []),
+      ...(closing ? [closing] : []),
+    ];
+    return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
   }
 
   // ═════════════════════════ REPLY DEADLINE ═════════════════════════

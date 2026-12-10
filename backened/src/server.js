@@ -1202,14 +1202,76 @@ const MAX_SCHEDULE_DAYS = 30;
 // Budget codes as the form stores them. "quote-first" is the client saying they
 // would rather see prices before naming a number, which is a fine answer.
 const BUDGET_TEXT = {
-  'quote-first': 'Prefers to see a quote first',
-  'under-10k': 'Under KES 10,000', '10k-30k': 'KES 10,000 - 30,000', '30k-50k': 'KES 30,000 - 50,000',
-  '50k-100k': 'KES 50,000 - 100,000', '100k-200k': 'KES 100,000 - 200,000', '200k+': 'KES 200,000+',
+  'quote-first': 'wants to see a quote first',
+  'under-10k': 'under KES 10,000', '10k-30k': 'KES 10,000 to 30,000', '30k-50k': 'KES 30,000 to 50,000',
+  '50k-100k': 'KES 50,000 to 100,000', '100k-200k': 'KES 100,000 to 200,000', '200k+': 'KES 200,000 or more',
+};
+const GUEST_TEXT = {
+  '0-50': 'up to 50', '51-100': '51 to 100', '101-250': '101 to 250', '251-500': '251 to 500',
+  '500+': 'more than 500', 'Not sure': 'not sure yet',
 };
 
-function prettyDay(iso) {
+// ---- Plain-text formatting for WhatsApp ------------------------------------
+// The alert is read on a phone, between other chats. It is laid out the way a
+// person would write it: short lines, one fact per line, dates and times the
+// way people say them ("Sat 16 Jan 2027, 6pm to 10pm"), no emoji, no symbols.
+// Fixed month and weekday names: ICU's en-GB short month for September is
+// "Sept", which reads like a typo next to "Aug" and "Oct".
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+function prettyDay(iso, { year = true } = {}) {
   const d = new Date(iso + 'T00:00:00Z');
-  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  return `${WEEKDAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}${year ? ' ' + d.getUTCFullYear() : ''}`;
+}
+function clockTime(t) {
+  const [h, m] = t.split(':').map(Number);
+  return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''}${h < 12 ? 'am' : 'pm'}`;
+}
+function timeRange(start, end) {
+  if (start && end) return `${clockTime(start)} to ${clockTime(end)}${end <= start ? ' (overnight)' : ''}`;
+  if (start) return `from ${clockTime(start)}`;
+  if (end) return `until ${clockTime(end)}`;
+  return '';
+}
+// 2547XXXXXXXX → 0711 939 907, the way the number is written and dialled here.
+function localPhone(p) {
+  const d = String(p || '').replace(/\D/g, '');
+  const local = /^254\d{9}$/.test(d) ? '0' + d.slice(3) : d;
+  return /^0\d{9}$/.test(local) ? `${local.slice(0, 4)} ${local.slice(4, 7)} ${local.slice(7)}` : String(p || '');
+}
+
+// The schedule as lines of text. Each day of a multi-date event is its own
+// short block; a day without its own venue shows the main one, so the venue is
+// never missing and never printed twice.
+function scheduleLines(schedule, mainVenue) {
+  const venue = (v) => (v ? [`Venue: ${v}`] : []);
+  if (!schedule) return [];
+  const lines = [];
+  const days = schedule.days || [];
+  if (schedule.mode === 'undecided') {
+    const [y, m] = (schedule.approxMonth || '').split('-').map(Number);
+    lines.push(schedule.approxMonth ? `Date not fixed yet, probably ${MONTHS_LONG[m - 1]} ${y}` : 'Date not fixed yet');
+    lines.push(...venue(mainVenue));
+  } else if (schedule.mode === 'consecutive' && days.length > 1) {
+    const a = days[0].date, b = days[days.length - 1].date;
+    const sameYear = a.slice(0, 4) === b.slice(0, 4);
+    lines.push(`${prettyDay(a, { year: !sameYear })} to ${prettyDay(b)} (${days.length} days)`);
+    const t = timeRange(days[0].start, days[0].end);
+    if (t) lines.push(`${t[0].toUpperCase()}${t.slice(1)} each day`);
+    lines.push(...venue(mainVenue));
+  } else {
+    days.forEach((d, i) => {
+      if (i) lines.push('');
+      const t = timeRange(d.start, d.end);
+      lines.push(prettyDay(d.date) + (t ? `, ${t}` : ''));
+      if (d.label) lines.push(d.label);
+      lines.push(...venue(d.venue || mainVenue));
+    });
+  }
+  if (schedule.note) lines.push('', schedule.note);
+  return lines;
 }
 
 function parseSchedule(raw, today) {
@@ -1249,24 +1311,9 @@ function parseSchedule(raw, today) {
   const first = schedule.days[0]?.date || null;
   const last  = schedule.days[schedule.days.length - 1]?.date || null;
 
-  // One human-readable version, used in the staff WhatsApp alert and as the
-  // fallback written into the notes when the schedule column is missing.
-  let summary;
-  if (mode === 'undecided') {
-    summary = 'Date not fixed yet' + (approxMonth
-      ? `, around ${new Date(approxMonth + '-01T00:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}`
-      : '');
-  } else {
-    summary = schedule.days.map((d) => {
-      const bits = [prettyDay(d.date)];
-      if (d.start || d.end) bits.push(`${d.start || '?'}-${d.end || '?'}`);
-      if (d.label) bits.push(d.label);
-      if (d.venue) bits.push(`at ${d.venue}`);
-      return bits.join(' · ');
-    }).join('\n');
-    if (schedule.days.length > 1) summary = `${schedule.days.length} days:\n${summary}`;
-  }
-  if (schedule.note) summary += `\nDate note: ${schedule.note}`;
+  // Plain-text version for the fallback written into the notes when the
+  // schedule column is missing. Venue-less: the venue has its own column.
+  const summary = scheduleLines(schedule, null).join('\n');
 
   return { schedule, first, last, summary };
 }
@@ -1450,7 +1497,6 @@ app.post('/api/bookings', bookingLimiter, async (req, res) => {
   }
 
   const ref = data.booking_reference || data.id;
-  const serviceList = (row.services || []).join(', ') || 'N/A';
   const siteUrl = (process.env.FRONTEND_URL || 'https://lawiesounds.com').replace(/\/+$/, '');
 
   // wa.me wants a bare international number with no plus and no separators,
@@ -1459,9 +1505,47 @@ app.post('/api/bookings', bookingLimiter, async (req, res) => {
     `https://wa.me/${normalisedPhone}?text=` +
     encodeURIComponent(
       `Hi ${name.split(' ')[0] || 'there'}, this is Lawie Sounds. ` +
-      `Thank you for your enquiry (Ref ${ref}) — we'd love to help with your ` +
-      `${row.event_type || 'event'}. When is a good time to talk?`
+      `Thank you for your enquiry (ref ${ref}). We'd love to help with your ` +
+      `${(row.event_type || 'event').replace(/^Other:\s*/, '').toLowerCase()}. When is a good time to talk?`
     );
+
+  // The staff alert, laid out as a person would write it. See scheduleLines().
+  const firstName = name.split(' ')[0] || 'the client';
+  const eventName = (row.event_type || 'Event').replace(/^Other:\s*/, '');
+  const dayCount = sched.schedule ? sched.schedule.days.length : 0;
+  const whenLines = sched.schedule
+    ? scheduleLines(sched.schedule, row.venue)
+    : [row.event_date ? prettyDay(row.event_date) : 'Date not given', ...(row.venue ? [`Venue: ${row.venue}`] : [])];
+  const prefers = {
+    call: 'Prefers a phone call',
+    whatsapp: 'Prefers WhatsApp',
+    email: 'Prefers email',
+  }[row.contact_preference];
+  const alert = [
+    'New enquiry from the website',
+    `Ref ${ref}`,
+    '',
+    name,
+    localPhone(normalisedPhone),
+    ...(row.email ? [row.email] : []),
+    ...(prefers ? [prefers] : []),
+    '',
+    `${eventName}${dayCount > 1 ? (sched.schedule.mode === 'consecutive' ? `, ${dayCount} days` : `, ${dayCount} dates`) : ''}`,
+    ...whenLines,
+    '',
+    `Guests: ${GUEST_TEXT[row.guest_count] || row.guest_count || 'not given'}`,
+    `Budget: ${BUDGET_TEXT[row.budget] || row.budget || 'not given'}`,
+    `Services: ${(row.services || []).join(', ') || 'not sure yet, wants advice'}`,
+    ...(row.selected_package ? [`Package: ${row.selected_package}`] : []),
+    ...(req.body.promoCode ? [`Promo code: ${normaliseCode(req.body.promoCode)}${appliedOffer && !appliedOffer.rejected ? ' (applied)' : ' (not valid)'}`] : []),
+    ...(row.event_details ? ['', 'Notes:', String(row.event_details).slice(0, 500)] : []),
+    '',
+    `Reply to ${firstName} on WhatsApp:`,
+    clientReplyLink,
+    '',
+    'Open in the dashboard:',
+    `${siteUrl}/admin/dashboard.html?tab=bookings`,
+  ].join('\n');
 
   // await both: on Vercel serverless the function can freeze the moment the
   // response is sent, cancelling any in-flight promise that was not awaited.
@@ -1470,21 +1554,7 @@ app.post('/api/bookings', bookingLimiter, async (req, res) => {
     // WhatsApp and then having to retype the client's number into a new chat is
     // where the 2-hour response promise gets lost — one tap opens the thread
     // with an opening line already written.
-    notifyAdmin(
-      `🎉 NEW ENQUIRY — Ref ${ref}\n\n` +
-      `Client: ${name}\n` +
-      `Phone: +${normalisedPhone}\n` +
-      (row.contact_preference ? `Prefers: ${{ whatsapp: 'WhatsApp', call: 'a PHONE CALL', email: 'email' }[row.contact_preference]}\n` : '') +
-      `Event: ${row.event_type || 'N/A'}\n` +
-      `When: ${sched.summary || row.event_date || 'TBD'}\n` +
-      `Venue: ${row.venue || 'N/A'}\n` +
-      `Guests: ${row.guest_count || 'N/A'}\n` +
-      `Budget: ${BUDGET_TEXT[row.budget] || row.budget || 'Not given'}\n` +
-      `Services: ${serviceList}\n` +
-      (row.event_details ? `Notes: ${String(row.event_details).slice(0, 200)}\n` : '') +
-      `\n💬 Reply to the client: ${clientReplyLink}\n` +
-      `📋 Dashboard: ${siteUrl}/admin/dashboard.html?tab=bookings`
-    ),
+    notifyAdmin(alert),
     createNotification('booking', 'New Enquiry', `${name} (${normalisedPhone}) — ${row.event_type || 'Event'} on ${row.event_date || 'date TBD'}${sched.schedule && sched.schedule.days.length > 1 ? ` (+${sched.schedule.days.length - 1} more day${sched.schedule.days.length > 2 ? 's' : ''})` : ''}`, data.id, 'bookings'),
   ]);
 

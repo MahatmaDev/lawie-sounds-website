@@ -167,7 +167,12 @@ const map = {
     // For a web enquiry all three are the same instant; for one entered from a
     // WhatsApp message in March they are not, and every arrival-rate figure
     // depends on not confusing them.
-    enquiredAt: r.enquired_at || r.created_at, enteredAt: r.entered_at || r.created_at, entryMode: r.entry_mode || 'self-serve', entryChannel: r.entry_channel, createdAt: r.created_at }),
+    enquiredAt: r.enquired_at || r.created_at, enteredAt: r.entered_at || r.created_at, entryMode: r.entry_mode || 'self-serve', entryChannel: r.entry_channel,
+    // Multi-day plan. eventDate stays the FIRST day so every existing sort and
+    // "in N days" figure is unchanged; eventEndDate is the last.
+    eventSchedule: r.event_schedule || null, eventEndDate: r.event_end_date || r.event_date || null,
+    contactPreference: r.contact_preference || null,
+    createdAt: r.created_at }),
   employee: (r) => r && ({ id: r.id, name: r.name, role: r.role, phone: r.phone, email: r.email, hireDate: r.hire_date, status: r.status, totalEvents: r.total_events, avgRating: r.avg_rating, createdAt: r.created_at }),
   payroll: (r) => r && ({ id: r.id, employeeId: r.employee_id, employeeName: r.employee_name, eventName: r.event_name, eventDate: r.event_date, amount: r.amount, status: r.status, paymentDate: r.payment_date, rating: r.rating, createdAt: r.created_at }),
   poster: (r) => r && ({ id: r.id, title: r.title, imageUrl: r.image_url, caption: r.caption, isActive: r.is_active, startDate: r.start_date, endDate: r.end_date, displayOrder: r.display_order, mediaType: r.media_type || 'image', storagePath: r.storage_path, thumbUrl: r.thumb_url, thumbPath: r.thumb_path, mimeType: r.mime_type, fileSize: r.file_size, width: r.width, height: r.height, createdAt: r.created_at }),
@@ -372,7 +377,11 @@ const DROPPABLE_BOOKING_COLUMNS = ['channel', 'event_details', 'source', 'respon
   // the same reason as the rest: until that migration is applied, a deploy
   // that writes them would reject every enquiry. Losing the provenance of a
   // booking is a bad day; losing the booking is a lost customer.
-  'enquired_at', 'entered_at', 'entry_mode', 'entry_channel'];
+  'enquired_at', 'entered_at', 'entry_mode', 'entry_channel',
+  // Multi-day schedule from 2026-12-10_multi_day_events.sql. If it is missing
+  // the enquiry still saves and the POST handler writes the schedule into the
+  // client's notes instead, so the dates are never lost.
+  'event_schedule', 'event_end_date', 'contact_preference'];
 
 // Run a bookings write, retrying without any droppable column the live schema
 // is missing. This is the exact failure that silently swallowed every booking
@@ -1173,6 +1182,95 @@ app.get('/api/posters', publicCache(60), async (req, res) => {
   res.json({ success: true, data: active.map(map.publicPoster) });
 });
 
+// ==================== EVENT SCHEDULE (multi-day enquiries) ====================
+//
+// The form used to accept one date. A conference over three days, a Ruracio in
+// March and the wedding in June, or a family with only "around April" in mind
+// all had to squeeze into that one box. The client now describes the plan in
+// one of four shapes and the server normalises it here:
+//
+//   single       one day
+//   consecutive  several days in a row
+//   separate     dates that are not next to each other
+//   undecided    no date yet, optionally a rough month
+//
+// Returns { error } or { schedule, first, last, summary }. `first` feeds the
+// existing event_date column, so nothing that reads it needs to change.
+const SCHEDULE_MODES = new Set(['single', 'consecutive', 'separate', 'undecided']);
+const MAX_SCHEDULE_DAYS = 30;
+
+// Budget codes as the form stores them. "quote-first" is the client saying they
+// would rather see prices before naming a number, which is a fine answer.
+const BUDGET_TEXT = {
+  'quote-first': 'Prefers to see a quote first',
+  'under-10k': 'Under KES 10,000', '10k-30k': 'KES 10,000 - 30,000', '30k-50k': 'KES 30,000 - 50,000',
+  '50k-100k': 'KES 50,000 - 100,000', '100k-200k': 'KES 100,000 - 200,000', '200k+': 'KES 200,000+',
+};
+
+function prettyDay(iso) {
+  const d = new Date(iso + 'T00:00:00Z');
+  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+}
+
+function parseSchedule(raw, today) {
+  if (!raw || typeof raw !== 'object') return { schedule: null };
+
+  const mode = SCHEDULE_MODES.has(raw.mode) ? raw.mode : null;
+  if (!mode) return { error: 'Please tell us whether this is one day, several days, or not decided yet.' };
+
+  const clip = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '') || null;
+  const time = (v) => (typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : null);
+
+  const seen = new Set();
+  const days = [];
+  for (const d of Array.isArray(raw.days) ? raw.days.slice(0, MAX_SCHEDULE_DAYS + 1) : []) {
+    const date = d && typeof d.date === 'string' ? d.date : '';
+    if (!date) continue;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(new Date(date + 'T00:00:00Z'))) return { error: 'One of the dates is not a real date.' };
+    if (date < today) return { error: 'One of your dates is in the past. Please check it.' };
+    if (seen.has(date)) continue;                   // a repeated day is a slip, not an error
+    seen.add(date);
+    days.push({ date, start: time(d.start), end: time(d.end), label: clip(d.label, 60), venue: clip(d.venue, 160) });
+  }
+  if (days.length > MAX_SCHEDULE_DAYS) return { error: `That is more than ${MAX_SCHEDULE_DAYS} days. Please call us and we will plan it with you.` };
+  days.sort((a, b) => a.date.localeCompare(b.date));
+
+  let approxMonth = null;
+  if (mode === 'undecided') {
+    if (typeof raw.approxMonth === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(raw.approxMonth)) {
+      if (raw.approxMonth < today.slice(0, 7)) return { error: 'That month has already passed.' };
+      approxMonth = raw.approxMonth;
+    }
+  } else if (!days.length) {
+    return { error: 'Please choose at least one date.' };
+  }
+
+  const schedule = { mode, days: mode === 'undecided' ? [] : days, approxMonth, note: clip(raw.note, 300) };
+  const first = schedule.days[0]?.date || null;
+  const last  = schedule.days[schedule.days.length - 1]?.date || null;
+
+  // One human-readable version, used in the staff WhatsApp alert and as the
+  // fallback written into the notes when the schedule column is missing.
+  let summary;
+  if (mode === 'undecided') {
+    summary = 'Date not fixed yet' + (approxMonth
+      ? `, around ${new Date(approxMonth + '-01T00:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}`
+      : '');
+  } else {
+    summary = schedule.days.map((d) => {
+      const bits = [prettyDay(d.date)];
+      if (d.start || d.end) bits.push(`${d.start || '?'}-${d.end || '?'}`);
+      if (d.label) bits.push(d.label);
+      if (d.venue) bits.push(`at ${d.venue}`);
+      return bits.join(' · ');
+    }).join('\n');
+    if (schedule.days.length > 1) summary = `${schedule.days.length} days:\n${summary}`;
+  }
+  if (schedule.note) summary += `\nDate note: ${schedule.note}`;
+
+  return { schedule, first, last, summary };
+}
+
 // Submit booking / enquiry (public)
 //
 // This is the ONLY channel that records an enquiry — the public form no longer
@@ -1203,14 +1301,19 @@ app.post('/api/bookings', bookingLimiter, async (req, res) => {
     errors.email = 'That email address does not look right.';
   }
 
+  // The multi-day plan, when the form sends one. Older clients still send a
+  // single eventDate, which is validated exactly as before.
+  const today = new Date().toISOString().split('T')[0];
+  const sched = parseSchedule(req.body.schedule, today);
+  if (sched.error) errors.schedule = sched.error;
+
   // An event date in the past is almost always a typo — catch it at the door.
-  const eventDate = req.body.eventDate || null;
-  if (eventDate) {
+  const eventDate = sched.schedule ? sched.first : (req.body.eventDate || null);
+  if (eventDate && !sched.schedule) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) {
       errors.eventDate = 'Invalid date.';
-    } else {
-      const today = new Date().toISOString().split('T')[0];
-      if (eventDate < today) errors.eventDate = 'Event date cannot be in the past.';
+    } else if (eventDate < today) {
+      errors.eventDate = 'Event date cannot be in the past.';
     }
   }
 
@@ -1230,6 +1333,9 @@ app.post('/api/bookings', bookingLimiter, async (req, res) => {
     phone:            normalisedPhone,
     email:            email || null,
     event_date:       eventDate,
+    event_end_date:   sched.schedule ? sched.last : eventDate,
+    event_schedule:   sched.schedule || null,
+    contact_preference: ['whatsapp', 'call', 'email'].includes(req.body.contactPreference) ? req.body.contactPreference : null,
     event_type:       req.body.eventType       || null,
     event_id:         req.body.eventId         || null,
     guest_count:      req.body.guestCount      || null,
@@ -1276,6 +1382,17 @@ app.post('/api/bookings', bookingLimiter, async (req, res) => {
 
   const { data, error } = await insertBooking(row);
   if (error) return handleError(res, error);
+
+  // Schema drift: the schedule column was dropped on the way in. A multi-day or
+  // undecided plan must not be cut down to its first date without anyone
+  // noticing, so it goes into the client's notes, where staff will read it.
+  const scheduleMatters = sched.schedule && (sched.schedule.mode !== 'single' || sched.schedule.note ||
+    sched.schedule.days.some(d => d.start || d.end || d.label || d.venue));
+  if (scheduleMatters && data && data.event_schedule === undefined) {
+    const notes = `SCHEDULE\n${sched.summary}` + (row.event_details ? `\n\n${row.event_details}` : '');
+    const { error: fbErr } = await updateBooking(data.id, { event_details: notes });
+    if (fbErr) console.error('[SCHEDULE] could not write schedule fallback:', fbErr.message);
+  }
 
   // Attribute the enquiry to real service rows.
   //
@@ -1357,16 +1474,18 @@ app.post('/api/bookings', bookingLimiter, async (req, res) => {
       `🎉 NEW ENQUIRY — Ref ${ref}\n\n` +
       `Client: ${name}\n` +
       `Phone: +${normalisedPhone}\n` +
-      `Event: ${row.event_type || 'N/A'} on ${row.event_date || 'TBD'}\n` +
+      (row.contact_preference ? `Prefers: ${{ whatsapp: 'WhatsApp', call: 'a PHONE CALL', email: 'email' }[row.contact_preference]}\n` : '') +
+      `Event: ${row.event_type || 'N/A'}\n` +
+      `When: ${sched.summary || row.event_date || 'TBD'}\n` +
       `Venue: ${row.venue || 'N/A'}\n` +
       `Guests: ${row.guest_count || 'N/A'}\n` +
-      `Budget: KES ${row.budget || 'N/A'}\n` +
+      `Budget: ${BUDGET_TEXT[row.budget] || row.budget || 'Not given'}\n` +
       `Services: ${serviceList}\n` +
       (row.event_details ? `Notes: ${String(row.event_details).slice(0, 200)}\n` : '') +
       `\n💬 Reply to the client: ${clientReplyLink}\n` +
       `📋 Dashboard: ${siteUrl}/admin/dashboard.html?tab=bookings`
     ),
-    createNotification('booking', 'New Enquiry', `${name} (${normalisedPhone}) — ${row.event_type || 'Event'} on ${row.event_date || 'TBD'}`, data.id, 'bookings'),
+    createNotification('booking', 'New Enquiry', `${name} (${normalisedPhone}) — ${row.event_type || 'Event'} on ${row.event_date || 'date TBD'}${sched.schedule && sched.schedule.days.length > 1 ? ` (+${sched.schedule.days.length - 1} more day${sched.schedule.days.length > 2 ? 's' : ''})` : ''}`, data.id, 'bookings'),
   ]);
 
   res.status(201).json({ success: true, data: { ...map.booking(data), offer: appliedOffer } });

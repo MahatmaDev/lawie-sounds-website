@@ -225,7 +225,9 @@ CREATE TABLE IF NOT EXISTS bookings (
   name              TEXT          NOT NULL,
   email             TEXT,
   phone             TEXT          NOT NULL,
-  event_date        DATE,
+  event_date        DATE,         -- first day of the event
+  event_end_date    DATE,         -- last day (= event_date for one-day events)
+  event_schedule    JSONB,        -- full plan: see 2026-12-10_multi_day_events.sql
   event_type        TEXT,
   event_id          UUID          REFERENCES events(id) ON DELETE SET NULL,
   guest_count       TEXT,
@@ -240,6 +242,7 @@ CREATE TABLE IF NOT EXISTS bookings (
   notes             TEXT,
   event_details     TEXT,
   source            TEXT,
+  contact_preference TEXT,        -- 'whatsapp' | 'call' | 'email'
   channel           TEXT          DEFAULT 'booking-form',
   responded_at      TIMESTAMPTZ,
   handled_by        TEXT,

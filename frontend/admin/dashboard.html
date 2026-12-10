@@ -7327,11 +7327,12 @@ async function duplicateMarketingBanner(id) {
             <p class="text-xs text-gray-500 truncate max-w-[180px]" title="${escapeHtml(servicesText(b))}">${escapeHtml(servicesText(b) || '—')}</p>
           </td>
           <td class="px-4 py-3 text-sm">
-            ${b.eventDate ? new Date(b.eventDate).toLocaleDateString('en-KE', { day:'numeric', month:'short', year:'numeric' }) : '—'}
+            ${b.eventDate ? new Date(b.eventDate).toLocaleDateString('en-KE', { day:'numeric', month:'short', year:'numeric' }) : (b.eventSchedule?.mode === 'undecided' ? '<span class="text-gray-400">Not fixed</span>' : '—')}
+            ${(b.eventSchedule?.days?.length || 0) > 1 ? `<span class="block text-[11px] text-sky-300 font-medium">+${b.eventSchedule.days.length - 1} more day${b.eventSchedule.days.length > 2 ? 's' : ''}</span>` : ''}
             ${soon ? `<span class="block text-[11px] text-yellow-400 font-medium">in ${days} day${days===1?'':'s'}</span>` : ''}
             ${past ? '<span class="block text-[11px] text-gray-600">past</span>' : ''}
           </td>
-          <td class="px-4 py-3 text-sm text-gray-300">${escapeHtml(b.budget || '—')}</td>
+          <td class="px-4 py-3 text-sm text-gray-300">${escapeHtml(BUDGET_TEXT[b.budget] || b.budget || '—')}</td>
           <td class="px-4 py-3">
             <span class="text-xs ${sla === 'overdue' ? 'text-red-400 font-semibold' : 'text-gray-500'}"
                   title="Client got in touch: ${escapeHtml(fullStamp(b.enquiredAt))}">${humanAge(enquiryAgeMs(b))}</span>
@@ -7464,7 +7465,7 @@ async function duplicateMarketingBanner(id) {
                         ${days !== null && days >= 0 && days <= 14 ? `<span class="text-yellow-400 font-medium">· in ${days}d</span>` : ''}
                       </p>
                       <div class="flex items-center justify-between mt-2">
-                        <span class="text-xs text-purple-300 font-medium">${escapeHtml(b.budget || '—')}</span>
+                        <span class="text-xs text-purple-300 font-medium">${escapeHtml(BUDGET_TEXT[b.budget] || b.budget || '—')}</span>
                         <span class="text-[11px] text-gray-600">${humanAge(enquiryAgeMs(b))}</span>
                       </div>
                       <div class="mt-2.5 pt-2 border-t border-gray-800 flex gap-1.5">
@@ -7623,7 +7624,7 @@ async function duplicateMarketingBanner(id) {
               <button type="button" onclick="saveAgreedAmount('${b.id}')"
                 class="px-3 py-2 bg-yellow-600 hover:bg-yellow-500 text-black rounded-lg text-sm font-bold transition">Save</button>
             </div>
-            ${b.budget ? `<p class="text-xs text-gray-600 mt-1">Client's stated budget range: ${escapeHtml(b.budget)}</p>` : ''}
+            ${b.budget ? `<p class="text-xs text-gray-600 mt-1">Client's stated budget range: ${escapeHtml(BUDGET_TEXT[b.budget] || b.budget)}</p>` : ''}
             <p id="enqAmountStatus" class="text-xs mt-1" role="status" aria-live="polite"></p>
           </div>
 
@@ -7812,10 +7813,12 @@ async function duplicateMarketingBanner(id) {
         <dl class="mb-5">
           ${row('Phone', b.phone)}
           ${row('Email', b.email)}
+          ${row('Prefers', { whatsapp: 'WhatsApp message', call: 'Phone call', email: 'Email' }[b.contactPreference] || '')}
           ${row('Event type', b.eventType)}
-          ${row('Event date', b.eventDate ? new Date(b.eventDate).toLocaleDateString('en-KE', { weekday:'short', day:'numeric', month:'long', year:'numeric' }) + (days !== null && days >= 0 ? ` (in ${days} day${days===1?'':'s'})` : '') : '')}
+          ${row('Event date', b.eventDate ? new Date(b.eventDate).toLocaleDateString('en-KE', { weekday:'short', day:'numeric', month:'long', year:'numeric' }) + (days !== null && days >= 0 ? ` (in ${days} day${days===1?'':'s'})` : '') : (b.eventSchedule?.mode === 'undecided' ? 'Not fixed yet' : ''))}
+          ${scheduleRows(b, row)}
           ${row('Guests', b.guestCount)}
-          ${row('Budget', b.budget)}
+          ${row('Budget', BUDGET_TEXT[b.budget] || b.budget)}
           ${row('Venue', b.venue)}
           ${row('Services', servicesText(b))}
           ${row('Package', b.selectedPackage)}
@@ -7898,6 +7901,42 @@ async function duplicateMarketingBanner(id) {
 
     // Kept so older call sites (dashboard summary tables) keep working.
     function viewBookingDetails(id) { openEnquiry(id); }
+
+    // Budget codes from the public form, in words.
+    const BUDGET_TEXT = {
+      'quote-first': 'Wants to see a quote first',
+      'under-10k': 'Under KES 10,000', '10k-30k': 'KES 10,000 – 30,000', '30k-50k': 'KES 30,000 – 50,000',
+      '50k-100k': 'KES 50,000 – 100,000', '100k-200k': 'KES 100,000 – 200,000', '200k+': 'KES 200,000+',
+    };
+
+    // The multi-day plan from the public form (2026-12-10_multi_day_events.sql).
+    // A single plain day adds nothing beyond the "Event date" row above, so it
+    // shows only when there is more to say: extra days, times, per-day venues,
+    // a rough month, or a note about flexibility.
+    function scheduleRows(b, row) {
+      const s = b.eventSchedule;
+      if (!s) return '';
+      const out = [];
+      if (s.mode === 'undecided') {
+        if (s.approxMonth) out.push(row('Roughly', new Date(s.approxMonth + '-01T00:00:00').toLocaleDateString('en-KE', { month: 'long', year: 'numeric' })));
+      } else {
+        const days = s.days || [];
+        const rich = days.length > 1 || days.some(d => d.start || d.end || d.label || d.venue);
+        if (rich) {
+          const kind = s.mode === 'consecutive' ? 'in a row' : s.mode === 'separate' ? 'separate dates' : '';
+          out.push(row('Schedule', `${days.length} day${days.length === 1 ? '' : 's'}${kind ? ' · ' + kind : ''}`));
+          days.forEach((d, i) => {
+            const bits = [new Date(d.date + 'T00:00:00').toLocaleDateString('en-KE', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })];
+            if (d.start || d.end) bits.push(`${d.start || '?'}–${d.end || '?'}`);
+            if (d.label) bits.push(d.label);
+            if (d.venue) bits.push('at ' + d.venue);
+            out.push(row(`  Day ${i + 1}`, bits.join(' · ')));
+          });
+        }
+      }
+      if (s.note) out.push(row('Date note', s.note));
+      return out.join('');
+    }
 
     // Training tab: the Copy button on the job-description template had an
     // onclick but no implementation, so it silently did nothing.

@@ -12,13 +12,9 @@
   <link rel="apple-touch-icon" href="/IMAGES/LOGO/2.jpg">
   <meta name="theme-color" content="#d4af37">
   <title>Book Your Event | LAWIE SOUNDS - Professional Entertainment</title>
-  <meta name="description" content="Book Lawie Sounds for your wedding, corporate event, or party. Professional DJ, MC, lighting, sound, and photography services in Kenya.">
+  <meta name="description" content="Book Lawie Sounds for your wedding, Ruracio, corporate event, church event or party, for one day or several. DJ, MC, lighting, sound, LED screens and photography in Kenya.">
 
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Font Awesome -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-  <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="/css/theme.css?v=2026-12-09">
@@ -26,104 +22,253 @@
 
   <style>
     /* ══════════════════════════════════════════════════════════════
-       BOOKING FORM ONLY
+       BOOKING FORM — 2026-12 revamp
 
-       This page used to be the one light-theme page on the site — a
-       white form on a white card, reached from a black homepage. The
-       jolt between the two was the last thing a visitor saw before
-       deciding whether to fill it in.
+       Who fills this in: anyone from about 28 to 80, mostly on a phone,
+       many planning a family occasion rather than buying a service.
+       The rules this page follows:
 
-       Field styling now comes from .input/.select/.textarea in
-       app.css; what stays here is the four-step machinery: the
-       progress rail, the service picker and the success panel.
+       • Ask about the EVENT first and the person last. Opening with
+         "name, phone, email" feels like a sales form; opening with
+         "what are you celebrating?" feels like being listened to, and
+         by the time we ask for a number the visitor has already
+         invested in the plan.
+       • Every choice is a big tile, not a dropdown. Options you can
+         see are recognised, not recalled, and a 60px tile is a much
+         easier target than a 16px radio (Fitts's law).
+       • Everything inside .bk is sized in em from one root size, so the
+         "Larger text" switch scales the whole form at once.
+       • Mark the optional fields, not the required ones. Most fields
+         are required, so a red star on each is just noise.
+       • The main action sits at the bottom, full width, in the thumb
+         zone on phones, and stays reachable while scrolling.
        ══════════════════════════════════════════════════════════════ */
-    @keyframes fadeInUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-    .animate-fade-up { animation: fadeInUp .45s ease forwards; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .spin { animation: spin .8s linear infinite; }
 
-    /* The form's own fields inherit the shared control styling, so an
-       input looks the same here as in the review form and the dashboard. */
-    .form-input, .form-select, .form-textarea {
-      width: 100%; min-height: 50px; padding: 13px 16px; border-radius: var(--r-sm);
-      background: rgba(255,255,255,.04); border: 1.5px solid var(--line); color: var(--text);
-      font-size: 15px; font-family: inherit; line-height: 1.5;
-      transition: border-color .2s, background-color .2s, box-shadow .2s;
-    }
-    .form-textarea { min-height: 120px; resize: vertical; }
-    .form-input::placeholder, .form-textarea::placeholder { color: var(--text-faint); }
-    .form-input:focus, .form-select:focus, .form-textarea:focus {
-      outline: none; border-color: var(--gold-line);
-      background: rgba(255,255,255,.07); box-shadow: 0 0 0 4px rgba(212,175,55,.08);
-    }
-    .form-select { appearance: none; padding-right: 42px; color-scheme: dark;
+    body.page-book { background: var(--ink-raised); }
+    /* The site-wide Call / WhatsApp / Book bar would sit on top of this
+       form's own Continue button and compete with it. The same two
+       contact routes are offered inside the form instead. */
+    body.page-book .mobile-bar { display: none !important; }
+    @media (max-width: 640px) { body.page-book { padding-bottom: 0 !important; } }
+
+    .skip-link:not(:focus) { position: absolute; left: -9999px; }
+
+    .bk { --fs: 17px; font-size: var(--fs); line-height: 1.55; color: var(--text); }
+    .bk.big { --fs: 20px; }
+    .bk *, .bk *::before, .bk *::after { box-sizing: border-box; }
+    .bk-wrap { max-width: 820px; margin: 0 auto; padding: 28px 16px 48px; }
+
+    /* ---------- tools row: text size + help ---------- */
+    .bk-tools { display: flex; justify-content: space-between; align-items: center; gap: 10px 16px; flex-wrap: wrap; margin-bottom: 18px; }
+    .bk-tools .help { font-size: .9em; color: var(--text-muted); margin: 0; }
+    .bk-tools .help a { color: var(--gold); font-weight: 700; text-decoration: none; white-space: nowrap; }
+    .bk-tools .help a:hover { text-decoration: underline; }
+    .textsize { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 999px;
+      border: 1.5px solid var(--line-hi); background: transparent; color: var(--text); font: inherit; font-size: .9em; font-weight: 700; cursor: pointer; }
+    .textsize:hover { border-color: var(--gold-line); }
+    .textsize[aria-pressed="true"] { background: var(--gold-soft); border-color: var(--gold); color: var(--gold); }
+    .textsize .aa { font-family: 'Playfair Display', serif; font-size: 1.15em; line-height: 1; }
+
+    /* ---------- notices ---------- */
+    .note { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: var(--r-md);
+      background: var(--gold-soft); border: 1px solid var(--gold-line); color: var(--text-soft); font-size: .95em; margin: 0 0 18px; }
+    .note > i { color: var(--gold); margin-top: .2em; }
+    .note p { margin: 0; }
+    .note .link-btn { margin-left: auto; }
+
+    /* ---------- progress ---------- */
+    .prog { margin-bottom: 20px; }
+    .prog-meta { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: .9em; color: var(--text-muted); margin: 0 0 8px; }
+    .prog-meta strong { color: var(--text); }
+    .prog-track { height: 8px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
+    .prog-fill { height: 100%; width: 25%; border-radius: inherit; background: linear-gradient(90deg, var(--gold), #e8cc72); transition: width .4s cubic-bezier(.4,0,.2,1); }
+    .prog-steps { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    .prog-step { width: 100%; min-height: 64px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 2px;
+      background: none; border: 0; border-radius: 12px; color: var(--text-muted); font: inherit; font-size: .8em; font-weight: 600; cursor: pointer; }
+    .prog-step:disabled { cursor: default; }
+    .prog-step .dot { width: 2.2em; height: 2.2em; border-radius: 50%; display: grid; place-items: center; font-weight: 800;
+      background: rgba(255,255,255,.06); border: 1.5px solid var(--line-hi); color: var(--text-muted); transition: background-color .3s, color .3s; }
+    .prog-step .lbl { text-align: center; line-height: 1.25; }
+    .prog-step.done .dot { background: var(--gold-soft); border-color: var(--gold); color: var(--gold); }
+    .prog-step[aria-current="step"] { color: var(--text); }
+    .prog-step[aria-current="step"] .dot { background: var(--gold); border-color: var(--gold); color: #1b1408; }
+    .prog-step:not(:disabled):not([aria-current]):hover .lbl { text-decoration: underline; }
+    .prog-step:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+    /* ---------- panel + step headings ---------- */
+    .bk-panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 30px; }
+    @media (max-width: 640px) { .bk-panel { padding: 22px 16px; border-radius: 16px; } }
+    .step-title { font-family: 'Playfair Display', serif; font-size: 1.65em; line-height: 1.2; margin: 0 0 6px; outline: none; }
+    .step-sub { color: var(--text-muted); margin: 0 0 24px; }
+
+    .q { border: 0; margin: 0 0 30px; padding: 0; min-width: 0; }
+    .q > legend, .q-label { display: block; padding: 0; margin: 0 0 4px; font-weight: 800; font-size: 1.08em; color: var(--text); }
+    .q-hint { color: var(--text-muted); font-size: .92em; margin: 0 0 12px; }
+    .opt { color: var(--text-muted); font-weight: 500; font-size: .88em; }
+
+    /* ---------- tiles (radio / checkbox cards) ---------- */
+    .tiles { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+    .tiles.wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+    @media (max-width: 420px) { .tiles:not(.wide):not(.one) { grid-template-columns: 1fr 1fr; } }
+    .tiles.one { grid-template-columns: 1fr; }
+    .tile { position: relative; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 12px 14px;
+      border-radius: var(--r-md); border: 1.5px solid var(--line-hi); background: rgba(255,255,255,.03);
+      color: var(--text); cursor: pointer; transition: background-color .15s, border-color .15s, transform .1s; }
+    .tile:hover { border-color: var(--gold-line); background: rgba(255,255,255,.06); }
+    .tile:active { transform: scale(.985); }
+    .tile input { width: 1.3em; height: 1.3em; margin: 0; flex: none; accent-color: var(--gold); cursor: pointer; }
+    .tile:has(input:checked) { border-color: var(--gold); background: var(--gold-soft); box-shadow: inset 0 0 0 1px var(--gold); }
+    .tile:has(input:focus-visible) { outline: 3px solid var(--gold); outline-offset: 2px; }
+    .tile .ic { width: 1.5em; text-align: center; color: var(--gold); flex: none; }
+    .tile .t { font-weight: 700; line-height: 1.25; }
+    .tile .d { display: block; font-weight: 500; font-size: .86em; color: var(--text-muted); margin-top: 3px; line-height: 1.35; }
+    .tile.tall { align-items: flex-start; min-height: 84px; }
+    .tile.tall input { margin-top: .15em; }
+    .tile.tall .ic { margin-top: .1em; }
+    @media (max-width: 420px) { .tiles:not(.wide):not(.one) .tile { padding: 12px 10px; gap: 9px; } .tiles:not(.wide):not(.one) .tile .ic { display: none; } }
+    .tile.quiet { border-style: dashed; }
+
+    /* ---------- fields ---------- */
+    .bk .field { display: block; margin-bottom: 18px; }   /* app.css makes .field a grid */
+    .field > label, .lbl { display: block; font-weight: 700; margin-bottom: 6px; }
+    .inp { width: 100%; min-height: 56px; padding: 12px 16px; font: inherit; font-size: 1em; color: var(--text);
+      background: rgba(255,255,255,.04); border: 1.5px solid var(--line-hi); border-radius: var(--r-sm); color-scheme: dark;
+      transition: border-color .15s, box-shadow .15s, background-color .15s; }
+    .inp:hover { border-color: rgba(247,242,232,.32); }
+    .inp:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 4px rgba(212,175,55,.2); background: rgba(255,255,255,.07); }
+    .inp::placeholder { color: var(--text-faint); }
+    textarea.inp { min-height: 110px; resize: vertical; }
+    select.inp { appearance: none; padding-right: 44px; cursor: pointer;
       background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%), linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
-      background-position: calc(100% - 20px) 22px, calc(100% - 14px) 22px;
-      background-size: 6px 6px, 6px 6px; background-repeat: no-repeat; }
-    .form-select option { background: var(--card); color: var(--text); }
-    .form-select option:hover, .form-select option:focus {
-      background: var(--gold); color: #14110a;
-    }
+      background-position: calc(100% - 22px) 50%, calc(100% - 16px) 50%; background-size: 6px 6px; background-repeat: no-repeat; }
+    select.inp option { background: var(--card); color: var(--text); }
+    .inp[aria-invalid="true"] { border-color: var(--bad); background: var(--danger-soft); }
+    .hint { font-size: .88em; color: var(--text-muted); margin: 6px 0 0; }
+    .echo { font-size: .92em; color: var(--gold); font-weight: 700; margin: 8px 0 0; }
+    .echo:empty { display: none; }
+    .echo.soft { color: var(--text-muted); font-weight: 500; }
+    .field-error { display: none; gap: 8px; align-items: flex-start; color: var(--bad); font-size: .9em; font-weight: 600; margin: 8px 0 0; }
+    .field-error.show { display: flex; }
+    .field-error i { margin-top: .2em; }
+    .pair { display: grid; gap: 0 14px; grid-template-columns: 1fr 1fr; }
+    .pair > *, .tiles > *, .field { min-width: 0; }
+    @media (max-width: 560px) { .pair:not(.keep) { grid-template-columns: 1fr; } }
+    input[type="date"].inp, input[type="time"].inp { min-width: 0; max-width: 100%; display: block; }
+    .counter { text-align: right; }
 
-    /* An invalid field is marked by colour AND by an error message that
-       names the problem — colour alone fails for anyone who cannot see it
-       (WCAG 1.4.1). */
-    .field-invalid { border-color: var(--bad) !important; background: rgba(248,113,113,.07) !important; }
-    .field-invalid:focus { box-shadow: 0 0 0 4px rgba(248,113,113,.16) !important; }
-    .field-error { display: none; color: var(--bad); font-size: 13px; margin-top: 6px; }
-    .field-error.show { display: flex; align-items: flex-start; gap: 6px; }
+    /* ---------- disclosure ---------- */
+    .more { margin: 2px 0 18px; border: 1.5px dashed var(--line-hi); border-radius: var(--r-sm); padding: 0 14px; }
+    .more > summary { min-height: 52px; display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 700; color: var(--gold); list-style: none; }
+    .more > summary::-webkit-details-marker { display: none; }
+    .more > summary::before { content: '+'; display: grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; border: 1.5px solid var(--gold-line); font-weight: 800; line-height: 1; flex: none; }
+    .more[open] > summary::before { content: '−'; }
+    .more > summary:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
+    .more[open] { padding-bottom: 6px; }
 
-    /* Service picker. The whole tile is the target, not just the box —
-       a 16px checkbox is a miss waiting to happen on a phone. */
-    .service-card {
-      display: flex; align-items: center; gap: 12px; cursor: pointer;
-      padding: 14px 16px; border-radius: var(--r-md);
-      background: rgba(255,255,255,.03); border: 1.5px solid var(--line);
-      transition: background-color .2s, border-color .2s, transform .15s;
-    }
-    .service-card:hover { background: rgba(255,255,255,.06); border-color: var(--line-hi); }
-    .service-card:has(input:checked) { background: var(--gold-soft); border-color: var(--gold); }
-    .service-card:active { transform: scale(.985); }
-    .service-card:has(input:focus-visible) { outline: 3px solid var(--gold); outline-offset: 2px; }
-    .service-card input { accent-color: var(--gold); width: 18px; height: 18px; flex: none; }
+    /* ---------- schedule ---------- */
+    .sched-panel { margin-top: 18px; }
+    .sched-panel:empty { display: none; }
+    .days { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 14px; }
+    .day { border: 1.5px solid var(--line-hi); border-radius: var(--r-md); padding: 16px 16px 2px; background: rgba(255,255,255,.02); }
+    .day-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .day-title { margin: 0; font-size: 1em; font-weight: 800; color: var(--gold); outline: none; }
+    .link-btn { min-height: 44px; padding: 0 10px; background: none; border: 0; color: var(--text-muted); font: inherit; font-size: .9em; font-weight: 700; text-decoration: underline; cursor: pointer; border-radius: 8px; }
+    .link-btn:hover { color: var(--text); }
+    .link-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+    .add-day { width: 100%; min-height: 60px; display: flex; align-items: center; justify-content: center; gap: 10px;
+      border: 2px dashed var(--gold-line); border-radius: var(--r-md); background: transparent; color: var(--gold); font: inherit; font-weight: 800; cursor: pointer; }
+    .add-day:hover { background: var(--gold-soft); }
+    .add-day:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+    .add-day:disabled { opacity: .5; cursor: not-allowed; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 10px 0 0; }
+    .chips li { padding: 6px 12px; border-radius: 999px; background: var(--gold-soft); border: 1px solid var(--gold-line); font-size: .88em; font-weight: 600; }
+    .check { display: flex; gap: 12px; align-items: flex-start; min-height: 52px; padding: 12px 14px; border-radius: var(--r-sm); border: 1.5px solid transparent; cursor: pointer; margin: 0 -14px 8px; }
+    .check:hover { background: rgba(255,255,255,.04); }
+    .check:has(input:focus-visible) { outline: 3px solid var(--gold); outline-offset: 0; }
+    .check input { width: 1.3em; height: 1.3em; margin: .15em 0 0; flex: none; accent-color: var(--gold); cursor: pointer; }
+    .check .d { display: block; font-size: .88em; color: var(--text-muted); margin-top: 2px; }
 
-    /* Progress. Visibility of system status: the visitor always knows
-       where they are and how much is left. */
-    .step-dot {
-      width: 36px; height: 36px; border-radius: 50%;
-      display: inline-flex; align-items: center; justify-content: center;
-      font-weight: 800; font-size: 13.5px;
-      transition: background-color .3s, color .3s, transform .3s;
-    }
-    .step-active   { background: var(--gold); color: #14110a; transform: scale(1.1); }
-    .step-complete { background: var(--live); color: #04220f; }
-    .step-pending  { background: rgba(255,255,255,.07); color: var(--text-faint); border: 1px solid var(--line); }
-    .progress-track { height: 8px; background: rgba(255,255,255,.07); border-radius: 999px; overflow: hidden; }
-    .progress-fill { height: 100%; background: var(--gold); border-radius: 999px; transition: width .4s cubic-bezier(.4,0,.2,1); }
+    /* ---------- error summary ---------- */
+    .err-summary { border: 2px solid var(--bad); background: var(--danger-soft); border-radius: var(--r-md); padding: 16px 18px; margin: 0 0 22px; outline: none; }
+    .err-summary h3 { margin: 0 0 8px; font-size: 1em; display: flex; gap: 10px; align-items: center; }
+    .err-summary h3 i { color: var(--bad); }
+    .err-summary ul { margin: 0; padding-left: 1.3em; }
+    .err-summary li { margin: 4px 0; }
+    .err-summary a { color: var(--text); font-weight: 600; text-decoration: underline; }
 
-    .panel { border-radius: var(--r-lg); background: var(--card); border: 1px solid var(--line); }
+    /* ---------- review ---------- */
+    .bk-review { border: 1px solid var(--line-hi); border-radius: var(--r-md); overflow: hidden; margin: 0 0 28px; }
+    .bk-review .review-group + .review-group { border-top: 1px solid var(--line); }
+    .review-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 8px 6px 16px; background: rgba(255,255,255,.035); }
+    .review-head h3 { margin: 0; font-size: .95em; }
+    .review-head .link-btn { color: var(--gold); }
+    .bk-review dl { margin: 0; padding: 6px 16px 12px; }
+    .bk-review dl > div { display: grid; grid-template-columns: 8.5em 1fr; gap: 12px; padding: 6px 0; font-size: .95em; }
+    @media (max-width: 480px) { .bk-review dl > div { grid-template-columns: 1fr; gap: 0; } }
+    .bk-review dt { color: var(--text-muted); }
+    .bk-review dd { margin: 0; font-weight: 600; white-space: pre-line; overflow-wrap: anywhere; }
 
-    .notice { display: flex; align-items: flex-start; gap: 12px; padding: 14px 18px; border-radius: var(--r-md); font-size: 14px; line-height: 1.55; }
-    .notice-gold { background: var(--gold-soft); border: 1px solid var(--gold-line); color: var(--text-soft); }
-    .notice-info { background: rgba(96,165,250,.1); border: 1px solid rgba(96,165,250,.28); color: var(--text-soft); }
-
+    /* ---------- navigation ---------- */
+    .bk-nav { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); }
+    .bk-btn { min-height: 58px; padding: 0 26px; border-radius: 999px; border: 1.5px solid transparent; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      font: inherit; font-size: 1em; font-weight: 800; cursor: pointer; text-decoration: none; transition: background-color .15s, transform .1s; }
+    .bk-btn:active { transform: scale(.98); }
+    .bk-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+    .bk-btn.primary { background: var(--red); color: #fff; min-width: 230px; margin-left: auto; box-shadow: 0 12px 30px rgba(214,18,26,.3); }
+    .bk-btn.primary:hover { background: var(--red-bright); }
+    .bk-btn.secondary { background: transparent; border-color: var(--line-hi); color: var(--text); }
+    .bk-btn.secondary:hover { background: rgba(255,255,255,.06); }
+    .bk-btn.wa { background: var(--wa); color: #04220f; }
+    .bk-btn:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+    .bk-btn .spin { animation: bkspin .8s linear infinite; }
+    @keyframes bkspin { to { transform: rotate(360deg); } }
     @media (max-width: 640px) {
-      .btn-touch, .form-input, .form-select { min-height: 48px; }
+      /* Thumb zone: the Continue button stays at the bottom of the screen
+         while the visitor scrolls the step, and fills the width. */
+      .bk-nav { position: sticky; bottom: 0; z-index: 20; margin: 24px -16px -22px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+        background: var(--card); border-radius: 0 0 16px 16px; box-shadow: 0 -12px 24px rgba(0,0,0,.35); }
+      .bk-btn.primary { flex: 1; min-width: 0; padding: 0 18px; }
+      .bk-btn.secondary { padding: 0 18px; }
     }
+    .reassure { margin: 14px 0 0; text-align: center; font-size: .88em; color: var(--text-muted); }
+    .reassure strong { color: var(--text); }
 
-    /* Bots fill this; humans never see it. Off-screen rather than
-       display:none, because some bots skip hidden fields. */
+    .submit-error { margin-top: 22px; border: 2px solid var(--bad); background: var(--danger-soft); border-radius: var(--r-md); padding: 16px 18px; }
+    .submit-error h3 { margin: 0 0 4px; font-size: 1em; display: flex; align-items: center; gap: 10px; }
+    .submit-error p { margin: 0; color: var(--text-soft); font-size: .95em; }
+    .submit-error .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .submit-error .bk-btn { min-height: 50px; padding: 0 18px; font-size: .92em; }
+
+    .help-line { margin: 18px 0 0; text-align: center; font-size: .92em; color: var(--text-muted); }
+    .help-line a { color: var(--gold); font-weight: 700; }
+
+    /* ---------- success ---------- */
+    .success { text-align: center; outline: none; }
+    .success .tick { width: 84px; height: 84px; border-radius: 50%; margin: 0 auto 18px; display: grid; place-items: center; background: var(--gold-soft); color: var(--gold); font-size: 2.2em; }
+    .success h2 { font-family: 'Playfair Display', serif; font-size: 1.8em; margin: 0 0 8px; }
+    .success p { color: var(--text-soft); max-width: 34em; margin: 8px auto 0; }
+    .ref-box { display: inline-flex; flex-direction: column; align-items: center; margin-top: 22px; padding: 18px 30px; border: 2px dashed var(--line-hi); border-radius: var(--r-md); background: var(--ink-raised); }
+    .ref-box .k { font-size: .75em; text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); font-weight: 700; }
+    .ref-box .v { font-size: 1.6em; font-weight: 900; letter-spacing: .04em; margin-top: 4px; }
+    .success .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 26px; }
+    .success .actions .bk-btn.primary { margin-left: 0; }
+    .share-row { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--line); }
+    .share-row code { font-weight: 800; background: var(--card-hi); padding: 8px 12px; border-radius: 10px; }
+
+    .noscript { padding: 18px; border: 2px solid var(--gold-line); border-radius: var(--r-md); background: var(--gold-soft); margin-bottom: 20px; }
+    .noscript a { color: var(--gold); font-weight: 800; }
+
     .hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bk *, .bk *::before, .bk *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+    }
   </style>
 </head>
-<body class="bg-[var(--ink-raised)] text-[var(--text)]">
+<body class="page-book">
 
-  <!-- Skip link — first tab stop, lets keyboard users jump past the nav -->
-  <a href="#booking-form" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:top-3 focus:left-3 focus:bg-yellow-400 focus:text-black focus:px-4 focus:py-2 focus:rounded-lg focus:font-bold">
-    Skip to booking form
-  </a>
+  <a href="#booking-form" class="skip-link">Skip to booking form</a>
 
-  <!-- ==================== HEADER ==================== -->
 <!-- ══════════════ ANNOUNCEMENT BAR (admin-controlled) ══════════════ -->
 <div id="announce" class="announce" hidden>
   <div class="wrap" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-block:11px">
@@ -163,7 +308,6 @@
     </div>
   </div>
 
-  <!-- Phones and tablets: the four destinations stay visible (NN/g) -->
   <nav class="tabstrip" aria-label="Quick links">
     <a href="/services">Services</a>
     <a href="/gallery">Gallery</a>
@@ -176,384 +320,342 @@
   <section class="page-head">
     <div class="wrap">
       <nav class="crumbs" aria-label="Breadcrumb">
-        <a href="/">Home</a><i class="fas fa-chevron-right"></i><span>Get a quote</span>
+        <a href="/">Home</a><i class="fas fa-chevron-right" aria-hidden="true"></i><span>Get a quote</span>
       </nav>
       <span class="eyebrow" style="margin-top:18px">Free, no obligation</span>
       <h1>Tell us about <span class="gold">your event</span></h1>
-      <p class="lead">Four short steps. We reply with a quote within two hours.</p>
+      <p class="lead">Four short steps, about two minutes. One day or several, date fixed or not, we'll put together a quote that fits.</p>
       <div class="chip-row" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:20px">
-        <span class="chip"><i class="fas fa-stopwatch gold"></i>Reply in 2 hours</span>
-        <span class="chip"><i class="fas fa-lock gold"></i>Your details stay with us</span>
-        <span class="chip"><i class="fas fa-ban gold"></i>No obligation</span>
+        <span class="chip"><i class="fas fa-stopwatch gold" aria-hidden="true"></i>Reply in 2 hours</span>
+        <span class="chip"><i class="fas fa-calendar-days gold" aria-hidden="true"></i>Multi-day events welcome</span>
+        <span class="chip"><i class="fas fa-ban gold" aria-hidden="true"></i>No obligation</span>
       </div>
     </div>
   </section>
 
   <!-- ==================== FORM ==================== -->
-  <main class="py-10 px-4">
-    <div class="container mx-auto max-w-3xl">
+  <main id="main" class="bk">
+    <div class="bk-wrap">
 
-      <!-- Prefill notice, shown when arriving from a service page -->
-      <div id="prefillNotice" class="hidden notice notice-gold mb-5">
-        <i class="fas fa-circle-check text-yellow-500 mt-0.5" aria-hidden="true"></i>
-        <p class="text-sm text-[var(--text)]">We've pre-selected <strong id="prefillName"></strong> for you. Add anything else you need below.</p>
+      <noscript>
+        <div class="noscript">
+          <p style="margin:0">This form needs JavaScript switched on. You can still book by calling
+            <a href="tel:+254703925826">0703 925 826</a> or messaging us on <a href="/wa">WhatsApp</a>.</p>
+        </div>
+      </noscript>
+
+      <!-- Text size and a way out to a human, before anything else. A
+           70-year-old who finds the text small, or who would simply rather
+           talk, should not have to get through four steps to find out
+           they could have phoned. -->
+      <div class="bk-tools">
+        <button type="button" id="textSizeBtn" class="textsize" aria-pressed="false">
+          <span class="aa" aria-hidden="true">A<span style="font-size:1.3em">A</span></span> Larger text
+        </button>
+        <p class="help">Prefer to talk? <a href="tel:+254703925826"><i class="fas fa-phone-alt" aria-hidden="true"></i> 0703 925 826</a></p>
       </div>
 
-      <!-- Draft restore notice -->
-      <div id="draftNotice" class="hidden notice notice-info mb-5 flex-wrap items-center justify-between">
-        <p class="text-sm text-[var(--text)]"><i class="fas fa-clock-rotate-left mr-2 text-[#60a5fa]" aria-hidden="true"></i>We restored your unfinished enquiry.</p>
-        <button type="button" id="discardDraftBtn" class="text-sm font-semibold text-[#93c5fd] underline hover:text-blue-900">Start over</button>
+      <div id="prefillNotice" class="note" hidden>
+        <i class="fas fa-circle-check" aria-hidden="true"></i>
+        <p>We've already ticked <strong id="prefillName"></strong> for you. You can change it in step 3.</p>
+      </div>
+
+      <div id="draftNotice" class="note" hidden>
+        <i class="fas fa-clock-rotate-left" aria-hidden="true"></i>
+        <p>Welcome back. We kept what you filled in last time.</p>
+        <button type="button" id="discardDraftBtn" class="link-btn">Start again</button>
       </div>
 
       <!-- ===== Progress ===== -->
-      <!-- Visibility of system status: users always know where they are and how
-           much is left. The bar is decorative; the live region announces it. -->
-      <div class="mb-8" id="progressRail">
-        <div class="flex items-center justify-between mb-2">
-          <p class="text-sm font-semibold text-[var(--text-soft)]">
-            Step <span id="stepNum">1</span> of 4 &middot; <span id="stepName" class="text-[var(--text-muted)] font-normal">Your details</span>
-          </p>
-          <p class="text-sm text-[var(--text-muted)]" id="stepPercent">25%</p>
-        </div>
-        <div class="progress-track" role="presentation">
-          <div id="progressFill" class="progress-fill" style="width:25%"></div>
-        </div>
-
-        <ol class="flex justify-between mt-4" aria-label="Booking progress">
-          <li class="flex-1 text-center"><span class="step-dot step-active w-9 h-9 rounded-full inline-flex items-center justify-center font-bold text-sm" data-dot="1">1</span><span class="block text-xs text-[var(--text-muted)] mt-1">Your details</span></li>
-          <li class="flex-1 text-center"><span class="step-dot step-pending w-9 h-9 rounded-full inline-flex items-center justify-center font-bold text-sm" data-dot="2">2</span><span class="block text-xs text-[var(--text-muted)] mt-1">Event</span></li>
-          <li class="flex-1 text-center"><span class="step-dot step-pending w-9 h-9 rounded-full inline-flex items-center justify-center font-bold text-sm" data-dot="3">3</span><span class="block text-xs text-[var(--text-muted)] mt-1">Services</span></li>
-          <li class="flex-1 text-center"><span class="step-dot step-pending w-9 h-9 rounded-full inline-flex items-center justify-center font-bold text-sm" data-dot="4">4</span><span class="block text-xs text-[var(--text-muted)] mt-1">Confirm</span></li>
+      <div class="prog" id="progressRail">
+        <p class="prog-meta" aria-hidden="true">
+          <span>Step <strong id="stepNum">1</strong> of 4 · <strong id="stepName">Your event</strong></span>
+          <span id="stepLeft">About 2 minutes</span>
+        </p>
+        <div class="prog-track" aria-hidden="true"><div id="progressFill" class="prog-fill"></div></div>
+        <ol class="prog-steps" aria-label="Booking steps">
+          <li><button type="button" class="prog-step" data-goto="1"><span class="dot">1</span><span class="lbl">Your event</span></button></li>
+          <li><button type="button" class="prog-step" data-goto="2"><span class="dot">2</span><span class="lbl">Place &amp; guests</span></button></li>
+          <li><button type="button" class="prog-step" data-goto="3"><span class="dot">3</span><span class="lbl">Services</span></button></li>
+          <li><button type="button" class="prog-step" data-goto="4"><span class="dot">4</span><span class="lbl">Your details</span></button></li>
         </ol>
       </div>
 
-      <!-- Polite live region: announces step changes to screen readers without
-           interrupting whatever the user is currently reading. -->
-      <p id="stepAnnouncer" class="sr-only" role="status" aria-live="polite"></p>
+      <p id="announcer" class="sr-only" role="status" aria-live="polite"></p>
 
-      <form id="booking-form" class="panel p-6 md:p-8" novalidate>
+      <form id="booking-form" class="bk-panel" novalidate>
 
-        <!-- Honeypot: bots fill this, humans never see it -->
         <div class="hp-field" aria-hidden="true">
           <label for="company">Company (leave blank)</label>
           <input type="text" id="company" name="company" tabindex="-1" autocomplete="off">
         </div>
 
-        <!-- ===== STEP 1 ===== -->
-        <fieldset class="form-step" data-step="1">
-          <legend class="text-xl font-bold mb-1 flex items-center gap-2">
-            <i class="fas fa-user text-yellow-500" aria-hidden="true"></i> Your contact information
-          </legend>
-          <p class="text-sm text-[var(--text-muted)] mb-5">So we know who to send the quote to.</p>
+        <!-- Filled when Continue finds problems: one list, each item a link
+             to the field (WCAG 3.3.1 / 3.3.3). -->
+        <div id="errSummary" class="err-summary" role="alert" tabindex="-1" hidden></div>
 
-          <div class="grid md:grid-cols-2 gap-5">
-            <div>
-              <label for="name" class="block text-sm font-semibold text-[var(--text-soft)] mb-1.5">Full name <span class="text-red-600" aria-hidden="true">*</span></label>
-              <input type="text" id="name" name="name" autocomplete="name" required aria-required="true" aria-describedby="err-name"
-                     class="form-input w-full border border-[var(--line)] rounded-lg px-4 py-3" placeholder="e.g. Jane Wanjiru">
-              <p class="field-error" id="err-name"><i class="fas fa-circle-exclamation mt-0.5" aria-hidden="true"></i><span></span></p>
+        <!-- ════════════════ STEP 1 · THE EVENT ════════════════ -->
+        <section class="form-step" data-step="1" aria-labelledby="h-step1">
+          <h2 class="step-title" id="h-step1" tabindex="-1">What are you planning?</h2>
+          <p class="step-sub">Start with the occasion and when it happens. Everything is required unless it says optional.</p>
+
+          <fieldset class="q" id="q-eventType">
+            <legend>What's the occasion?</legend>
+            <div class="tiles" id="eventTypeTiles">
+              <label class="tile"><input type="radio" name="eventType" value="Wedding"><i class="fas fa-ring ic" aria-hidden="true"></i><span class="t">Wedding</span></label>
+              <label class="tile"><input type="radio" name="eventType" value="Ruracio"><i class="fas fa-people-group ic" aria-hidden="true"></i><span class="t">Ruracio / Dowry</span></label>
+              <label class="tile"><input type="radio" name="eventType" value="Birthday Party"><i class="fas fa-cake-candles ic" aria-hidden="true"></i><span class="t">Birthday</span></label>
+              <label class="tile"><input type="radio" name="eventType" value="Corporate Event"><i class="fas fa-briefcase ic" aria-hidden="true"></i><span class="t">Corporate</span></label>
+              <label class="tile"><input type="radio" name="eventType" value="Graduation"><i class="fas fa-graduation-cap ic" aria-hidden="true"></i><span class="t">Graduation</span></label>
+              <label class="tile"><input type="radio" name="eventType" value="Church Event"><i class="fas fa-church ic" aria-hidden="true"></i><span class="t">Church / Crusade</span></label>
+              <label class="tile"><input type="radio" name="eventType" value="Funeral / Memorial"><i class="fas fa-dove ic" aria-hidden="true"></i><span class="t">Memorial / Funeral</span></label>
+              <label class="tile"><input type="radio" name="eventType" value="Concert"><i class="fas fa-microphone-lines ic" aria-hidden="true"></i><span class="t">Concert / Show</span></label>
+              <label class="tile"><input type="radio" name="eventType" value="Other"><i class="fas fa-star ic" aria-hidden="true"></i><span class="t">Something else</span></label>
             </div>
-            <div>
-              <label for="phone" class="block text-sm font-semibold text-[var(--text-soft)] mb-1.5">Phone number <span class="text-red-600" aria-hidden="true">*</span></label>
-              <input type="tel" id="phone" name="phone" autocomplete="tel" inputmode="tel" required aria-required="true" aria-describedby="hint-phone err-phone"
-                     class="form-input w-full border border-[var(--line)] rounded-lg px-4 py-3" placeholder="0712 345 678">
-              <p id="hint-phone" class="text-xs text-[var(--text-muted)] mt-1.5">We'll call or WhatsApp you on this number.</p>
-              <p class="field-error" id="err-phone"><i class="fas fa-circle-exclamation mt-0.5" aria-hidden="true"></i><span></span></p>
+            <div class="field" id="eventOtherWrap" style="margin-top:14px" hidden>
+              <label for="eventOther">What's the occasion?</label>
+              <input type="text" id="eventOther" class="inp" maxlength="60" placeholder="e.g. Anniversary, school prize-giving, product launch">
+            </div>
+            <p class="field-error" id="err-eventType"><i class="fas fa-circle-exclamation" aria-hidden="true"></i><span></span></p>
+          </fieldset>
+
+          <!-- WHEN. The heart of the revamp. The old form had one date box,
+               which forced every multi-day event into a single day. Four
+               shapes cover what clients actually book: -->
+          <fieldset class="q" id="q-dates">
+            <legend>How many days is it?</legend>
+            <p class="q-hint">Pick the closest. You can add times, and a different venue for each day, in a moment.</p>
+            <div class="tiles wide">
+              <label class="tile tall"><input type="radio" name="dateMode" value="single" id="mode-single"><i class="fas fa-calendar-day ic" aria-hidden="true"></i>
+                <span><span class="t">One day</span><span class="d">A single date</span></span></label>
+              <label class="tile tall"><input type="radio" name="dateMode" value="consecutive"><i class="fas fa-calendar-week ic" aria-hidden="true"></i>
+                <span><span class="t">Several days in a row</span><span class="d">e.g. a 3-day conference, crusade or festival</span></span></label>
+              <label class="tile tall"><input type="radio" name="dateMode" value="separate"><i class="fas fa-calendar-plus ic" aria-hidden="true"></i>
+                <span><span class="t">Separate dates</span><span class="d">e.g. the Ruracio in March, the wedding in June</span></span></label>
+              <label class="tile tall"><input type="radio" name="dateMode" value="undecided"><i class="fas fa-circle-question ic" aria-hidden="true"></i>
+                <span><span class="t">Not decided yet</span><span class="d">Tell us roughly when, and we'll help you plan</span></span></label>
+            </div>
+            <p class="field-error" id="err-dateMode"><i class="fas fa-circle-exclamation" aria-hidden="true"></i><span></span></p>
+
+            <!-- Rendered by JS for the chosen shape -->
+            <div id="schedPanel" class="sched-panel"></div>
+
+            <div id="schedCommon" hidden>
+              <label class="check" id="flexibleWrap">
+                <input type="checkbox" id="flexible">
+                <span><strong>My dates are flexible</strong><span class="d">If you're already booked, we'll suggest the nearest dates that work.</span></span>
+              </label>
+              <div class="field">
+                <label for="dateNote">Anything else about the timing? <span class="opt">(optional)</span></label>
+                <input type="text" id="dateNote" class="inp" maxlength="200" placeholder="e.g. setup the evening before, day 2 is outdoors">
+              </div>
+            </div>
+          </fieldset>
+        </section>
+
+        <!-- ════════════════ STEP 2 · PLACE & GUESTS ════════════════ -->
+        <section class="form-step" data-step="2" aria-labelledby="h-step2" hidden>
+          <h2 class="step-title" id="h-step2" tabindex="-1">Where, and how many people?</h2>
+          <p class="step-sub">This tells us how much sound, light and power to bring.</p>
+
+          <div class="field">
+            <label for="venue">Venue or area</label>
+            <input type="text" id="venue" class="inp" autocomplete="off" maxlength="160" aria-describedby="hint-venue err-venue" placeholder="e.g. Green Hills Hotel, Nyeri">
+            <p class="hint" id="hint-venue">A town or area is enough if you haven't booked a venue yet.</p>
+            <p class="field-error" id="err-venue"><i class="fas fa-circle-exclamation" aria-hidden="true"></i><span></span></p>
+          </div>
+
+          <fieldset class="q" id="q-guests">
+            <legend>About how many guests?</legend>
+            <p class="q-hint">A rough idea is fine.</p>
+            <div class="tiles">
+              <label class="tile"><input type="radio" name="guests" value="0-50"><span class="t">Up to 50</span></label>
+              <label class="tile"><input type="radio" name="guests" value="51-100"><span class="t">51 – 100</span></label>
+              <label class="tile"><input type="radio" name="guests" value="101-250"><span class="t">101 – 250</span></label>
+              <label class="tile"><input type="radio" name="guests" value="251-500"><span class="t">251 – 500</span></label>
+              <label class="tile"><input type="radio" name="guests" value="500+"><span class="t">More than 500</span></label>
+              <label class="tile quiet"><input type="radio" name="guests" value="Not sure"><span class="t">Not sure yet</span></label>
+            </div>
+            <p class="field-error" id="err-guests"><i class="fas fa-circle-exclamation" aria-hidden="true"></i><span></span></p>
+          </fieldset>
+        </section>
+
+        <!-- ════════════════ STEP 3 · SERVICES & BUDGET ════════════════ -->
+        <section class="form-step" data-step="3" aria-labelledby="h-step3" hidden>
+          <h2 class="step-title" id="h-step3" tabindex="-1">What would you like us to bring?</h2>
+          <p class="step-sub">Tick everything you're interested in. Nothing here is a commitment.</p>
+
+          <fieldset class="q" id="q-services">
+            <legend>Services</legend>
+            <div class="tiles" id="servicesGroup"><!-- rendered by JS --></div>
+            <div class="tiles one" style="margin-top:10px">
+              <label class="tile quiet"><input type="checkbox" id="adviseMe"><i class="fas fa-hand-holding-heart ic" aria-hidden="true"></i>
+                <span class="t">I'm not sure. Please advise me.</span></label>
+            </div>
+            <p class="field-error" id="err-services"><i class="fas fa-circle-exclamation" aria-hidden="true"></i><span></span></p>
+          </fieldset>
+
+          <!-- BUDGET: optional, placed after the services, with a low floor
+               and "quote first" as a full answer. Reasoning is in the
+               commit message and the summary for the owner: a required
+               bracket starting at KES 10,000 told anyone below it that
+               they were in the wrong place. -->
+          <fieldset class="q" id="q-budget">
+            <legend>Do you have a budget in mind? <span class="opt">(optional)</span></legend>
+            <p class="q-hint">There's no wrong answer. We put together packages for small family gatherings and big productions alike, and we'll send a quote either way.</p>
+            <div class="tiles">
+              <label class="tile quiet" style="grid-column:1/-1"><input type="radio" name="budget" value="quote-first"><i class="fas fa-file-invoice ic" aria-hidden="true"></i>
+                <span class="t">I'd rather see a quote first</span></label>
+              <label class="tile"><input type="radio" name="budget" value="under-10k"><span class="t">Under KES 10k</span></label>
+              <label class="tile"><input type="radio" name="budget" value="10k-30k"><span class="t">KES 10k – 30k</span></label>
+              <label class="tile"><input type="radio" name="budget" value="30k-50k"><span class="t">KES 30k – 50k</span></label>
+              <label class="tile"><input type="radio" name="budget" value="50k-100k"><span class="t">KES 50k – 100k</span></label>
+              <label class="tile"><input type="radio" name="budget" value="100k-200k"><span class="t">KES 100k – 200k</span></label>
+              <label class="tile"><input type="radio" name="budget" value="200k+"><span class="t">KES 200k+</span></label>
+            </div>
+          </fieldset>
+
+          <div class="field">
+            <label for="special_requests">Anything else we should know? <span class="opt">(optional)</span></label>
+            <textarea id="special_requests" class="inp" rows="3" maxlength="1000" aria-describedby="count-requests"
+                      placeholder="Songs you love, a programme, power at the venue, access for older guests…"></textarea>
+            <p id="count-requests" class="hint counter"><span id="reqCount">0</span> of 1000 characters</p>
+          </div>
+        </section>
+
+        <!-- ════════════════ STEP 4 · YOU + CHECK & SEND ════════════════ -->
+        <section class="form-step" data-step="4" aria-labelledby="h-step4" hidden>
+          <h2 class="step-title" id="h-step4" tabindex="-1">Last step: where should we send your quote?</h2>
+          <p class="step-sub">Here's your event so far. Use <strong>Change</strong> to fix anything.</p>
+
+          <div id="reviewPanel" class="bk-review"><!-- rendered by JS --></div>
+
+          <div class="pair">
+            <div class="field">
+              <label for="name">Your name</label>
+              <input type="text" id="name" class="inp" autocomplete="name" maxlength="120" aria-describedby="err-name" placeholder="e.g. Jane Wanjiru">
+              <p class="field-error" id="err-name"><i class="fas fa-circle-exclamation" aria-hidden="true"></i><span></span></p>
+            </div>
+            <div class="field">
+              <label for="phone">Phone number</label>
+              <input type="tel" id="phone" class="inp" autocomplete="tel" inputmode="tel" aria-describedby="err-phone" placeholder="0712 345 678">
+              <p class="field-error" id="err-phone"><i class="fas fa-circle-exclamation" aria-hidden="true"></i><span></span></p>
             </div>
           </div>
 
-          <div class="grid md:grid-cols-2 gap-5 mt-5">
-            <div>
-              <label for="email" class="block text-sm font-semibold text-[var(--text-soft)] mb-1.5">Email address <span class="text-[var(--text-muted)] font-normal">(optional)</span></label>
-              <input type="email" id="email" name="email" autocomplete="email" inputmode="email" aria-describedby="err-email email-hint"
-                     class="form-input w-full border border-[var(--line)] rounded-lg px-4 py-3" placeholder="you@example.com">
-              <p id="email-hint" class="text-xs text-[var(--text-muted)] mt-1.5">We reply on WhatsApp or by phone. Add an email only if you would rather we wrote to you.</p>
-              <p class="field-error" id="err-email"><i class="fas fa-circle-exclamation mt-0.5" aria-hidden="true"></i><span></span></p>
+          <fieldset class="q" id="q-contact" style="margin-bottom:18px">
+            <legend>How should we get back to you?</legend>
+            <div class="tiles">
+              <label class="tile"><input type="radio" name="contactPref" value="whatsapp" checked><i class="fab fa-whatsapp ic" aria-hidden="true"></i><span class="t">WhatsApp</span></label>
+              <label class="tile"><input type="radio" name="contactPref" value="call"><i class="fas fa-phone-alt ic" aria-hidden="true"></i><span class="t">Phone call</span></label>
+              <label class="tile"><input type="radio" name="contactPref" value="email"><i class="fas fa-envelope ic" aria-hidden="true"></i><span class="t">Email</span></label>
             </div>
-            <div>
-              <label for="source" class="block text-sm font-semibold text-[var(--text-soft)] mb-1.5">How did you hear about us? <span class="text-[var(--text-muted)] font-normal">(optional)</span></label>
-              <select id="source" name="source" class="form-select w-full border border-[var(--line)] rounded-lg px-4 py-3">
-                <option value="">Select…</option>
-                <option value="Instagram">Instagram</option>
-                <option value="Facebook">Facebook</option>
-                <option value="Google">Google Search</option>
-                <option value="Friend/Family">Friend or family</option>
-                <option value="Event">Saw you at an event</option>
-                <option value="Other">Other</option>
-              </select>
+          </fieldset>
+
+          <div class="field" id="emailField">
+            <label for="email">Email address <span class="opt" id="emailOpt">(optional)</span></label>
+            <input type="email" id="email" class="inp" autocomplete="email" inputmode="email" aria-describedby="err-email" placeholder="you@example.com">
+            <p class="field-error" id="err-email"><i class="fas fa-circle-exclamation" aria-hidden="true"></i><span></span></p>
+          </div>
+
+          <div class="field">
+            <label for="source">How did you hear about us? <span class="opt">(optional)</span></label>
+            <select id="source" class="inp">
+              <option value="">Choose one</option>
+              <option value="Friend/Family">Friend or family</option>
+              <option value="Event">Saw you at an event</option>
+              <option value="Church">Church or community group</option>
+              <option value="Instagram">Instagram</option>
+              <option value="Facebook">Facebook</option>
+              <option value="TikTok">TikTok</option>
+              <option value="Google">Google search</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <!-- Promo code tucked behind a disclosure: a client with a code finds
+               it, one without doesn't meet an empty "discount" box at the
+               moment they commit and wonder what they're missing. -->
+          <details class="more" id="promoDetails">
+            <summary>I have a promo code</summary>
+            <div class="field">
+              <label for="promoCode">Promo code</label>
+              <div style="display:flex;gap:10px">
+                <input type="text" id="promoCode" class="inp" autocomplete="off" maxlength="40" style="text-transform:uppercase;letter-spacing:.06em" placeholder="e.g. AUG10" aria-describedby="promoFeedback">
+                <button type="button" id="promoCheckBtn" class="bk-btn secondary" style="min-height:56px;flex:none">Apply</button>
+              </div>
+              <p id="promoFeedback" class="hint" role="status" aria-live="polite"></p>
             </div>
-          </div>
+          </details>
 
-          <!-- Promo code. Placed at the end of step 1 rather than beside the
-               submit button: a client who has a code wants to enter it early and
-               see it accepted, and one who does not should not meet an empty
-               discount box at the moment they commit. -->
-          <div class="mt-5">
-            <label for="promoCode" class="block text-sm font-semibold text-[var(--text-soft)] mb-1.5">
-              Promo code <span class="text-[var(--text-muted)] font-normal">(optional)</span>
-            </label>
-            <div class="flex gap-2">
-              <input type="text" id="promoCode" name="promoCode" autocomplete="off" maxlength="40"
-                     class="form-input flex-1 border border-[var(--line)] rounded-lg px-4 py-3 uppercase tracking-wider"
-                     placeholder="e.g. AUG10" aria-describedby="promoFeedback">
-              <button type="button" id="promoCheckBtn" onclick="checkPromoCode()"
-                      class="flex-none px-5 rounded-lg font-semibold bg-[var(--ink-raised)] text-white hover:bg-[var(--card-hi)] transition">
-                Apply
-              </button>
-            </div>
-            <p id="promoFeedback" class="text-sm mt-1.5 hidden" role="status" aria-live="polite"></p>
-          </div>
-        </fieldset>
-
-        <!-- ===== STEP 2 ===== -->
-        <fieldset class="form-step hidden" data-step="2">
-          <legend class="text-xl font-bold mb-1 flex items-center gap-2">
-            <i class="fas fa-calendar-alt text-yellow-500" aria-hidden="true"></i> Event details
-          </legend>
-          <p class="text-sm text-[var(--text-muted)] mb-5">This helps us check availability and size the setup.</p>
-
-          <div class="grid md:grid-cols-2 gap-5">
-            <div>
-              <label for="event_date" class="block text-sm font-semibold text-[var(--text-soft)] mb-1.5">Event date <span class="text-red-600" aria-hidden="true">*</span></label>
-              <input type="date" id="event_date" name="event_date" required aria-required="true" aria-describedby="err-event_date"
-                     class="form-input w-full border border-[var(--line)] rounded-lg px-4 py-3">
-              <p class="field-error" id="err-event_date"><i class="fas fa-circle-exclamation mt-0.5" aria-hidden="true"></i><span></span></p>
-            </div>
-            <div>
-              <label for="event_type" class="block text-sm font-semibold text-[var(--text-soft)] mb-1.5">Event type <span class="text-red-600" aria-hidden="true">*</span></label>
-              <select id="event_type" name="event_type" required aria-required="true" aria-describedby="err-event_type"
-                      class="form-select w-full border border-[var(--line)] rounded-lg px-4 py-3">
-                <option value="">Select event type…</option>
-                <option value="Wedding">💍 Wedding</option>
-                <option value="Birthday Party">🎂 Birthday Party</option>
-                <option value="Corporate Event">🏢 Corporate Event</option>
-                <option value="Concert">🎤 Concert</option>
-                <option value="Graduation">🎓 Graduation</option>
-                <option value="Ruracio">🎎 Ruracio / Dowry</option>
-                <option value="Other">🎉 Other</option>
-              </select>
-              <p class="field-error" id="err-event_type"><i class="fas fa-circle-exclamation mt-0.5" aria-hidden="true"></i><span></span></p>
-            </div>
-          </div>
-
-          <div class="grid md:grid-cols-2 gap-5 mt-5">
-            <div>
-              <label for="guest_count" class="block text-sm font-semibold text-[var(--text-soft)] mb-1.5">Expected guests <span class="text-red-600" aria-hidden="true">*</span></label>
-              <select id="guest_count" name="guest_count" required aria-required="true" aria-describedby="err-guest_count"
-                      class="form-select w-full border border-[var(--line)] rounded-lg px-4 py-3">
-                <option value="">Select range…</option>
-                <option value="0-50">0 – 50 guests</option>
-                <option value="51-100">51 – 100 guests</option>
-                <option value="101-250">101 – 250 guests</option>
-                <option value="251-500">251 – 500 guests</option>
-                <option value="500+">500+ guests</option>
-              </select>
-              <p class="field-error" id="err-guest_count"><i class="fas fa-circle-exclamation mt-0.5" aria-hidden="true"></i><span></span></p>
-            </div>
-            <div>
-              <label for="budget" class="block text-sm font-semibold text-[var(--text-soft)] mb-1.5">Budget range <span class="text-red-600" aria-hidden="true">*</span></label>
-              <select id="budget" name="budget" required aria-required="true" aria-describedby="hint-budget err-budget"
-                      class="form-select w-full border border-[var(--line)] rounded-lg px-4 py-3">
-                <option value="">Select budget…</option>
-                <option value="10k-30k">KES 10,000 – 30,000</option>
-                <option value="30k-50k">KES 30,000 – 50,000</option>
-                <option value="50k-100k">KES 50,000 – 100,000</option>
-                <option value="100k-200k">KES 100,000 – 200,000</option>
-                <option value="200k+">KES 200,000+</option>
-              </select>
-              <p id="hint-budget" class="text-xs text-[var(--text-muted)] mt-1.5">A range is fine — it helps us recommend the right package.</p>
-              <p class="field-error" id="err-budget"><i class="fas fa-circle-exclamation mt-0.5" aria-hidden="true"></i><span></span></p>
-            </div>
-          </div>
-
-          <div class="mt-5">
-            <label for="venue" class="block text-sm font-semibold text-[var(--text-soft)] mb-1.5">Venue or location <span class="text-red-600" aria-hidden="true">*</span></label>
-            <input type="text" id="venue" name="venue" required aria-required="true" aria-describedby="err-venue"
-                   class="form-input w-full border border-[var(--line)] rounded-lg px-4 py-3" placeholder="e.g. venue name, Nyeri">
-            <p class="field-error" id="err-venue"><i class="fas fa-circle-exclamation mt-0.5" aria-hidden="true"></i><span></span></p>
-          </div>
-        </fieldset>
-
-        <!-- ===== STEP 3 ===== -->
-        <fieldset class="form-step hidden" data-step="3">
-          <legend class="text-xl font-bold mb-1 flex items-center gap-2">
-            <i class="fas fa-microphone-alt text-yellow-500" aria-hidden="true"></i> What do you need?
-          </legend>
-          <p class="text-sm text-[var(--text-muted)] mb-5">Select everything that applies — you can change this later.</p>
-
-          <div id="servicesGroup" class="grid md:grid-cols-2 gap-3" role="group" aria-describedby="err-services">
-            <!-- Rendered by JS from SERVICES so the list stays in one place -->
-          </div>
-          <p class="field-error mt-3" id="err-services"><i class="fas fa-circle-exclamation mt-0.5" aria-hidden="true"></i><span></span></p>
-
-          <div class="mt-6">
-            <label for="special_requests" class="block text-sm font-semibold text-[var(--text-soft)] mb-1.5">
-              Anything else we should know? <span class="text-[var(--text-muted)] font-normal">(optional)</span>
-            </label>
-            <textarea id="special_requests" name="special_requests" rows="3" maxlength="1000" aria-describedby="count-requests"
-                      class="form-textarea w-full border border-[var(--line)] rounded-lg px-4 py-3"
-                      placeholder="Setup times, song requests, access restrictions, specific equipment…"></textarea>
-            <p id="count-requests" class="text-xs text-[var(--text-muted)] mt-1.5 text-right"><span id="reqCount">0</span> / 1000</p>
-          </div>
-        </fieldset>
-
-        <!-- ===== STEP 4 ===== -->
-        <fieldset class="form-step hidden" data-step="4">
-          <legend class="text-xl font-bold mb-1 flex items-center gap-2">
-            <i class="fas fa-clipboard-check text-[var(--live)]" aria-hidden="true"></i> Review your enquiry
-          </legend>
-          <p class="text-sm text-[var(--text-muted)] mb-5">Check everything is right, then send. Use <strong>Edit</strong> to jump back.</p>
-
-          <div id="reviewPanel" class="space-y-3">
-            <!-- Rendered by JS -->
-          </div>
-
-          <div class="mt-5 bg-[var(--gold-soft)] border-l-4 border-yellow-400 p-4 rounded-r-lg">
-            <p class="text-sm text-[var(--text)]">
-              <i class="fas fa-clock mr-2 gold" aria-hidden="true"></i>
-              We reply within <strong>2 hours</strong> during business hours. You'll get a reference number as soon as you send this.
-            </p>
-          </div>
-
-          <!-- The WhatsApp hand-off, offered up front rather than buried on
-               the confirmation screen.
-               Nobody on our side opens the admin dashboard every day, but
-               everybody reads WhatsApp — so an enquiry that also lands in a
-               chat gets answered hours sooner than one that only sits in the
-               database. Checked by default because it is what the client
-               wants too, and stated plainly so it is a choice, not a trick.
-               Unticking it changes nothing about whether we receive the
-               enquiry: the form is still the record. -->
-          <label for="alsoWhatsapp" class="mt-4 flex items-start gap-3 p-4 rounded-xl border-2 border-[rgba(212,175,55,0.32)] bg-[rgba(212,175,55,0.10)] cursor-pointer hover:bg-[rgba(212,175,55,0.18)] transition">
-            <input type="checkbox" id="alsoWhatsapp" checked
-                   class="mt-0.5 w-5 h-5 accent-[var(--live)] flex-none cursor-pointer">
-            <span>
-              <span class="block text-sm font-bold text-green-900">
-                <i class="fab fa-whatsapp mr-1.5" aria-hidden="true"></i>Also open this in WhatsApp when I send it
-              </span>
-              <span class="block text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
-                Recommended — it is the fastest way to reach us, and it gives you the
-                conversation to refer back to. We receive your enquiry either way.
-              </span>
-            </span>
+          <label class="check" id="alsoWhatsappWrap">
+            <input type="checkbox" id="alsoWhatsapp" checked>
+            <span><strong><i class="fab fa-whatsapp" aria-hidden="true" style="color:var(--wa)"></i> Also open WhatsApp when I send this</strong>
+              <span class="d">The quickest way to reach us. We receive your enquiry either way.</span></span>
           </label>
-        </fieldset>
+        </section>
 
-        <!-- Submission error banner (assertive: user must know it failed) -->
-        <div id="submitError" class="hidden mt-6 bg-[rgba(248,113,113,0.10)] border border-red-300 rounded-xl p-4" role="alert" aria-live="assertive">
-          <p class="font-semibold text-red-800 flex items-center gap-2">
-            <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
-            <span id="submitErrorTitle">We couldn't send your enquiry</span>
-          </p>
-          <p class="text-sm text-red-700 mt-1" id="submitErrorMsg"></p>
-          <div class="flex flex-wrap gap-2 mt-3">
-            <button type="button" id="retryBtn" class="btn-touch bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-red-700 transition">
-              <i class="fas fa-rotate-right mr-1.5" aria-hidden="true"></i>Try again
-            </button>
-            <a href="tel:+254703925826" class="btn-touch bg-[var(--card)] border border-red-300 text-red-700 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-red-50 transition">
-              <i class="fas fa-phone mr-1.5" aria-hidden="true"></i>Call us instead
-            </a>
-            <a id="fallbackWa" href="#" target="_blank" rel="noopener" class="btn-touch bg-[var(--card)] border border-[rgba(212,175,55,0.35)] text-[#e8cc72] px-4 py-2 rounded-lg text-sm font-semibold hover:bg-[rgba(212,175,55,0.12)] transition">
-              <i class="fab fa-whatsapp mr-1.5" aria-hidden="true"></i>Send on WhatsApp
-            </a>
+        <div id="submitError" class="submit-error" role="alert" hidden>
+          <h3><i class="fas fa-triangle-exclamation" aria-hidden="true" style="color:var(--bad)"></i><span id="submitErrorTitle">We couldn't send your enquiry</span></h3>
+          <p id="submitErrorMsg"></p>
+          <div class="row">
+            <button type="button" id="retryBtn" class="bk-btn primary" style="margin-left:0;min-width:0"><i class="fas fa-rotate-right" aria-hidden="true"></i>Try again</button>
+            <a href="tel:+254703925826" class="bk-btn secondary"><i class="fas fa-phone" aria-hidden="true"></i>Call us</a>
+            <a id="fallbackWa" href="#" target="_blank" rel="noopener" class="bk-btn wa"><i class="fab fa-whatsapp" aria-hidden="true"></i>Send on WhatsApp</a>
           </div>
         </div>
 
-        <!-- Navigation -->
-        <div class="flex items-center justify-between gap-3 pt-6 mt-6 border-t border-[var(--line)]">
-          <button type="button" id="prevBtn" aria-label="Back to the previous step" class="btn-touch invisible px-5 py-2.5 bg-[var(--card-hi)] text-[var(--text-soft)] rounded-full font-semibold hover:bg-[var(--line-hi)] transition">
-            <i class="fas fa-arrow-left mr-2" aria-hidden="true"></i>Back
+        <p class="reassure" id="reassure">Your answers are saved on this device as you go.</p>
+        <div class="bk-nav">
+          <button type="button" id="prevBtn" class="bk-btn secondary" hidden>
+            <i class="fas fa-arrow-left" aria-hidden="true"></i>Back
           </button>
-          <button type="button" id="nextBtn" class="btn-touch px-6 py-2.5 bg-yellow-400 text-black rounded-full font-bold hover:bg-yellow-300 transition shadow">
-            Next<i class="fas fa-arrow-right ml-2" aria-hidden="true"></i>
+          <button type="button" id="nextBtn" class="bk-btn primary">
+            Continue<i class="fas fa-arrow-right" aria-hidden="true"></i>
           </button>
-          <button type="submit" id="submitBtn" class="btn-touch hidden px-6 py-2.5 bg-[var(--wa)] text-white rounded-full font-bold hover:bg-[#1eb955] transition shadow disabled:opacity-60 disabled:cursor-not-allowed">
-            <i class="fas fa-paper-plane mr-2" aria-hidden="true"></i><span id="submitLabel">Send enquiry</span>
+          <button type="submit" id="submitBtn" class="bk-btn primary" hidden>
+            <i class="fas fa-paper-plane" aria-hidden="true"></i><span id="submitLabel">Send my enquiry</span>
           </button>
         </div>
       </form>
 
-      <!-- ===== SUCCESS PANEL (replaces the form on success) ===== -->
-      <section id="successPanel" class="hidden panel p-8 text-center animate-fade-up" role="status" aria-live="polite" tabindex="-1">
-        <div class="w-20 h-20 bg-[rgba(212,175,55,0.14)] rounded-full flex items-center justify-center mx-auto mb-5">
-          <i class="fas fa-check text-4xl text-[var(--live)]" aria-hidden="true"></i>
+      <!-- ===== SUCCESS ===== -->
+      <section id="successPanel" class="bk-panel success" tabindex="-1" aria-labelledby="successTitle" hidden>
+        <div class="tick"><i class="fas fa-check" aria-hidden="true"></i></div>
+        <h2 id="successTitle">Thank you, <span id="successName">there</span>. We've got it.</h2>
+        <p>Your enquiry is with our team.</p>
+        <p><span class="chip chip-live" id="replyBy"><i class="fas fa-stopwatch" aria-hidden="true"></i>We reply within 2 hours</span></p>
+        <p class="stamp" id="sentAt" style="justify-content:center"></p>
+
+        <div class="ref-box">
+          <span class="k">Your reference</span>
+          <span id="successRef" class="v">—</span>
+          <button type="button" id="copyRefBtn" class="link-btn" style="color:var(--gold)"><i class="fas fa-copy" aria-hidden="true"></i> Copy reference</button>
         </div>
-        <h2 class="text-2xl font-bold mb-2">Enquiry received!</h2>
-        <p class="text-[var(--text-soft)] max-w-md mx-auto">
-          Thanks <strong id="successName">there</strong> — your enquiry is with our team.
-        </p>
+        <p style="font-size:.92em;color:var(--text-muted)">Keep this number. Quote it if you call or message us about this event.</p>
 
-        <!-- The 2-hour promise, turned into an actual time.
-             "Within 2 hours" is a policy; "by 16:40 today" is something a
-             client can hold us to, and something they can decide to wait
-             for rather than ringing three other suppliers in the meantime. -->
-        <p class="mt-3 max-w-md mx-auto">
-          <span class="chip chip-live" id="replyBy"><i class="fas fa-stopwatch"></i>We reply within 2 hours</span>
-        </p>
-        <p class="stamp mt-3" id="sentAt" style="justify-content:center"></p>
-
-        <!-- The reference is the client's proof of submission. Prominent and
-             copyable so they can quote it when they call. -->
-        <div class="mt-6 inline-flex flex-col items-center bg-[var(--ink-raised)] border-2 border-dashed border-[var(--line)] rounded-xl px-8 py-5">
-          <span class="text-xs uppercase tracking-wider text-[var(--text-muted)] font-semibold">Your reference</span>
-          <span id="successRef" class="text-2xl font-black text-[var(--text)] tracking-wide mt-1">—</span>
-          <button type="button" id="copyRefBtn" class="mt-2 text-sm gold font-semibold underline">
-            <i class="fas fa-copy mr-1" aria-hidden="true"></i>Copy reference
-          </button>
+        <div class="actions">
+          <a id="successWa" href="#" target="_blank" rel="noopener" class="bk-btn wa"><i class="fab fa-whatsapp" aria-hidden="true"></i>Continue on WhatsApp</a>
+          <a href="/" class="bk-btn secondary"><i class="fas fa-house" aria-hidden="true"></i>Back to home</a>
         </div>
 
-        <p class="text-sm text-[var(--text-muted)] mt-6 max-w-md mx-auto">
-          Keep this number — quote it if you call or message us about this event.
+        <p id="waBlockedNote" class="note" style="max-width:34em;margin:16px auto 0;text-align:left" hidden>
+          Your browser blocked WhatsApp from opening. Tap <strong>Continue on WhatsApp</strong> above. Your message is already written.
         </p>
 
-        <!-- WhatsApp remains OPTIONAL and secondary. The enquiry is already
-             safely recorded; this is a convenience, not the delivery
-             mechanism. It is styled as the prominent action because it is
-             genuinely the fastest route to an answer — not because anything
-             depends on it. -->
-        <div class="flex flex-wrap justify-center gap-3 mt-7">
-          <a id="successWa" href="#" target="_blank" rel="noopener"
-             class="btn-touch inline-flex items-center gap-2 bg-[var(--wa)] text-white px-6 py-3.5 rounded-full font-bold hover:bg-[#1eb955] transition shadow-lg">
-            <i class="fab fa-whatsapp text-xl" aria-hidden="true"></i>Continue on WhatsApp
-          </a>
-          <a href="/" class="btn-touch inline-flex items-center gap-2 bg-[var(--card-hi)] text-[var(--text)] px-5 py-3 rounded-full font-semibold hover:bg-[var(--line-hi)] transition">
-            <i class="fas fa-house" aria-hidden="true"></i>Back to home
-          </a>
-        </div>
-
-        <!-- Shown only when the browser refused the automatic hand-off, so
-             the client understands why nothing happened and what to tap. -->
-        <p id="waBlockedNote" class="hidden text-sm text-[#e8cc72] bg-[rgba(212,175,55,0.10)] border border-[rgba(212,175,55,0.32)] rounded-lg px-4 py-3 mt-4 max-w-md mx-auto">
-          <i class="fab fa-whatsapp mr-1.5" aria-hidden="true"></i>
-          Your browser blocked the WhatsApp pop-up. Tap <strong>Continue on WhatsApp</strong> above — your message is already written.
-        </p>
-
-        <p class="text-xs text-[var(--text-muted)] mt-4">WhatsApp is optional — your enquiry is already with our team either way.</p>
-
-        <!-- Turns a finished booking into a referral. The moment right after
-             a successful send is the one point in the whole journey where
-             somebody is most inclined to pass us on (peak-end), and the link
-             is short enough to read out loud. -->
-        <div class="mt-8 pt-6 border-t border-[var(--line)] max-w-md mx-auto">
-          <p class="text-sm text-[var(--text-muted)]">Know someone else planning an event?</p>
-          <div class="flex items-center justify-center gap-2 mt-2 flex-wrap">
-            <code class="text-sm font-bold text-[var(--text)] bg-[var(--card-hi)] px-3 py-2 rounded-lg">lawiesounds.com/book</code>
-            <button type="button" id="shareBookBtn"
-                    class="btn-touch inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold border border-[var(--line)] hover:bg-[var(--card-hi)] transition">
-              <i class="fas fa-share-nodes" aria-hidden="true"></i><span>Share</span>
-            </button>
+        <div class="share-row">
+          <p style="margin:0 auto 10px;font-size:.92em;color:var(--text-muted)">Know someone else planning an event?</p>
+          <div style="display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap">
+            <code>lawiesounds.com/book</code>
+            <button type="button" id="shareBookBtn" class="bk-btn secondary" style="min-height:48px;padding:0 18px"><i class="fas fa-share-nodes" aria-hidden="true"></i><span>Share</span></button>
           </div>
         </div>
       </section>
 
-      <!-- Trust badges -->
-      <div class="text-center mt-6">
-        <p class="flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-[var(--text-muted)]">
-          <span><i class="fas fa-lock mr-1" aria-hidden="true"></i>Secure form</span>
-          <span><i class="fas fa-clock mr-1" aria-hidden="true"></i>2-hour response</span>
-          <span><i class="fas fa-shield-alt mr-1" aria-hidden="true"></i>No spam, ever</span>
-        </p>
-      </div>
+      <p class="help-line">
+        <i class="fas fa-lock" aria-hidden="true"></i> Your details stay with us. No spam, ever.
+        &nbsp;·&nbsp; Stuck? Call <a href="tel:+254703925826">0703 925 826</a> or <a href="/wa">WhatsApp us</a>.
+      </p>
     </div>
   </main>
 
@@ -614,638 +716,928 @@
   </div>
 </footer>
 
-<!-- Desktop floating actions -->
 <div class="floating-actions">
   <a href="/call" aria-label="Call Lawie Sounds"><i class="fas fa-phone-alt"></i></a>
   <a href="/wa" style="background:var(--wa);color:#04220f" aria-label="Message Lawie Sounds on WhatsApp"><i class="fab fa-whatsapp" style="font-size:22px"></i></a>
   <button id="toTop" aria-label="Back to top"><i class="fas fa-arrow-up"></i></button>
 </div>
 
-<!-- Mobile thumb-zone action bar. The three things anyone actually wants
-     from a phone, in the part of the screen a thumb reaches. -->
 <div class="mobile-bar">
   <a href="/call" style="background:rgba(247,242,232,.08);color:#fff;border:1px solid var(--line-hi)"><i class="fas fa-phone-alt"></i>Call</a>
   <a href="/wa" style="background:var(--wa);color:#04220f"><i class="fab fa-whatsapp" style="font-size:18px"></i>WhatsApp</a>
   <a href="/book"><i class="fas fa-calendar-check"></i>Book now</a>
 </div>
 
-
 <script src="/js/site.js?v=2026-12-11"></script>
 <script>
 (function () {
   'use strict';
 
-  // ===================== CONFIG =====================
-  const WA_NUMBER  = '254703925826';
-  const DRAFT_KEY  = 'lawie_booking_draft_v2';
-  const TOTAL_STEPS = 4;
+  // ═════════════════════════ CONFIG ═════════════════════════
+  const WA_NUMBER = '254703925826';
+  const DRAFT_KEY = 'lawie_booking_draft_v3';
+  const BIG_KEY   = 'lawie_big_text';
+  const TOTAL     = 4;
+  const MAX_DAYS  = 30;                 // mirrors MAX_SCHEDULE_DAYS on the server
+  const STEP_NAMES = ['Your event', 'Place & guests', 'Services', 'Your details'];
+  const TIME_LEFT  = ['About 2 minutes', 'About a minute', 'Under a minute', 'Last step'];
 
-  // The services a client can tick. These are the LAST RESORT only: the real
-  // list is loaded from /api/services below, so a service the owner adds in the
-  // dashboard can be enquired about the same minute. Before that, this array
-  // was the only list, which meant a tenth service could be created, published
-  // and advertised while remaining impossible to actually ask for.
-  //
-  // Kept as an offline fallback rather than deleted: an enquiry form that
-  // renders no services when the API is briefly unreachable loses the enquiry,
-  // and these nine are stable enough to stand in for the length of an outage.
+  // Offline fallback only — the live list comes from /api/services.
   const FALLBACK_SERVICES = [
-    { slug: 'dj-mc-services',  name: 'DJ & MC Services',      icon: 'fa-headphones' },
-    { slug: 'led-screens',     name: 'LED Screens',           icon: 'fa-tv' },
-    { slug: 'power-lighting',  name: 'Power & Lighting',      icon: 'fa-lightbulb' },
-    { slug: 'pyrotechnics',    name: 'Pyrotechnics',          icon: 'fa-fire' },
-    { slug: 'photography',     name: 'Photography',           icon: 'fa-camera' },
-    { slug: 'live-streaming',  name: 'Live Streaming',        icon: 'fa-video' },
-    { slug: '360-booth',       name: '360 Booth',             icon: 'fa-cube' },
-    { slug: 'drone-services',  name: 'Drone Services',        icon: 'fa-helicopter' },
-    { slug: 'public-address',  name: 'Public Address System', icon: 'fa-volume-high' },
+    { slug: 'dj-mc-services', name: 'DJ & MC Services',      icon: 'fa-headphones' },
+    { slug: 'public-address', name: 'Public Address System', icon: 'fa-volume-high' },
+    { slug: 'power-lighting', name: 'Power & Lighting',      icon: 'fa-lightbulb' },
+    { slug: 'led-screens',    name: 'LED Screens',           icon: 'fa-tv' },
+    { slug: 'photography',    name: 'Photography',           icon: 'fa-camera' },
+    { slug: 'live-streaming', name: 'Live Streaming',        icon: 'fa-video' },
+    { slug: '360-booth',      name: '360 Booth',             icon: 'fa-cube' },
+    { slug: 'drone-services', name: 'Drone Services',        icon: 'fa-helicopter' },
+    { slug: 'pyrotechnics',   name: 'Pyrotechnics',          icon: 'fa-fire' },
   ];
 
-  const STEP_NAMES = ['Your details', 'Event', 'Services', 'Confirm'];
+  const BUDGET_LABEL = {
+    'quote-first': 'Would like to see a quote first',
+    'under-10k': 'Under KES 10,000', '10k-30k': 'KES 10,000 – 30,000', '30k-50k': 'KES 30,000 – 50,000',
+    '50k-100k': 'KES 50,000 – 100,000', '100k-200k': 'KES 100,000 – 200,000', '200k+': 'KES 200,000+',
+  };
+  const GUEST_LABEL = { '0-50': 'Up to 50', '51-100': '51 – 100', '101-250': '101 – 250', '251-500': '251 – 500', '500+': 'More than 500', 'Not sure': 'Not sure yet' };
+  const CONTACT_LABEL = { whatsapp: 'WhatsApp', call: 'Phone call', email: 'Email' };
 
-  // ===================== ELEMENTS =====================
-  const $ = (id) => document.getElementById(id);
-  const form        = $('booking-form');
-  const steps       = Array.from(document.querySelectorAll('.form-step'));
-  const prevBtn     = $('prevBtn');
-  const nextBtn     = $('nextBtn');
-  const submitBtn   = $('submitBtn');
-  const successPanel= $('successPanel');
+  // ═════════════════════════ HELPERS ═════════════════════════
+  const $  = (id) => document.getElementById(id);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  const radio = (name) => (document.querySelector(`input[name="${name}"]:checked`) || {}).value || '';
+  const setRadio = (name, value) => { const r = document.querySelector(`input[name="${name}"][value="${CSS.escape(value)}"]`); if (r) r.checked = true; return !!r; };
+  const announce = (msg) => { const a = $('announcer'); a.textContent = ''; setTimeout(() => { a.textContent = msg; }, 30); };
 
-  let currentStep = 1;
-  let submitting  = false;
-
-  // ===================== SERVICE CHECKBOXES =====================
-  // `SERVICES` is what the form is currently offering. It starts as the offline
-  // fallback so the form is usable on the first paint, then is replaced by the
-  // live list the moment /api/services answers.
-  let SERVICES = FALLBACK_SERVICES;
-
-  function renderServiceChoices() {
-    const chosen = new Set(
-      [...document.querySelectorAll('#servicesGroup input[name="services"]:checked')]
-        .map(cb => cb.dataset.slug)
-    );
-
-    $('servicesGroup').innerHTML = SERVICES.map(s => `
-      <label class="service-card flex items-center p-3.5 border border-[var(--line)] rounded-xl cursor-pointer ">
-        <input type="checkbox" name="services" value="${esc(s.name)}" data-slug="${esc(s.slug)}"
-               class="w-5 h-5 accent-yellow-500 rounded flex-shrink-0" ${chosen.has(s.slug) ? 'checked' : ''}>
-        <span class="ml-3 flex items-center gap-2 text-sm font-medium text-[var(--text)]">
-          <i class="fas ${esc(s.icon || 'fa-star')} text-[var(--text-muted)] w-4 text-center" aria-hidden="true"></i>${esc(s.name)}
-        </span>
-      </label>`).join('');
+  // Dates are handled as plain YYYY-MM-DD strings in UTC arithmetic, so no
+  // time zone or daylight-saving quirk can shift a day.
+  function localToday() { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }
+  const TODAY = localToday();
+  const toDate = (iso) => new Date(iso + 'T00:00:00Z');
+  const validISO = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso) && !isNaN(toDate(iso));
+  const addDays = (iso, n) => { const d = toDate(iso); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const dayDiff = (a, b) => Math.round((toDate(b) - toDate(a)) / 864e5);
+  function pretty(iso, short) {
+    if (!validISO(iso || '')) return iso || '';
+    return toDate(iso).toLocaleDateString('en-GB', short
+      ? { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }
+      : { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  }
+  function fromNow(iso) {
+    const n = dayDiff(TODAY, iso);
+    if (n === 0) return 'today';
+    if (n === 1) return 'tomorrow';
+    if (n < 14)  return `in ${n} days`;
+    if (n < 63)  return `in about ${Math.round(n / 7)} weeks`;
+    const m = Math.round(n / 30.4);
+    return `in about ${m} month${m === 1 ? '' : 's'}`;
+  }
+  // 12-hour, the way most people say times out loud: "2pm", "6:30pm".
+  function say(t) {
+    if (!/^\d{2}:\d{2}$/.test(t || '')) return '';
+    const [h, m] = t.split(':').map(Number);
+    return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''}${h < 12 ? 'am' : 'pm'}`;
+  }
+  function sayTimes(start, end) {
+    if (!start && !end) return '';
+    if (start && end) return `${say(start)} to ${say(end)}${end <= start ? ' (finishes after midnight)' : ''}`;
+    return start ? `from ${say(start)}` : `until ${say(end)}`;
   }
 
-  // Live list. Anything already ticked stays ticked across the swap, including
-  // a deep-linked ?service= selection, so a slow network cannot silently clear
-  // what the visitor chose.
+  // ═════════════════════════ ELEMENTS / STATE ═════════════════════════
+  const form   = $('booking-form');
+  const steps  = $$('.form-step');
+  const prevBtn = $('prevBtn'), nextBtn = $('nextBtn'), submitBtn = $('submitBtn');
+  let current = 1, reached = 1, submitting = false;
+
+  // The schedule keeps a sub-state per shape, so switching from "Separate
+  // dates" to "One day" and back does not throw away what was typed.
+  const blankDay = () => ({ date: '', label: '', start: '', end: '', venue: '' });
+  const sched = {
+    mode: '',
+    single: { date: '', start: '', end: '' },
+    range:  { from: '', to: '', start: '', end: '' },
+    list:   [blankDay(), blankDay()],
+    approxMonth: '',
+  };
+
+  // ═════════════════════════ TEXT SIZE ═════════════════════════
+  const bk = document.querySelector('.bk');
+  function setBig(on) {
+    bk.classList.toggle('big', on);
+    $('textSizeBtn').setAttribute('aria-pressed', String(on));
+    try { localStorage.setItem(BIG_KEY, on ? '1' : '0'); } catch (e) {}
+  }
+  $('textSizeBtn').addEventListener('click', () => setBig(!bk.classList.contains('big')));
+  try { if (localStorage.getItem(BIG_KEY) === '1') setBig(true); } catch (e) {}
+
+  // ═════════════════════════ ERRORS ═════════════════════════
+  const errBox = (key) => $('err-' + key);
+  function showErr(key, msg, fieldId) {
+    const box = errBox(key);
+    if (box) { box.querySelector('span').textContent = msg; box.classList.add('show'); }
+    const el = $(fieldId || key);
+    if (el && el.matches('input, select, textarea')) el.setAttribute('aria-invalid', 'true');
+    if (el && box && !(el.getAttribute('aria-describedby') || '').includes(box.id)) {
+      el.setAttribute('aria-describedby', ((el.getAttribute('aria-describedby') || '') + ' ' + box.id).trim());
+    }
+  }
+  function clearErr(key, fieldId) {
+    const box = errBox(key); if (box) box.classList.remove('show');
+    const el = $(fieldId || key); if (el) el.removeAttribute('aria-invalid');
+  }
+  function clearAllErrors(stepEl) {
+    $$('.field-error.show', stepEl).forEach((b) => b.classList.remove('show'));
+    $$('[aria-invalid]', stepEl).forEach((e) => e.removeAttribute('aria-invalid'));
+    $('errSummary').hidden = true;
+  }
+
+  // ═════════════════════════ EVENT TYPE ═════════════════════════
+  $$('input[name="eventType"]').forEach((r) => r.addEventListener('change', () => {
+    const other = radio('eventType') === 'Other';
+    $('eventOtherWrap').hidden = !other;
+    if (other) $('eventOther').focus();
+    clearErr('eventType', 'eventOther');
+    saveDraftSoon();
+  }));
+
+  // ═════════════════════════ SCHEDULE ═════════════════════════
+  const errP = (key) => `<p class="field-error" id="err-${key}"><i class="fas fa-circle-exclamation" aria-hidden="true"></i><span></span></p>`;
+  const dateInput = (id, attrs, value, minDate) =>
+    `<input type="date" id="${id}" class="inp" ${attrs} min="${minDate || TODAY}" value="${esc(value)}">`;
+  const timePair = (prefix, attrsFn, s, e) => `
+    <div class="pair keep">
+      <div class="field"><label for="${prefix}-start">Starts</label><input type="time" id="${prefix}-start" class="inp" ${attrsFn('start')} value="${esc(s)}"></div>
+      <div class="field"><label for="${prefix}-end">Finishes</label><input type="time" id="${prefix}-end" class="inp" ${attrsFn('end')} value="${esc(e)}"></div>
+    </div>
+    <p class="echo soft" id="${prefix}-times-echo" aria-live="polite" style="margin:-8px 0 12px"></p>`;
+
+  function renderSchedule({ focus = false } = {}) {
+    const panel = $('schedPanel');
+    const m = sched.mode;
+    $('schedCommon').hidden = !m;
+    $('flexibleWrap').hidden = m === 'undecided';
+
+    if (m === 'single') {
+      const s = sched.single;
+      panel.innerHTML = `
+        <div class="field">
+          <label for="s-date">Which day?</label>
+          ${dateInput('s-date', 'data-path="single.date"', s.date)}
+          <p class="echo" id="s-date-echo" aria-live="polite"></p>
+          ${errP('s-date')}
+        </div>
+        <details class="more" ${s.start || s.end ? 'open' : ''}>
+          <summary>Add start and finish times <span class="opt">(optional)</span></summary>
+          ${timePair('s', (k) => `data-path="single.${k}"`, s.start, s.end)}
+        </details>`;
+    } else if (m === 'consecutive') {
+      const r = sched.range;
+      panel.innerHTML = `
+        <div class="pair">
+          <div class="field">
+            <label for="r-from">First day</label>
+            ${dateInput('r-from', 'data-path="range.from"', r.from)}
+            ${errP('r-from')}
+          </div>
+          <div class="field">
+            <label for="r-to">Last day</label>
+            ${dateInput('r-to', 'data-path="range.to"', r.to, r.from || TODAY)}
+            ${errP('r-to')}
+          </div>
+        </div>
+        <p class="echo" id="r-echo" aria-live="polite" style="margin-top:-6px"></p>
+        <ul class="chips" id="r-chips" aria-label="Your event days"></ul>
+        <details class="more" style="margin-top:16px" ${r.start || r.end ? 'open' : ''}>
+          <summary>Daily start and finish times <span class="opt">(optional)</span></summary>
+          ${timePair('r', (k) => `data-path="range.${k}"`, r.start, r.end)}
+          <p class="hint" style="margin:-4px 0 12px">If one day is different, mention it in the timing box below.</p>
+        </details>`;
+    } else if (m === 'separate') {
+      panel.innerHTML = `
+        <ol class="days" id="dayList">${sched.list.map(dayCard).join('')}</ol>
+        <button type="button" class="add-day" id="addDay" ${sched.list.length >= MAX_DAYS ? 'disabled' : ''}>
+          <i class="fas fa-plus" aria-hidden="true"></i> Add another date
+        </button>
+        ${errP('list')}`;
+    } else if (m === 'undecided') {
+      const opts = [];
+      const base = toDate(TODAY.slice(0, 7) + '-01');
+      for (let i = 0; i < 24; i++) {
+        const d = new Date(base); d.setUTCMonth(d.getUTCMonth() + i);
+        const v = d.toISOString().slice(0, 7);
+        opts.push(`<option value="${v}" ${sched.approxMonth === v ? 'selected' : ''}>${d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</option>`);
+      }
+      panel.innerHTML = `
+        <div class="note"><i class="fas fa-heart" aria-hidden="true"></i>
+          <p>That's fine. Many families get in touch before the date is set. We'll help you plan, and check our availability as soon as you know.</p></div>
+        <div class="field">
+          <label for="u-month">Roughly when? <span class="opt">(optional)</span></label>
+          <select id="u-month" class="inp" data-path="approxMonth"><option value="">I'm not sure yet</option>${opts.join('')}</select>
+        </div>`;
+    } else {
+      panel.innerHTML = '';
+    }
+    updateEchoes();
+    if (focus) {
+      const first = panel.querySelector('input, select');
+      if (first) first.focus();
+    }
+  }
+
+  function dayCard(d, i) {
+    const p = `l${i}`;
+    const a = (k) => `data-i="${i}" data-k="${k}"`;
+    return `
+      <li class="day">
+        <div class="day-head">
+          <h3 class="day-title" id="${p}-title" tabindex="-1">Date ${i + 1}</h3>
+          ${sched.list.length > 1 ? `<button type="button" class="link-btn" data-remove="${i}">Remove<span class="sr-only"> date ${i + 1}</span></button>` : ''}
+        </div>
+        <div class="pair">
+          <div class="field">
+            <label for="${p}-date">Date</label>
+            ${dateInput(p + '-date', a('date'), d.date)}
+            <p class="echo" id="${p}-echo" aria-live="polite"></p>
+            ${errP(p + '-date')}
+          </div>
+          <div class="field">
+            <label for="${p}-label">What's happening? <span class="opt">(optional)</span></label>
+            <input type="text" id="${p}-label" class="inp" ${a('label')} maxlength="60" value="${esc(d.label)}"
+                   placeholder="${i === 0 ? 'e.g. Ruracio' : i === 1 ? 'e.g. Wedding' : 'e.g. Thanksgiving'}">
+          </div>
+        </div>
+        <details class="more" ${d.start || d.end || d.venue ? 'open' : ''}>
+          <summary>Times or a different venue for this day <span class="opt">(optional)</span></summary>
+          ${timePair(p, a, d.start, d.end)}
+          <div class="field">
+            <label for="${p}-venue">Venue for this day</label>
+            <input type="text" id="${p}-venue" class="inp" ${a('venue')} maxlength="160" value="${esc(d.venue)}" placeholder="Leave blank if it's the main venue">
+          </div>
+        </details>
+      </li>`;
+  }
+
+  // Each change is echoed back in words: "Saturday 13 March 2027, in about
+  // 3 months". Native date pickers display dates in whatever format the
+  // phone is set to, and 03/04 is a different day in Nairobi and in an
+  // American-configured phone. Reading it back in full removes the doubt.
+  function updateEchoes() {
+    const m = sched.mode;
+    const setText = (id, t) => { const el = $(id); if (el && el.textContent !== t) el.textContent = t; };
+    if (m === 'single') {
+      const d = sched.single.date;
+      setText('s-date-echo', validISO(d) && d >= TODAY ? `${pretty(d)}, ${fromNow(d)}` : '');
+      setText('s-times-echo', sayTimes(sched.single.start, sched.single.end));
+    } else if (m === 'consecutive') {
+      const { from, to } = sched.range;
+      const toEl = $('r-to'); if (toEl) toEl.min = validISO(from) ? from : TODAY;
+      let echo = '', chips = '';
+      if (validISO(from) && validISO(to) && to >= from && from >= TODAY) {
+        const n = dayDiff(from, to) + 1;
+        echo = n > MAX_DAYS ? '' : `${n} day${n === 1 ? '' : 's'}: ${pretty(from)} to ${pretty(to)}`;
+        if (n <= MAX_DAYS) for (let i = 0; i < n; i++) chips += `<li>Day ${i + 1} · ${esc(pretty(addDays(from, i), true))}</li>`;
+      } else if (validISO(from) && from >= TODAY) {
+        echo = `Starts ${pretty(from)}. Now choose the last day.`;
+      }
+      setText('r-echo', echo);
+      const c = $('r-chips'); if (c && c.innerHTML !== chips) c.innerHTML = chips;
+      setText('r-times-echo', sayTimes(sched.range.start, sched.range.end) ? 'Each day ' + sayTimes(sched.range.start, sched.range.end) : '');
+    } else if (m === 'separate') {
+      sched.list.forEach((d, i) => {
+        setText(`l${i}-echo`, validISO(d.date) && d.date >= TODAY ? `${pretty(d.date)}, ${fromNow(d.date)}` : '');
+        setText(`l${i}-times-echo`, sayTimes(d.start, d.end));
+      });
+    }
+  }
+
+  function setPath(path, value) {
+    const [a, b] = path.split('.');
+    if (b) sched[a][b] = value; else sched[a] = value;
+  }
+
+  $$('input[name="dateMode"]').forEach((r) => r.addEventListener('change', () => {
+    // Carry a date across when switching shape, so a visitor who typed a
+    // single date and then realised it is a two-day event does not start over.
+    const carry = sched.single.date || sched.range.from || sched.list[0].date;
+    sched.mode = r.value;
+    if (carry) {
+      if (sched.mode === 'single' && !sched.single.date) sched.single.date = carry;
+      if (sched.mode === 'consecutive' && !sched.range.from) sched.range.from = carry;
+      if (sched.mode === 'separate' && !sched.list[0].date) sched.list[0].date = carry;
+    }
+    clearErr('dateMode', 'mode-single');
+    renderSchedule();
+    saveDraftSoon();
+  }));
+
+  function onSchedInput(e) {
+    const el = e.target;
+    if (el.dataset.path) setPath(el.dataset.path, el.value);
+    else if (el.dataset.k) sched.list[Number(el.dataset.i)][el.dataset.k] = el.value;
+    else return;
+    if (el.id) { clearErr(el.id); }
+    if (el.id === 'r-from' || el.id === 'r-to') { clearErr('r-from'); clearErr('r-to'); }
+    updateEchoes();
+    saveDraftSoon();
+  }
+  $('schedPanel').addEventListener('input', onSchedInput);
+  $('schedPanel').addEventListener('change', onSchedInput);
+
+  $('schedPanel').addEventListener('click', (e) => {
+    const add = e.target.closest('#addDay');
+    const rem = e.target.closest('[data-remove]');
+    if (add) {
+      if (sched.list.length >= MAX_DAYS) return;
+      sched.list.push(blankDay());
+      renderSchedule();
+      const n = sched.list.length - 1;
+      $(`l${n}-date`).focus();
+      announce(`Date ${n + 1} added.`);
+      saveDraftSoon();
+    } else if (rem) {
+      const i = Number(rem.dataset.remove);
+      sched.list.splice(i, 1);
+      renderSchedule();
+      const target = $(`l${Math.max(0, i - 1)}-title`) || $('addDay');
+      if (target) target.focus();
+      announce(`Date ${i + 1} removed. ${sched.list.length} date${sched.list.length === 1 ? '' : 's'} left.`);
+      saveDraftSoon();
+    }
+  });
+
+  $('flexible').addEventListener('change', saveDraftSoon);
+  $('dateNote').addEventListener('input', saveDraftSoon);
+
+  // What the server receives. Shapes match parseSchedule() in server.js.
+  function schedulePayload() {
+    const m = sched.mode;
+    let days = [];
+    if (m === 'single') days = [{ ...sched.single }];
+    if (m === 'consecutive') {
+      const { from, to, start, end } = sched.range;
+      const n = dayDiff(from, to) + 1;
+      for (let i = 0; i < n; i++) days.push({ date: addDays(from, i), start, end });
+    }
+    if (m === 'separate') days = sched.list.filter((d) => d.date).map((d) => ({ ...d }));
+    const note = [
+      $('flexible').checked && m !== 'undecided' ? 'Dates are flexible' : '',
+      $('dateNote').value.trim(),
+    ].filter(Boolean).join('. ');
+    return {
+      mode: m,
+      days: days.map((d) => ({ date: d.date, start: d.start || null, end: d.end || null, label: d.label || null, venue: d.venue || null })),
+      approxMonth: m === 'undecided' ? (sched.approxMonth || null) : null,
+      note: note || null,
+    };
+  }
+
+  // The plan in plain words — used on the review card and in WhatsApp.
+  function scheduleLines() {
+    const p = schedulePayload();
+    const lines = [];
+    if (p.mode === 'undecided') {
+      lines.push('Date not fixed yet' + (p.approxMonth
+        ? `, around ${toDate(p.approxMonth + '-01').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}` : ''));
+    } else if (p.mode === 'consecutive' && p.days.length > 1) {
+      lines.push(`${p.days.length} days in a row: ${pretty(p.days[0].date, true)} to ${pretty(p.days[p.days.length - 1].date, true)}`);
+      const t = sayTimes(p.days[0].start, p.days[0].end);
+      if (t) lines.push(`Each day ${t}`);
+    } else {
+      p.days.forEach((d, i) => {
+        const bits = [pretty(d.date, true)];
+        const t = sayTimes(d.start, d.end); if (t) bits.push(t);
+        if (d.label) bits.push(d.label);
+        if (d.venue) bits.push('at ' + d.venue);
+        lines.push((p.days.length > 1 ? `Day ${i + 1}: ` : '') + bits.join(' · '));
+      });
+    }
+    if (p.note) lines.push(p.note);
+    return lines;
+  }
+
+  // ═════════════════════════ SERVICES ═════════════════════════
+  let SERVICES = FALLBACK_SERVICES;
+  function renderServiceChoices() {
+    const chosen = new Set($$('#servicesGroup input:checked').map((cb) => cb.dataset.slug));
+    $('servicesGroup').innerHTML = SERVICES.map((s) => `
+      <label class="tile">
+        <input type="checkbox" name="services" value="${esc(s.name)}" data-slug="${esc(s.slug)}" ${chosen.has(s.slug) ? 'checked' : ''}>
+        <i class="fas ${esc(s.icon || 'fa-star')} ic" aria-hidden="true"></i><span class="t">${esc(s.name)}</span>
+      </label>`).join('');
+  }
   async function loadLiveServices() {
     try {
       const res = await fetch('/api/services');
       if (!res.ok) return;
       const json = await res.json();
-      const live = (json.data || [])
-        .filter(s => s.slug && s.name)
-        .map(s => ({ slug: s.slug, name: s.name, icon: s.icon || 'fa-star' }));
+      const live = (json.data || []).filter((s) => s.slug && s.name).map((s) => ({ slug: s.slug, name: s.name, icon: s.icon || 'fa-star' }));
       if (!live.length) return;
+      const keep = new Set([...$$('#servicesGroup input:checked').map((c) => c.dataset.slug), ...pendingSlugs]);
+      pendingSlugs = [];        // used once; a later untick must stay unticked
       SERVICES = live;
       renderServiceChoices();
-      applyServicePrefill();          // a deep link may name a service only the live list has
-    } catch {}
+      keep.forEach((slug) => { const cb = document.querySelector(`#servicesGroup input[data-slug="${CSS.escape(slug)}"]`); if (cb) cb.checked = true; });
+      applyServicePrefill();
+    } catch (e) { /* keep the fallback list */ }
+  }
+  $('servicesGroup').addEventListener('change', () => { clearErr('services'); saveDraftSoon(); });
+  $('adviseMe').addEventListener('change', () => { clearErr('services'); saveDraftSoon(); });
+
+  // ═════════════════════════ CONTACT PREFERENCE ═════════════════════════
+  function syncContactPref() {
+    const pref = radio('contactPref');
+    $('emailOpt').textContent = pref === 'email' ? '(needed so we can email you)' : '(optional)';
+    $('alsoWhatsappWrap').hidden = pref !== 'whatsapp';
+    if (pref !== 'email') clearErr('email');
+  }
+  $$('input[name="contactPref"]').forEach((r) => r.addEventListener('change', () => { syncContactPref(); saveDraftSoon(); }));
+
+  // ═════════════════════════ VALIDATION ═════════════════════════
+  // Messages say what to do, not just what is wrong.
+  function checkStep(step) {
+    const errs = [];   // [errorKey, message, fieldIdToFocus]
+    if (step === 1) {
+      const t = radio('eventType');
+      if (!t) errs.push(['eventType', 'Choose the occasion.', 'eventTypeFirst']);
+      else if (t === 'Other' && $('eventOther').value.trim().length < 2) errs.push(['eventType', 'Tell us what the occasion is.', 'eventOther']);
+
+      const m = sched.mode;
+      if (!m) errs.push(['dateMode', 'Choose how many days your event runs.', 'mode-single']);
+      if (m === 'single') {
+        const d = sched.single.date;
+        if (!d) errs.push(['s-date', 'Choose the date of your event.', 's-date']);
+        else if (!validISO(d)) errs.push(['s-date', 'That date doesn\'t look right. Try choosing it again.', 's-date']);
+        else if (d < TODAY) errs.push(['s-date', 'That date has already passed. Choose a date from today onwards.', 's-date']);
+      }
+      if (m === 'consecutive') {
+        const { from, to } = sched.range;
+        if (!from) errs.push(['r-from', 'Choose the first day.', 'r-from']);
+        else if (from < TODAY) errs.push(['r-from', 'The first day has already passed.', 'r-from']);
+        if (!to) errs.push(['r-to', 'Choose the last day.', 'r-to']);
+        else if (from && to < from) errs.push(['r-to', 'The last day is before the first day. Check the two dates.', 'r-to']);
+        else if (from && dayDiff(from, to) + 1 > MAX_DAYS) errs.push(['r-to', `That's more than ${MAX_DAYS} days. Please call us and we'll plan it together.`, 'r-to']);
+      }
+      if (m === 'separate') {
+        const seen = {};
+        let any = false;
+        sched.list.forEach((d, i) => {
+          const k = `l${i}-date`;
+          if (!d.date) { if (d.label || d.venue || d.start || d.end) errs.push([k, `Add a date for Date ${i + 1}, or remove it.`, k]); return; }
+          any = true;
+          if (d.date < TODAY) errs.push([k, `Date ${i + 1} has already passed.`, k]);
+          else if (seen[d.date] !== undefined) errs.push([k, `Date ${i + 1} is the same day as Date ${seen[d.date] + 1}.`, k]);
+          else seen[d.date] = i;
+        });
+        if (!any) errs.push(['l0-date', 'Choose at least one date.', 'l0-date']);
+      }
+    }
+    if (step === 2) {
+      if ($('venue').value.trim().length < 2) errs.push(['venue', 'Tell us where the event is. A town is enough.', 'venue']);
+      if (!radio('guests')) errs.push(['guests', 'Choose roughly how many guests. "Not sure yet" is fine.', 'guestsFirst']);
+    }
+    if (step === 3) {
+      if (!$$('#servicesGroup input:checked').length && !$('adviseMe').checked)
+        errs.push(['services', 'Tick at least one service, or "Please advise me".', 'servicesFirst']);
+    }
+    if (step === 4) {
+      const name = $('name').value.trim();
+      const phone = $('phone').value.replace(/[\s()-]/g, '');
+      const email = $('email').value.trim();
+      if (name.length < 2) errs.push(['name', 'Enter your name.', 'name']);
+      if (!phone) errs.push(['phone', 'Enter your phone number.', 'phone']);
+      else if (!/^(?:\+?254|0)[17]\d{8}$/.test(phone)) errs.push(['phone', 'Enter a Kenyan mobile number, e.g. 0712 345 678.', 'phone']);
+      if (radio('contactPref') === 'email' && !email) errs.push(['email', 'Enter your email, or choose WhatsApp or a phone call.', 'email']);
+      else if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) errs.push(['email', 'That email doesn\'t look right. Check for a typo.', 'email']);
+    }
+    return errs;
   }
 
-  // ===================== VALIDATION =====================
-  // Mirrors the server rules in backened/src/server.js. The server is still the
-  // authority — this is only to give fast, local feedback.
-  const RULES = {
-    name:       v => v.trim().length >= 2 || 'Please enter your full name.',
-    phone:      v => /^(?:\+?254|0)[17]\d{8}$/.test(v.replace(/[\s()-]/g, '')) || 'Enter a valid Kenyan number, e.g. 0712 345 678.',
-    // Optional. Most enquiries here arrive from a phone and are answered on
-    // WhatsApp, and nothing in the system has ever sent a client an email —
-    // so requiring one was a field standing between somebody and a quote for
-    // no benefit. Still format-checked when given, because a mistyped address
-    // is worse than a blank one: it looks like a working reply channel.
-    email:      v => !v.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) || 'Enter a valid email, e.g. you@example.com.',
-    event_date: v => {
-      if (!v) return 'Please choose your event date.';
-      return v >= new Date().toISOString().split('T')[0] || 'The event date cannot be in the past.';
-    },
-    event_type:  v => !!v || 'Please choose an event type.',
-    guest_count: v => !!v || 'Please choose an approximate guest count.',
-    budget:      v => !!v || 'Please choose a budget range.',
-    venue:       v => v.trim().length >= 2 || 'Please tell us where the event is.',
-  };
-
-  const STEP_FIELDS = {
-    1: ['name', 'phone', 'email'],
-    2: ['event_date', 'event_type', 'guest_count', 'venue', 'budget'],
-    3: [],
-    4: [],
-  };
-
-  function showFieldError(id, message) {
-    const input = $(id);
-    const box   = $('err-' + id);
-    if (input) { input.classList.add('field-invalid'); input.setAttribute('aria-invalid', 'true'); }
-    if (box)   { box.querySelector('span').textContent = message; box.classList.add('show'); }
+  // Some errors belong to a whole group (tiles). The focus target is its first option.
+  function focusTarget(id) {
+    if (id === 'eventTypeFirst') return document.querySelector('input[name="eventType"]');
+    if (id === 'guestsFirst')    return document.querySelector('input[name="guests"]');
+    if (id === 'servicesFirst')  return document.querySelector('#servicesGroup input') || $('adviseMe');
+    return $(id);
   }
 
-  function clearFieldError(id) {
-    const input = $(id);
-    const box   = $('err-' + id);
-    if (input) { input.classList.remove('field-invalid'); input.removeAttribute('aria-invalid'); }
-    if (box)   { box.classList.remove('show'); }
-  }
+  function validateStep(step, { summary = true } = {}) {
+    const stepEl = steps[step - 1];
+    clearAllErrors(stepEl);
+    const errs = checkStep(step);
+    if (!errs.length) return true;
 
-  function validateField(id) {
-    const input = $(id);
-    if (!input || !RULES[id]) return true;
-    const result = RULES[id](input.value);
-    if (result === true) { clearFieldError(id); return true; }
-    showFieldError(id, result);
+    errs.forEach(([key, msg, fid]) => showErr(key, msg, fid));
+    if (summary) {
+      const box = $('errSummary');
+      box.innerHTML = `<h3><i class="fas fa-circle-exclamation" aria-hidden="true"></i>${errs.length === 1 ? 'One thing to fix' : errs.length + ' things to fix'} before you continue</h3>
+        <ul>${errs.map(([, msg, fid]) => `<li><a href="#" data-focus="${esc(fid)}">${esc(msg)}</a></li>`).join('')}</ul>`;
+      box.hidden = false;
+      if (errs.length === 1) {
+        const t = focusTarget(errs[0][2]);
+        if (t) { t.focus({ preventScroll: true }); t.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      } else {
+        box.focus({ preventScroll: true });
+        box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
     return false;
   }
 
-  function validateStep(step) {
-    let firstBad = null;
-
-    for (const id of (STEP_FIELDS[step] || [])) {
-      if (!validateField(id) && !firstBad) firstBad = $(id);
-    }
-
-    if (step === 3) {
-      const chosen = form.querySelectorAll('input[name="services"]:checked').length;
-      const box    = $('err-services');
-      if (chosen === 0) {
-        box.querySelector('span').textContent = 'Please select at least one service.';
-        box.classList.add('show');
-        if (!firstBad) firstBad = form.querySelector('input[name="services"]');
-      } else {
-        box.classList.remove('show');
-      }
-    }
-
-    // Error recovery: move focus to the first problem so the user is taken
-    // straight to what needs fixing rather than hunting for it.
-    if (firstBad) {
-      firstBad.focus({ preventScroll: true });
-      firstBad.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      return false;
-    }
-    return true;
-  }
-
-  // Validate on blur, but only clear errors on input — never introduce a new
-  // error while someone is mid-typing. That is hostile and a classic HCI error.
-  Object.keys(RULES).forEach(id => {
-    const el = $(id);
-    if (!el) return;
-    el.addEventListener('blur',  () => { if (el.value.trim()) validateField(id); });
-    el.addEventListener('input', () => clearFieldError(id));
-    el.addEventListener('change', () => { if (el.value) validateField(id); });
+  $('errSummary').addEventListener('click', (e) => {
+    const a = e.target.closest('[data-focus]');
+    if (!a) return;
+    e.preventDefault();
+    const t = focusTarget(a.dataset.focus);
+    if (t) { t.focus({ preventScroll: true }); t.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
   });
 
-  form.querySelectorAll('input[name="services"]').forEach(cb => {
-    cb.addEventListener('change', () => {
-      if (form.querySelectorAll('input[name="services"]:checked').length) {
-        $('err-services').classList.remove('show');
-      }
-      saveDraft();
-    });
+  // Errors are cleared as soon as the visitor starts fixing them, and never
+  // added while they are typing.
+  ['venue', 'name', 'phone', 'email', 'eventOther'].forEach((id) => {
+    $(id).addEventListener('input', () => { clearErr(id === 'eventOther' ? 'eventType' : id, id); saveDraftSoon(); });
   });
+  $$('input[name="guests"]').forEach((r) => r.addEventListener('change', () => { clearErr('guests'); saveDraftSoon(); }));
+  $$('input[name="budget"]').forEach((r) => r.addEventListener('change', saveDraftSoon));
+  ['source', 'special_requests', 'promoCode'].forEach((id) => $(id).addEventListener('input', saveDraftSoon));
+  $('source').addEventListener('change', saveDraftSoon);
 
-  // ===================== STEP NAVIGATION =====================
+  // ═════════════════════════ NAVIGATION ═════════════════════════
   function renderStep({ moveFocus = true } = {}) {
-    steps.forEach(s => s.classList.toggle('hidden', Number(s.dataset.step) !== currentStep));
+    steps.forEach((s) => { s.hidden = Number(s.dataset.step) !== current; });
+    $('errSummary').hidden = true;
 
-    document.querySelectorAll('[data-dot]').forEach(dot => {
-      const n = Number(dot.dataset.dot);
-      dot.classList.remove('step-active', 'step-complete', 'step-pending');
-      if (n === currentStep)      dot.classList.add('step-active');
-      else if (n < currentStep)   { dot.classList.add('step-complete'); dot.innerHTML = '<i class="fas fa-check" aria-hidden="true"></i>'; }
-      else                        { dot.classList.add('step-pending'); dot.textContent = n; }
-      if (n >= currentStep) dot.textContent = n;
+    $$('.prog-step').forEach((b) => {
+      const n = Number(b.dataset.goto);
+      b.classList.toggle('done', n < current || (n <= reached && n !== current));
+      b.disabled = n > reached || n === current;
+      const dot = b.querySelector('.dot');
+      if (n === current) {
+        b.setAttribute('aria-current', 'step'); dot.textContent = n;
+        b.setAttribute('aria-label', `Step ${n}, ${STEP_NAMES[n - 1]}, current step`);
+      } else {
+        b.removeAttribute('aria-current');
+        if (n < current) { dot.innerHTML = '<i class="fas fa-check" aria-hidden="true"></i>'; b.setAttribute('aria-label', `Step ${n}, ${STEP_NAMES[n - 1]}, done. Go back to it`); }
+        else { dot.textContent = n; b.setAttribute('aria-label', `Step ${n}, ${STEP_NAMES[n - 1]}${n <= reached ? '' : ', not reached yet'}`); }
+      }
     });
 
-    const pct = Math.round((currentStep / TOTAL_STEPS) * 100);
-    $('progressFill').style.width = pct + '%';
-    $('stepPercent').textContent  = pct + '%';
-    $('stepNum').textContent      = currentStep;
-    $('stepName').textContent     = STEP_NAMES[currentStep - 1];
+    $('progressFill').style.width = Math.round((current / TOTAL) * 100) + '%';
+    $('stepNum').textContent  = current;
+    $('stepName').textContent = STEP_NAMES[current - 1];
+    $('stepLeft').textContent = TIME_LEFT[current - 1];
 
-    prevBtn.classList.toggle('invisible', currentStep === 1);
-    nextBtn.classList.toggle('hidden', currentStep === TOTAL_STEPS);
-    submitBtn.classList.toggle('hidden', currentStep !== TOTAL_STEPS);
+    prevBtn.hidden   = current === 1;
+    nextBtn.hidden   = current === TOTAL;
+    submitBtn.hidden = current !== TOTAL;
 
-    if (currentStep === TOTAL_STEPS) renderReview();
+    if (current === TOTAL) { renderReview(); stampReassurance(); }
+    else $('reassure').textContent = 'Your answers are saved on this device as you go.';
 
-    $('stepAnnouncer').textContent = `Step ${currentStep} of ${TOTAL_STEPS}: ${STEP_NAMES[currentStep - 1]}`;
-
-    // Move focus to the first control of the new step so keyboard and screen
-    // reader users are not stranded at the bottom of the page. Skipped on first
-    // paint, which would otherwise yank the page down before the user has read
-    // the heading.
     if (moveFocus) {
-      const firstInput = steps[currentStep - 1].querySelector('input, select, textarea');
-      if (firstInput) firstInput.focus({ preventScroll: true });
-      document.getElementById('progressRail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // Focus the step's heading, not its first field: a screen reader then
+      // reads where you are, and a phone keyboard doesn't jump up over the
+      // question before you've read it.
+      const h = steps[current - 1].querySelector('.step-title');
+      $('progressRail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (h) h.focus({ preventScroll: true });
+      announce(`Step ${current} of ${TOTAL}: ${STEP_NAMES[current - 1]}`);
     }
   }
 
   function goTo(step) {
-    currentStep = Math.min(Math.max(step, 1), TOTAL_STEPS);
+    current = Math.min(Math.max(step, 1), TOTAL);
+    reached = Math.max(reached, current);
     renderStep();
+    saveDraftSoon();
   }
 
-  nextBtn.addEventListener('click', () => {
-    if (!validateStep(currentStep)) return;
-    saveDraft();
-    goTo(currentStep + 1);
-  });
+  nextBtn.addEventListener('click', () => { if (validateStep(current)) goTo(current + 1); });
+  prevBtn.addEventListener('click', () => goTo(current - 1));
 
-  prevBtn.addEventListener('click', () => goTo(currentStep - 1));
+  $$('.prog-step').forEach((b) => b.addEventListener('click', () => {
+    const n = Number(b.dataset.goto);
+    if (n === current || n > reached) return;
+    // Jumping forward is allowed only over steps that are still valid.
+    for (let s = current; s < n; s++) {
+      if (checkStep(s).length) {
+        if (s !== current) goTo(s);
+        validateStep(s);
+        return;
+      }
+    }
+    goTo(n);
+  }));
 
-  // Enter should advance the form, not submit it early from step 1.
+  // Enter moves forward instead of submitting half a form.
   form.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
-    if (e.target.tagName === 'TEXTAREA') return;
-    if (currentStep < TOTAL_STEPS) { e.preventDefault(); nextBtn.click(); }
+    const t = e.target;
+    if (t.tagName === 'TEXTAREA' || t.tagName === 'BUTTON' || t.tagName === 'SUMMARY' || t.tagName === 'A') return;
+    if (t.id === 'promoCode') { e.preventDefault(); checkPromoCode(); return; }
+    if (current < TOTAL) { e.preventDefault(); nextBtn.click(); }
   });
 
-  // ===================== REVIEW =====================
+  // ═════════════════════════ REVIEW ═════════════════════════
+  function eventTypeValue() {
+    const t = radio('eventType');
+    return t === 'Other' ? ('Other: ' + $('eventOther').value.trim()).slice(0, 80) : t;
+  }
   function collect() {
+    const services = $$('#servicesGroup input:checked').map((c) => c.value);
+    const advise = $('adviseMe').checked;
+    const notes = $('special_requests').value.trim();
     return {
-      name:            $('name').value.trim(),
-      phone:           $('phone').value.trim(),
-      email:           $('email').value.trim(),
-      source:          $('source').value,
-      eventDate:       $('event_date').value,
-      eventType:       $('event_type').value,
-      guestCount:      $('guest_count').value,
-      budget:          $('budget').value,
-      venue:           $('venue').value.trim(),
-      services:        Array.from(form.querySelectorAll('input[name="services"]:checked')).map(c => c.value),
-      specialRequests: $('special_requests').value.trim(),
-      // Sent even if the client never pressed Apply. The server re-validates it
-      // regardless, and a mistyped code must not silently lose the enquiry — the
-      // booking saves either way and the response says whether it applied.
-      promoCode:       $('promoCode')?.value.trim().toUpperCase() || null,
+      name: $('name').value.trim(),
+      phone: $('phone').value.trim(),
+      email: $('email').value.trim(),
+      contactPreference: radio('contactPref') || null,
+      source: $('source').value,
+      eventType: eventTypeValue(),
+      schedule: schedulePayload(),
+      eventDate: schedulePayload().days[0]?.date || null,   // older servers read this
+      guestCount: radio('guests'),
+      budget: radio('budget') || null,
+      venue: $('venue').value.trim(),
+      services,
+      specialRequests: [advise ? 'Not sure which services we need. Please advise.' : '', notes].filter(Boolean).join('\n\n'),
+      promoCode: $('promoCode').value.trim().toUpperCase() || null,
     };
-  }
-
-  // ── Promo code ─────────────────────────────────────────────
-  // Checking before submit is a courtesy, not a gate: it lets the client fix a
-  // typo while they still care, rather than discovering it after the enquiry is
-  // already sent. The server re-validates on submit regardless.
-  function escBk(s) {
-    return String(s ?? '').replace(/[&<>"']/g, c =>
-      ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-  }
-
-  async function checkPromoCode() {
-    const input = $('promoCode');
-    const out   = $('promoFeedback');
-    const btn   = $('promoCheckBtn');
-    if (!input || !out) return;
-
-    const code = input.value.trim().toUpperCase();
-    out.classList.remove('hidden');
-
-    if (!code) {
-      out.textContent = 'Enter a code first.';
-      out.className = 'text-sm mt-1.5 text-gray-500';
-      return;
-    }
-
-    if (btn) btn.disabled = true;
-    out.textContent = 'Checking…';
-    out.className = 'text-sm mt-1.5 text-gray-500';
-
-    try {
-      const services = Array.from(document.querySelectorAll('input[name="services"]:checked')).map(c => c.value);
-      const r = await fetch('/api/offers/validate', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, services }),
-      });
-      const j = await r.json().catch(() => null);
-
-      if (r.ok && j?.success) {
-        input.value = j.data.code;
-        out.innerHTML = '<i class="fas fa-circle-check mr-1"></i>'
-          + escBk(j.data.description || j.data.discountLabel) + ' applied.'
-          + (j.data.endsOn ? ' <span class="text-[var(--text-muted)]">Ends ' + escBk(j.data.endsOn) + '.</span>' : '');
-        out.className = 'text-sm mt-1.5 font-semibold';out.style.color='var(--live)';
-      } else {
-        // The server's reason is specific — expired, not started, fully claimed,
-        // wrong service. A generic "invalid code" for an expired promotion sends
-        // people to the phone convinced the site is broken.
-        out.textContent = j?.error || 'That code could not be applied.';
-        out.className = 'text-sm mt-1.5 text-red-600';
-      }
-    } catch {
-      out.textContent = 'Could not check the code just now — you can still send your enquiry.';
-      out.className = 'text-sm mt-1.5 text-gray-500';
-    } finally {
-      if (btn) btn.disabled = false;
-    }
-  }
-  window.checkPromoCode = checkPromoCode;
-
-  // Enter inside the code box applies the code rather than submitting the form.
-  $('promoCode')?.addEventListener('keydown', e => {
-    if (e.key === 'Enter') { e.preventDefault(); checkPromoCode(); }
-  });
-
-  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-
-  const BUDGET_LABEL = {
-    '10k-30k':'KES 10,000 – 30,000', '30k-50k':'KES 30,000 – 50,000',
-    '50k-100k':'KES 50,000 – 100,000', '100k-200k':'KES 100,000 – 200,000',
-    '200k+':'KES 200,000+',
-  };
-
-  function prettyDate(iso) {
-    if (!iso) return '—';
-    const d = new Date(iso + 'T00:00:00');
-    return isNaN(d) ? iso : d.toLocaleDateString('en-KE', { weekday:'short', day:'numeric', month:'long', year:'numeric' });
   }
 
   function renderReview() {
     const d = collect();
-    // Grouped by the step it came from, each with an Edit shortcut — recognition
-    // over recall, and a direct route back to fix a mistake.
     const groups = [
-      { step: 1, title: 'Your details', rows: [
-        ['Name', d.name], ['Phone', d.phone], ['Email', d.email || 'Not given'],
-        ['Heard about us via', d.source || 'Not specified'],
-      ]},
-      { step: 2, title: 'Event', rows: [
-        ['Date', prettyDate(d.eventDate)], ['Type', d.eventType],
-        ['Guests', d.guestCount], ['Budget', BUDGET_LABEL[d.budget] || d.budget], ['Venue', d.venue],
-      ]},
+      { step: 1, title: 'Your event', rows: [['Occasion', d.eventType], ['When', scheduleLines().join('\n')]] },
+      { step: 2, title: 'Place & guests', rows: [['Venue or area', d.venue], ['Guests', GUEST_LABEL[d.guestCount] || d.guestCount]] },
       { step: 3, title: 'Services', rows: [
-        ['Selected', d.services.length ? d.services.join(', ') : 'None selected'],
-        ['Notes', d.specialRequests || 'None'],
-      ]},
+        ['Services', [...d.services, ...($('adviseMe').checked ? ['Please advise me'] : [])].join(', ') || '—'],
+        ['Budget', BUDGET_LABEL[d.budget] || 'Not given'],
+        ...($('special_requests').value.trim() ? [['Notes', $('special_requests').value.trim()]] : []),
+      ] },
     ];
-
-    $('reviewPanel').innerHTML = groups.map(g => `
-      <div class="border border-[var(--line)] rounded-xl overflow-hidden">
-        <div class="flex items-center justify-between bg-[var(--ink-raised)] px-4 py-2.5 border-b border-[var(--line)]">
-          <h3 class="font-semibold text-sm text-[var(--text)]">${g.title}</h3>
-          <button type="button" data-edit="${g.step}" class="text-sm font-semibold gold underline">
-            Edit<span class="sr-only"> ${g.title}</span>
-          </button>
+    $('reviewPanel').innerHTML = groups.map((g) => `
+      <div class="review-group">
+        <div class="review-head">
+          <h3>${esc(g.title)}</h3>
+          <button type="button" class="link-btn" data-edit="${g.step}">Change<span class="sr-only"> ${esc(g.title)}</span></button>
         </div>
-        <dl class="divide-y divide-[var(--line)]">
-          ${g.rows.map(([k, v]) => `
-            <div class="flex gap-4 px-4 py-2.5 text-sm">
-              <dt class="text-[var(--text-muted)] w-40 flex-shrink-0">${esc(k)}</dt>
-              <dd class="text-[var(--text)] font-medium break-words">${esc(v || '—')}</dd>
-            </div>`).join('')}
-        </dl>
+        <dl>${g.rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v || '—')}</dd></div>`).join('')}</dl>
       </div>`).join('');
-
-    $('reviewPanel').querySelectorAll('[data-edit]').forEach(btn => {
-      btn.addEventListener('click', () => goTo(Number(btn.dataset.edit)));
-    });
   }
+  $('reviewPanel').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-edit]');
+    if (b) goTo(Number(b.dataset.edit));
+  });
 
-  // ===================== DRAFT PERSISTENCE =====================
-  // A four-step form on a phone is easy to lose to an accidental back-swipe or a
-  // dropped connection. Persisting locally means the user never retypes.
+  // ═════════════════════════ PROMO ═════════════════════════
+  async function checkPromoCode() {
+    const input = $('promoCode'), out = $('promoFeedback'), btn = $('promoCheckBtn');
+    const code = input.value.trim().toUpperCase();
+    out.style.color = '';
+    if (!code) { out.textContent = 'Type the code first.'; return; }
+    btn.disabled = true;
+    out.textContent = 'Checking…';
+    try {
+      const r = await fetch('/api/offers/validate', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, services: $$('#servicesGroup input:checked').map((c) => c.value) }),
+      });
+      const j = await r.json().catch(() => null);
+      if (r.ok && j?.success) {
+        input.value = j.data.code;
+        out.innerHTML = '<i class="fas fa-circle-check" aria-hidden="true"></i> ' + esc(j.data.description || j.data.discountLabel) + ' applied.'
+          + (j.data.endsOn ? ' Ends ' + esc(j.data.endsOn) + '.' : '');
+        out.style.color = 'var(--gold)';
+      } else {
+        out.textContent = j?.error || 'That code could not be applied.';
+        out.style.color = 'var(--bad)';
+      }
+    } catch (e) {
+      out.textContent = 'We couldn\'t check the code just now. You can still send your enquiry.';
+    } finally { btn.disabled = false; }
+  }
+  $('promoCheckBtn').addEventListener('click', checkPromoCode);
+  window.checkPromoCode = checkPromoCode;
+
+  // ═════════════════════════ DRAFT ═════════════════════════
+  let draftTimer = null;
+  function saveDraftSoon() { clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft, 400); }
   function saveDraft() {
     try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...collect(), _step: currentStep, _at: Date.now() }));
-    } catch (e) { /* private mode / quota — non-fatal */ }
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({
+        at: Date.now(), step: current, reached,
+        eventType: radio('eventType'), eventOther: $('eventOther').value,
+        sched, flexible: $('flexible').checked, dateNote: $('dateNote').value,
+        venue: $('venue').value, guests: radio('guests'),
+        services: $$('#servicesGroup input:checked').map((c) => c.dataset.slug),
+        adviseMe: $('adviseMe').checked, budget: radio('budget'), notes: $('special_requests').value,
+        name: $('name').value, phone: $('phone').value, email: $('email').value,
+        contactPref: radio('contactPref'), source: $('source').value, promo: $('promoCode').value,
+      }));
+    } catch (e) { /* private mode / full storage — not fatal */ }
   }
-
-  function loadDraft() {
-    let draft;
-    try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) { return; }
-    if (!draft) return;
-    // Expire after 7 days — a stale event date is worse than an empty form.
-    if (Date.now() - (draft._at || 0) > 7 * 864e5) { clearDraft(); return; }
-
-    const map = { name:'name', phone:'phone', email:'email', source:'source', eventDate:'event_date',
-                  eventType:'event_type', guestCount:'guest_count', budget:'budget', venue:'venue',
-                  specialRequests:'special_requests' };
-    let restored = false;
-    for (const [key, id] of Object.entries(map)) {
-      if (draft[key]) { $(id).value = draft[key]; restored = true; }
-    }
-    (draft.services || []).forEach(name => {
-      const cb = form.querySelector(`input[name="services"][value="${CSS.escape(name)}"]`);
-      if (cb) { cb.checked = true; restored = true; }
-    });
-    if (restored) $('draftNotice').classList.remove('hidden');
-    updateReqCount();
-  }
-
   function clearDraft() { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} }
+
+  let pendingSlugs = [];
+  function loadDraft() {
+    let d;
+    try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) { return false; }
+    if (!d) return false;
+    if (Date.now() - (d.at || 0) > 14 * 864e5) { clearDraft(); return false; }
+
+    let any = false;
+    const val = (id, v) => { if (v) { $(id).value = v; any = true; } };
+    if (d.eventType && setRadio('eventType', d.eventType)) { any = true; $('eventOtherWrap').hidden = d.eventType !== 'Other'; }
+    val('eventOther', d.eventOther);
+    if (d.sched && typeof d.sched === 'object') {
+      Object.assign(sched.single, d.sched.single || {});
+      Object.assign(sched.range, d.sched.range || {});
+      if (Array.isArray(d.sched.list) && d.sched.list.length) sched.list = d.sched.list.slice(0, MAX_DAYS).map((x) => ({ ...blankDay(), ...x }));
+      sched.approxMonth = d.sched.approxMonth || '';
+      if (d.sched.mode && setRadio('dateMode', d.sched.mode)) { sched.mode = d.sched.mode; any = true; }
+    }
+    $('flexible').checked = !!d.flexible;
+    val('dateNote', d.dateNote); val('venue', d.venue);
+    if (d.guests) setRadio('guests', d.guests);
+    pendingSlugs = Array.isArray(d.services) ? d.services : [];
+    pendingSlugs.forEach((slug) => { const cb = document.querySelector(`#servicesGroup input[data-slug="${CSS.escape(slug)}"]`); if (cb) { cb.checked = true; any = true; } });
+    $('adviseMe').checked = !!d.adviseMe;
+    if (d.budget) setRadio('budget', d.budget);
+    val('special_requests', d.notes); val('name', d.name); val('phone', d.phone); val('email', d.email);
+    if (d.contactPref) setRadio('contactPref', d.contactPref);
+    val('source', d.source);
+    if (d.promo) { $('promoCode').value = d.promo; $('promoDetails').open = true; }
+    if (any) {
+      reached = Math.min(Math.max(1, d.reached || 1), TOTAL);
+      current = Math.min(Math.max(1, d.step || 1), reached);
+    }
+    return any;
+  }
 
   $('discardDraftBtn').addEventListener('click', () => {
     clearDraft();
     form.reset();
-    $('draftNotice').classList.add('hidden');
-    Object.keys(RULES).forEach(clearFieldError);
-    goTo(1);
+    sched.mode = ''; sched.single = { date: '', start: '', end: '' }; sched.range = { from: '', to: '', start: '', end: '' };
+    sched.list = [blankDay(), blankDay()]; sched.approxMonth = '';
+    $('eventOtherWrap').hidden = true;
+    $('draftNotice').hidden = true;
+    renderSchedule(); syncContactPref(); updateReqCount();
+    reached = 1; current = 1; renderStep();
   });
 
-  ['name','phone','email','source','event_date','event_type','guest_count','budget','venue','special_requests']
-    .forEach(id => $(id).addEventListener('change', saveDraft));
-
-  // ===================== CHARACTER COUNTER =====================
+  // ═════════════════════════ CHARACTER COUNTER ═════════════════════════
   function updateReqCount() { $('reqCount').textContent = $('special_requests').value.length; }
   $('special_requests').addEventListener('input', updateReqCount);
 
-  // ===================== PREFILL FROM ?service= =====================
-  // Service pages link here as booking.html?service=<slug>, so the enquiry lands
-  // with the right service already ticked and we learn which page drove it.
-  const params      = new URLSearchParams(location.search);
-  let   channel     = 'booking-form';
+  // ═════════════════════════ URL PREFILL ═════════════════════════
+  const params = new URLSearchParams(location.search);
+  let channel = 'booking-form';
+  const wantedSlugs = (params.get('service') || '').split(',').map((s) => s.trim()).filter(Boolean);
 
-  // `service` accepts one slug or a comma-separated list. The homepage
-  // quote tray lets a visitor pick several services before they ever
-  // reach this form, and arriving to find only the first one ticked
-  // would throw away the choice they already made — the fastest way to
-  // lose someone who had already committed to the plan.
-  const wantedSlugs = (params.get('service') || '')
-    .split(',').map(s => s.trim()).filter(Boolean);
-
-  // Runs once now and again when the live service list arrives, because a deep
-  // link can name a service that only the live list contains — a brand-new one,
-  // which is exactly the case the old hardcoded array could never satisfy.
   function applyServicePrefill() {
     if (!wantedSlugs.length) return;
-
-    const matched = wantedSlugs
-      .map(slug => SERVICES.find(s => s.slug === slug))
-      .filter(Boolean);
-
-    for (const m of matched) {
-      const cb = form.querySelector(`input[data-slug="${CSS.escape(m.slug)}"]`);
-      if (cb) cb.checked = true;
-    }
-
+    const matched = wantedSlugs.map((slug) => SERVICES.find((s) => s.slug === slug)).filter(Boolean);
+    matched.forEach((m) => { const cb = document.querySelector(`#servicesGroup input[data-slug="${CSS.escape(m.slug)}"]`); if (cb) cb.checked = true; });
     if (matched.length) {
-      $('prefillName').textContent = matched.length === 1
-        ? matched[0].name
-        : matched.slice(0, -1).map(m => m.name).join(', ') + ' and ' + matched[matched.length - 1].name;
-      $('prefillNotice').classList.remove('hidden');
-      channel = 'service:' + matched.map(m => m.slug).join('+');
+      $('prefillName').textContent = matched.length === 1 ? matched[0].name
+        : matched.slice(0, -1).map((m) => m.name).join(', ') + ' and ' + matched[matched.length - 1].name;
+      $('prefillNotice').hidden = false;
+      channel = 'service:' + matched.map((m) => m.slug).join('+');
     }
   }
 
-  renderServiceChoices();
-  applyServicePrefill();
-  loadLiveServices();
-
-  // An explicit ?channel= wins over the derived one. Client albums link here as
-  // ?service=a,b&channel=album:<id>, which is what turns "a friend recommended
-  // you" into a measurable path: the analytics layer already groups enquiries by
-  // channel, so a booking that started in someone else's album is attributable
-  // instead of arriving as a mystery.
-  //
-  // Constrained to a safe shape on purpose. This value is free text server-side
-  // and lands in the dashboard, so it must not become a way to push arbitrary
-  // content there from a URL.
   const explicitChannel = (params.get('channel') || '').trim();
-  if (/^[a-z]+:[A-Za-z0-9_+:-]{1,80}$/.test(explicitChannel)) channel = explicitChannel;
-
-  if (params.get('event')) $('event_type').value = params.get('event');
-
-  // service-detail.html links package CTAs as ...&package=<name>. Carry it
-  // through so the team sees exactly which package the client clicked.
   const selectedPackage = params.get('package') || null;
-  if (selectedPackage) {
-    $('prefillName').textContent = (wantedSlugs.length ? $('prefillName').textContent + ' — ' : '') + selectedPackage + ' package';
-    $('prefillNotice').classList.remove('hidden');
-  }
 
-  // ===================== WHATSAPP MESSAGE (optional, post-save) =====================
+  // ═════════════════════════ WHATSAPP ═════════════════════════
   function waLink(d, ref) {
     const lines = [
       `*NEW ENQUIRY* — Ref ${ref}`, '',
       `*Name:* ${d.name}`, `*Phone:* ${d.phone}`,
-      // Omitted entirely rather than sent as an empty line — "Email:" with
-      // nothing after it reads like the message was truncated.
-      ...(d.email ? [`*Email:* ${d.email}`] : []), '',
-      `*Event:* ${d.eventType}`, `*Date:* ${prettyDate(d.eventDate)}`,
-      `*Guests:* ${d.guestCount}`, `*Budget:* ${BUDGET_LABEL[d.budget] || d.budget}`,
-      `*Venue:* ${d.venue}`, '',
-      `*Services:* ${d.services.join(', ')}`,
+      ...(d.email ? [`*Email:* ${d.email}`] : []),
+      ...(d.contactPreference ? [`*Best way to reach me:* ${CONTACT_LABEL[d.contactPreference]}`] : []), '',
+      `*Event:* ${d.eventType}`,
+      `*When:* ${scheduleLines().join('\n')}`,
+      `*Venue:* ${d.venue}`,
+      `*Guests:* ${GUEST_LABEL[d.guestCount] || d.guestCount}`,
+      `*Budget:* ${BUDGET_LABEL[d.budget] || 'Not given'}`, '',
+      `*Services:* ${d.services.join(', ') || 'Please advise'}`,
       d.specialRequests ? `*Notes:* ${d.specialRequests}` : '',
-    ].filter(Boolean);
-    return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
+    ].filter((l) => l !== null);
+    return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(lines.join('\n').replace(/\n{3,}/g, '\n\n'))}`;
   }
 
-  // ===================== SUBMIT =====================
+  // ═════════════════════════ REPLY DEADLINE ═════════════════════════
+  // "Within 2 hours" is a policy; "by 4:40pm today" is a promise someone can
+  // decide to wait for. Business hours 08:00–20:00.
+  const OPEN_HOUR = 8, CLOSE_HOUR = 20, SLA_HOURS = 2;
+  function replyDeadline(from = new Date()) {
+    const d = new Date(from);
+    if (d.getHours() < OPEN_HOUR) d.setHours(OPEN_HOUR, 0, 0, 0);
+    else if (d.getHours() >= CLOSE_HOUR) { d.setDate(d.getDate() + 1); d.setHours(OPEN_HOUR, 0, 0, 0); }
+    d.setTime(d.getTime() + SLA_HOURS * 3600000);
+    if (d.getHours() >= CLOSE_HOUR) { d.setDate(d.getDate() + 1); d.setHours(OPEN_HOUR + SLA_HOURS, 0, 0, 0); }
+    return d;
+  }
+  function deadlineWords(now = new Date()) {
+    const by = replyDeadline(now);
+    const h = by.getHours(), m = by.getMinutes();
+    const time = `${h % 12 || 12}:${String(m).padStart(2, '0')}${h < 12 ? 'am' : 'pm'}`;
+    return `${time} ${by.toDateString() === now.toDateString() ? 'today' : 'tomorrow'}`;
+  }
+  function stampReassurance() {
+    const how = { call: 'call you', email: 'email you', whatsapp: 'message you' }[radio('contactPref')] || 'get back to you';
+    $('reassure').innerHTML = `Free, no obligation. We'll ${how} by <strong>${esc(deadlineWords())}</strong>.`;
+  }
+  $$('input[name="contactPref"]').forEach((r) => r.addEventListener('change', stampReassurance));
+
+  // ═════════════════════════ SUBMIT ═════════════════════════
   function setSubmitting(on) {
     submitting = on;
     submitBtn.disabled = on;
     submitBtn.setAttribute('aria-busy', String(on));
-    $('submitLabel').textContent = on ? 'Sending…' : 'Send enquiry';
-    submitBtn.querySelector('i').className = on
-      ? 'fas fa-circle-notch spin mr-2'
-      : 'fas fa-paper-plane mr-2';
+    $('submitLabel').textContent = on ? 'Sending…' : 'Send my enquiry';
+    submitBtn.querySelector('i').className = on ? 'fas fa-circle-notch spin' : 'fas fa-paper-plane';
   }
 
   function showSubmitError(title, message, data) {
     $('submitErrorTitle').textContent = title;
-    $('submitErrorMsg').textContent   = message;
-    $('fallbackWa').href = waLink(data, 'not-saved');
-    $('submitError').classList.remove('hidden');
+    $('submitErrorMsg').textContent = message;
+    $('fallbackWa').href = waLink(data, 'not saved');
+    $('submitError').hidden = false;
     $('submitError').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
   async function submitEnquiry() {
-    if (submitting) return;                 // guard against double-submit
-
-    // Re-check every step, and take the user to the earliest one with a problem
-    // rather than reporting a failure they cannot see.
-    for (const s of [1, 2, 3]) {
-      if (!validateStep(s)) { goTo(s); validateStep(s); return; }
+    if (submitting) return;
+    for (let s = 1; s <= TOTAL; s++) {
+      if (checkStep(s).length) { if (s !== current) goTo(s); validateStep(s); return; }
     }
 
     const data = collect();
-    $('submitError').classList.add('hidden');
+    $('submitError').hidden = true;
     setSubmitting(true);
 
     try {
       const res = await fetch('/api/bookings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...data, channel, selectedPackage, company: $('company').value }),
-        signal: AbortSignal.timeout(20000),
+        body: JSON.stringify({ ...data, channel: /^[a-z]+:[A-Za-z0-9_+:-]{1,80}$/.test(explicitChannel) ? explicitChannel : channel, selectedPackage, company: $('company').value }),
+        signal: AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined,
       });
-
       const json = await res.json().catch(() => null);
 
       if (!res.ok) {
-        // Field-level errors from the server render inline on the right step.
         if (json && json.fields) {
-          const idMap = { name:'name', phone:'phone', email:'email', eventDate:'event_date' };
-          let jumped = false;
-          for (const [key, msg] of Object.entries(json.fields)) {
-            const id = idMap[key];
-            if (!id) continue;
-            showFieldError(id, msg);
-            if (!jumped) {
-              goTo(STEP_FIELDS[1].includes(id) ? 1 : 2);
-              $(id).focus({ preventScroll: true });
-              jumped = true;
-            }
+          // Server-side field errors land on the right step, in the same style.
+          const where = { name: [4, 'name'], phone: [4, 'phone'], email: [4, 'email'], eventDate: [1, 'dateMode'], schedule: [1, 'dateMode'] };
+          const first = Object.keys(json.fields).find((k) => where[k]);
+          if (first) {
+            goTo(where[first][0]);
+            Object.entries(json.fields).forEach(([k, msg]) => { if (where[k] && where[k][0] === current) showErr(where[k][1], msg); });
+            setSubmitting(false);
+            return;
           }
-          setSubmitting(false);
-          return;
         }
         throw new Error(json?.error || `Server responded ${res.status}`);
       }
 
-      // Success — and only now is the client told so.
       const ref = json?.data?.bookingReference || '—';
       clearDraft();
 
       $('successName').textContent = data.name.split(' ')[0] || 'there';
-      $('successRef').textContent  = ref;
-      $('successWa').href          = waLink(data, ref);
-      stampTheReply();
-
-      form.classList.add('hidden');
-      $('progressRail').classList.add('hidden');
-      $('prefillNotice').classList.add('hidden');
-      $('draftNotice').classList.add('hidden');
-      successPanel.classList.remove('hidden');
-      successPanel.focus();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-
-      // Hand off to WhatsApp if they asked for it.
-      //
-      // window.open is called from inside the click that started this
-      // submit, so most browsers treat it as user-initiated and let it
-      // through. Some will still block it — which is exactly why the
-      // confirmation panel behind it keeps its own WhatsApp button and
-      // its reference number. This is a shortcut, never the delivery
-      // mechanism: the enquiry is already saved by the time we get here.
-      if ($('alsoWhatsapp')?.checked) {
-        const opened = window.open(waLink(data, ref), '_blank', 'noopener');
-        if (!opened) {
-          $('waBlockedNote').classList.remove('hidden');
-        }
+      $('successRef').textContent = ref;
+      $('successWa').href = waLink(data, ref);
+      const now = new Date();
+      const how = { call: 'call you', email: 'email you', whatsapp: 'reply' }[data.contactPreference] || 'reply';
+      $('replyBy').innerHTML = `<i class="fas fa-stopwatch" aria-hidden="true"></i>We'll ${how} by <strong>${esc(deadlineWords(now))}</strong>`;
+      if (window.LS && window.LS.timeAgo) {
+        $('sentAt').innerHTML = `<i class="fas fa-paper-plane" aria-hidden="true"></i>Sent ${window.LS.timeAgo(now)}<time datetime="${now.toISOString()}" data-ts hidden></time>`;
       }
 
+      form.hidden = true;
+      $('progressRail').hidden = true;
+      $('prefillNotice').hidden = true;
+      $('draftNotice').hidden = true;
+      $('successPanel').hidden = false;
+      $('successPanel').focus();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      if (data.contactPreference === 'whatsapp' && $('alsoWhatsapp').checked) {
+        const opened = window.open(waLink(data, ref), '_blank', 'noopener');
+        if (!opened) $('waBlockedNote').hidden = false;
+      }
     } catch (err) {
       const offline = !navigator.onLine;
       const timedOut = err.name === 'TimeoutError' || err.name === 'AbortError';
       showSubmitError(
-        offline ? 'You appear to be offline' : "We couldn't send your enquiry",
-        offline
-          ? 'Check your connection and try again — your answers are saved on this device.'
-          : timedOut
-            ? 'The request took too long. Please try again, or reach us directly below.'
-            : (err.message || 'Something went wrong.') + ' Your answers are saved — try again or contact us directly.',
+        offline ? 'You seem to be offline' : 'We couldn\'t send your enquiry',
+        offline ? 'Check your connection and try again. Your answers are saved on this device.'
+          : timedOut ? 'It took too long. Please try again, or reach us directly below.'
+          : 'Something went wrong on our side. Your answers are saved. Try again, or reach us directly below.',
         data
       );
       setSubmitting(false);
@@ -1253,102 +1645,46 @@
   }
 
   form.addEventListener('submit', (e) => { e.preventDefault(); submitEnquiry(); });
-  $('retryBtn').addEventListener('click', () => { $('submitError').classList.add('hidden'); submitEnquiry(); });
+  $('retryBtn').addEventListener('click', () => { $('submitError').hidden = true; submitEnquiry(); });
 
-  // ===================== COPY REFERENCE =====================
+  // ═════════════════════════ SUCCESS EXTRAS ═════════════════════════
   $('copyRefBtn').addEventListener('click', async () => {
-    const ref = $('successRef').textContent;
     try {
-      await navigator.clipboard.writeText(ref);
-      const btn = $('copyRefBtn');
-      btn.innerHTML = '<i class="fas fa-check mr-1" aria-hidden="true"></i>Copied!';
-      setTimeout(() => { btn.innerHTML = '<i class="fas fa-copy mr-1" aria-hidden="true"></i>Copy reference'; }, 2000);
-    } catch (e) { /* clipboard blocked — the reference is visible on screen anyway */ }
+      await navigator.clipboard.writeText($('successRef').textContent);
+      const b = $('copyRefBtn');
+      b.innerHTML = '<i class="fas fa-check" aria-hidden="true"></i> Copied';
+      setTimeout(() => { b.innerHTML = '<i class="fas fa-copy" aria-hidden="true"></i> Copy reference'; }, 2000);
+    } catch (e) {}
   });
-
-  // ===================== SHARE THE BOOKING LINK =====================
-  // The short URL is the whole point: it is short enough to read out on a
-  // call and it survives being pasted into a WhatsApp group intact.
-  $('shareBookBtn')?.addEventListener('click', async () => {
+  $('shareBookBtn').addEventListener('click', async () => {
     const url = 'https://lawiesounds.com/book';
-    const btn = $('shareBookBtn');
-    const label = btn.querySelector('span');
+    const label = $('shareBookBtn').querySelector('span');
     try {
-      if (navigator.share) {
-        await navigator.share({
-          title: 'Lawie Sounds — book your event',
-          text : 'Book Lawie Sounds for your event. Free quote in 2 hours.',
-          url,
-        });
-        return;
-      }
+      if (navigator.share) { await navigator.share({ title: 'Lawie Sounds — book your event', text: 'Book Lawie Sounds for your event. Free quote in 2 hours.', url }); return; }
       await navigator.clipboard.writeText(url);
-      label.textContent = 'Copied!';
+      label.textContent = 'Copied';
       setTimeout(() => { label.textContent = 'Share'; }, 2200);
-    } catch (e) {
-      // Share sheet dismissed or clipboard denied. The URL is on screen.
-    }
+    } catch (e) {}
   });
 
-  // The header, mobile menu, announcement bar and reveals are wired by
-  // /js/site.js — this page binds nothing of its own for the chrome.
-
-  // ===================== THE REPLY DEADLINE =====================
-  //
-  // "Within 2 hours" is a policy. "By 16:40 today" is a commitment a client
-  // can hold us to — and, more usefully to them, something they can decide
-  // to wait for instead of ringing three other suppliers in the meantime.
-  //
-  // Business hours are 08:00–20:00. An enquiry that lands at 23:30 does not
-  // get a promise of 01:30; it gets 10:00 tomorrow, which is the truth. A
-  // deadline we would miss is worse than no deadline at all.
-  const OPEN_HOUR = 8, CLOSE_HOUR = 20, SLA_HOURS = 2;
-
-  function replyDeadline(from = new Date()) {
-    const d = new Date(from);
-    if (d.getHours() < OPEN_HOUR) {
-      d.setHours(OPEN_HOUR, 0, 0, 0);                     // before opening
-    } else if (d.getHours() >= CLOSE_HOUR) {
-      d.setDate(d.getDate() + 1);                          // after closing
-      d.setHours(OPEN_HOUR, 0, 0, 0);
-    }
-    d.setTime(d.getTime() + SLA_HOURS * 3600000);
-    // Rolled past closing while adding the two hours — finish first thing.
-    if (d.getHours() >= CLOSE_HOUR) {
-      d.setDate(d.getDate() + 1);
-      d.setHours(OPEN_HOUR + SLA_HOURS, 0, 0, 0);
-    }
-    return d;
+  // ═════════════════════════ INIT ═════════════════════════
+  renderServiceChoices();
+  const restored = loadDraft();
+  applyServicePrefill();
+  if (params.get('event')) {
+    const ev = params.get('event');
+    if (!setRadio('eventType', ev)) { setRadio('eventType', 'Other'); $('eventOther').value = ev.slice(0, 60); $('eventOtherWrap').hidden = false; }
   }
-
-  function stampTheReply() {
-    const now = new Date();
-    const by = replyDeadline(now);
-    const sameDay = by.toDateString() === now.toDateString();
-    const time = by.toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit', hour12: false });
-
-    const chip = $('replyBy');
-    if (chip) {
-      chip.innerHTML = `<i class="fas fa-stopwatch"></i>We will reply by <strong>${time}${sameDay ? ' today' : ' tomorrow'}</strong>`;
-    }
-    const sent = $('sentAt');
-    if (sent && window.LS) {
-      sent.innerHTML = `<i class="fas fa-paper-plane"></i>Sent ${window.LS.timeAgo(now)}` +
-        `<time datetime="${now.toISOString()}" data-ts hidden></time>`;
-    }
+  if (selectedPackage) {
+    $('prefillName').textContent = (wantedSlugs.length ? $('prefillName').textContent + ' — ' : '') + selectedPackage + ' package';
+    $('prefillNotice').hidden = false;
   }
-
-  // ===================== INIT =====================
-  $('event_date').min = new Date().toISOString().split('T')[0];
-  loadDraft();
+  if (restored) $('draftNotice').hidden = false;
+  loadLiveServices();
+  renderSchedule();
+  syncContactPref();
+  updateReqCount();
   renderStep({ moveFocus: false });
-
-  // Warn before losing a part-filled form on navigate-away.
-  window.addEventListener('beforeunload', (e) => {
-    if (submitting || successPanel.classList.contains('hidden') === false) return;
-    const d = collect();
-    if (d.name || d.phone || d.email) { e.preventDefault(); e.returnValue = ''; }
-  });
 })();
 </script>
 </body>

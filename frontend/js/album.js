@@ -94,7 +94,7 @@
           <img src="${esc(thumb)}" ${srcset ? `srcset="${esc(srcset)}" sizes="(max-width:720px) 50vw, 25vw"` : ''}
                alt="${esc(label)}" width="${width}" height="${height}"
                loading="${index < 4 ? 'eager' : 'lazy'}" decoding="async" ${index < 4 ? 'fetchpriority="high"' : ''}>
-          <span class="photo-fallback hidden" aria-hidden="true"><i class="fas fa-image"></i> Preview unavailable</span>
+          <span class="photo-fallback hidden" aria-hidden="true"><i class="fas fa-image" aria-hidden="true"></i> Preview unavailable</span>
         </a>
         <div class="photo-actions">
           <button class="icon-btn js-dl" type="button" data-asset="${esc(item.assetId)}" data-size="web"

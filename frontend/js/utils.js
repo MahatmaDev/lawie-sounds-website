@@ -481,7 +481,7 @@ function showLoading(element) {
     const originalHtml = element.innerHTML;
     element.dataset.originalHtml = originalHtml;
     element.disabled = true;
-    element.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Loading...';
+    element.innerHTML = '<i class="fas fa-spinner fa-spin mr-2" aria-hidden="true"></i> Loading...';
 }
 
 /**

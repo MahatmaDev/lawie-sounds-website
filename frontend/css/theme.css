@@ -142,24 +142,24 @@
 
 /* Waiting on us. Gold, because it is the thing the owner should act on. */
 .status-pending   { background: var(--gold-soft);  color: var(--gold);  border-color: var(--gold-line); }
-.status-pending::before   { content: '\f017'; }        /* clock */
+.status-pending::before   { content: '\f017'; content: '\f017' / ''; }        /* clock */
 
 /* Agreed and on the books. */
 .status-confirmed { background: var(--cool-soft);  color: var(--ivory); border-color: var(--cool-line); }
-.status-confirmed::before { content: '\f00c'; }        /* check */
+.status-confirmed::before { content: '\f00c'; content: '\f00c' / ''; }        /* check */
 
 /* Done. Deliberately quiet — a finished job needs no attention. */
 .status-completed { background: rgba(255,255,255,.05); color: var(--text-muted); border-color: var(--line); }
-.status-completed::before { content: '\f560'; }        /* flag-checkered */
+.status-completed::before { content: '\f560'; content: '\f560' / ''; }        /* flag-checkered */
 
 .status-cancelled { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-line); }
-.status-cancelled::before { content: '\f00d'; }        /* times */
+.status-cancelled::before { content: '\f00d'; content: '\f00d' / ''; }        /* times */
 
 .status-draft     { background: rgba(255,255,255,.04); color: var(--text-faint); border-color: var(--line); }
-.status-draft::before     { content: '\f044'; }        /* pen-to-square */
+.status-draft::before     { content: '\f044'; content: '\f044' / ''; }        /* pen-to-square */
 
 .status-live      { background: var(--red-soft);   color: var(--red-text); border-color: var(--red-line); }
-.status-live::before      { content: '\f111'; }        /* circle */
+.status-live::before      { content: '\f111'; content: '\f111' / ''; }        /* circle */
 
 /* ============================================================================
    ACCESSIBILITY

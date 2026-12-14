@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <link rel="stylesheet" href="/css/theme.css?v=2026-12-09">
+  <link rel="stylesheet" href="/css/theme.css?v=2026-12-14">
   <link rel="stylesheet" href="/css/app.css?v=2026-12-12">
 
   <style>
@@ -53,7 +53,7 @@
   <main class="container mx-auto px-4 py-12 max-w-lg">
 
     <div id="loadingView" class="text-center py-16">
-      <i class="fas fa-spinner fa-spin text-2xl text-yellow-400"></i>
+      <i class="fas fa-spinner fa-spin text-2xl text-yellow-400" aria-hidden="true"></i>
       <p class="text-[var(--text-muted)] text-sm mt-3">Checking your link…</p>
     </div>
 
@@ -79,7 +79,7 @@
       </div>
 
       <div class="flex flex-wrap gap-3">
-        <button id="withdrawBtn" class="btn btn-danger"><i class="fas fa-trash-can mr-2"></i>Yes, withdraw it</button>
+        <button id="withdrawBtn" class="btn btn-danger"><i class="fas fa-trash-can mr-2" aria-hidden="true"></i>Yes, withdraw it</button>
         <a href="/" class="btn btn-ghost inline-flex items-center no-underline">Keep my review</a>
       </div>
       <p id="actionError" class="hidden text-sm mt-4" style="color:#fca5a5"></p>
@@ -88,7 +88,7 @@
     <!-- Done -->
     <div id="doneView" class="hidden text-center py-10">
       <div class="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6" style="background:rgba(212,175,55,0.12)">
-        <i class="fas fa-check text-3xl text-green-400"></i>
+        <i class="fas fa-check text-3xl text-green-400" aria-hidden="true"></i>
       </div>
       <h1 class="text-2xl font-black mb-3">Your review has been withdrawn</h1>
       <p class="text-[var(--text-muted)] text-sm max-w-sm mx-auto mb-8">
@@ -101,7 +101,7 @@
     <!-- Bad or spent token -->
     <div id="invalidView" class="hidden text-center py-10">
       <div class="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6" style="background:rgba(239,68,68,0.1)">
-        <i class="fas fa-link-slash text-3xl text-red-400/70"></i>
+        <i class="fas fa-link-slash text-3xl text-red-400/70" aria-hidden="true"></i>
       </div>
       <h1 class="text-2xl font-black mb-3">This link is not valid</h1>
       <p class="text-[var(--text-muted)] text-sm max-w-sm mx-auto mb-8">
@@ -109,7 +109,7 @@
         taken down, message us and we will handle it.
       </p>
       <a href="/wa" class="btn btn-ghost inline-flex items-center no-underline">
-        <i class="fab fa-whatsapp mr-2"></i>Message us
+        <i class="fab fa-whatsapp mr-2" aria-hidden="true"></i>Message us
       </a>
     </div>
 
@@ -122,7 +122,7 @@
     </div>
   </footer>
 
-  <script src="/js/site.js?v=2026-12-12"></script>
+  <script src="/js/site.js?v=2026-12-14"></script>
   <script>
     const $ = id => document.getElementById(id);
     const token = new URLSearchParams(location.search).get('token');
@@ -172,7 +172,7 @@
     $('withdrawBtn').addEventListener('click', async () => {
       const btn = $('withdrawBtn');
       btn.disabled = true;
-      btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Withdrawing…';
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2" aria-hidden="true"></i>Withdrawing…';
       try {
         const res = await fetch(`/api/reviews/withdraw/${encodeURIComponent(token)}`, { method: 'POST' });
         if (!res.ok) throw new Error('failed');
@@ -182,7 +182,7 @@
         $('actionError').textContent = 'We could not withdraw it just now. Please try again, or message us on WhatsApp.';
         $('actionError').classList.remove('hidden');
         btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-trash-can mr-2"></i>Yes, withdraw it';
+        btn.innerHTML = '<i class="fas fa-trash-can mr-2" aria-hidden="true"></i>Yes, withdraw it';
       }
     });
   </script>

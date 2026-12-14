@@ -17,7 +17,7 @@
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="/css/theme.css?v=2026-12-09">
+  <link rel="stylesheet" href="/css/theme.css?v=2026-12-14">
   <script>
     /* ══════════════════════════════════════════════════════════════════════
        THE PALETTE, REMAPPED AT SOURCE
@@ -255,13 +255,13 @@
       font-family: 'Font Awesome 6 Free'; font-weight: 900; font-size: 0.65rem;
     }
     .badge-pending   { background: var(--gold-soft);   color: var(--gold);       border-color: var(--gold-line); }
-    .badge-pending::before   { content: '\f017'; }
+    .badge-pending::before   { content: '\f017'; content: '\f017' / ''; }
     .badge-confirmed { background: var(--cool-soft);   color: var(--cool);       border-color: var(--cool-line); }
-    .badge-confirmed::before { content: '\f00c'; }
+    .badge-confirmed::before { content: '\f00c'; content: '\f00c' / ''; }
     .badge-completed { background: rgba(255,255,255,.06); color: var(--text-muted); border-color: var(--line); }
-    .badge-completed::before { content: '\f560'; }
+    .badge-completed::before { content: '\f560'; content: '\f560' / ''; }
     .badge-cancelled { background: var(--danger-soft); color: var(--danger);     border-color: var(--danger-line); }
-    .badge-cancelled::before { content: '\f00d'; }
+    .badge-cancelled::before { content: '\f00d'; content: '\f00d' / ''; }
     
     /* Responsive table */
     @media (max-width: 768px) {

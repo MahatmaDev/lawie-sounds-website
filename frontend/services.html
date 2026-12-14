@@ -36,7 +36,7 @@
   <!-- The shared design system: tokens, header, footer, buttons, cards and
        the timestamp atoms. This page adds only the sticky filter bar and
        the masonry strip, which exist nowhere else. -->
-  <link rel="stylesheet" href="/css/theme.css?v=2026-12-09">
+  <link rel="stylesheet" href="/css/theme.css?v=2026-12-14">
   <link rel="stylesheet" href="/css/app.css?v=2026-12-12">
 
   <style>
@@ -89,7 +89,7 @@
     <span style="font-size:18px" aria-hidden="true">🎉</span>
     <p id="announceMsg" style="margin:0;flex:1;min-width:200px;font-size:14.5px;font-weight:700;line-height:1.4"></p>
     <span id="announceEnds" style="font-size:12px;font-weight:800;letter-spacing:.04em;opacity:.75"></span>
-    <a id="announceCta" href="/book" class="btn btn-sm cta">Claim offer <i class="fas fa-arrow-right" style="font-size:11px"></i></a>
+    <a id="announceCta" href="/book" class="btn btn-sm cta">Claim offer <i class="fas fa-arrow-right" style="font-size:11px" aria-hidden="true"></i></a>
     <button id="announceClose" aria-label="Dismiss this announcement" style="background:none;border:0;font-size:24px;line-height:1;cursor:pointer;color:inherit;opacity:.6;padding:0 4px">&times;</button>
   </div>
 </div>
@@ -137,15 +137,15 @@
 <section class="page-head">
   <div class="wrap">
     <nav class="crumbs" aria-label="Breadcrumb">
-      <a href="/">Home</a><i class="fas fa-chevron-right"></i><span>Services</span>
+      <a href="/">Home</a><i class="fas fa-chevron-right" aria-hidden="true"></i><span>Services</span>
     </nav>
     <span class="eyebrow" style="margin-top:18px">What we bring</span>
     <h1>Our <span class="gold">services</span></h1>
     <p class="lead">Pick what you need — we'll price it as one package.</p>
     <div class="chip-row" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:20px">
-      <span class="chip"><i class="fas fa-star gold"></i>500+ events</span>
-      <span class="chip"><i class="fas fa-bolt gold"></i>Quote in 2 hours</span>
-      <span class="chip"><i class="fas fa-file-invoice gold"></i>One invoice</span>
+      <span class="chip"><i class="fas fa-star gold" aria-hidden="true"></i>500+ events</span>
+      <span class="chip"><i class="fas fa-bolt gold" aria-hidden="true"></i>Quote in 2 hours</span>
+      <span class="chip"><i class="fas fa-file-invoice gold" aria-hidden="true"></i>One invoice</span>
       <span class="chip" id="freshChip" hidden></span>
     </div>
   </div>
@@ -159,7 +159,7 @@
         <span class="sr-only">Search services</span>
         <i class="fas fa-search" aria-hidden="true"></i>
         <input id="searchInput" type="search" placeholder="Search services — DJ, lighting, drone, photography…" autocomplete="off">
-        <button type="button" class="clear" id="searchClear" hidden aria-label="Clear search"><i class="fas fa-times"></i></button>
+        <button type="button" class="clear" id="searchClear" hidden aria-label="Clear search"><i class="fas fa-times" aria-hidden="true"></i></button>
       </label>
     </div>
     <div class="filters" id="filterContainer" role="group" aria-label="Filter services by category">
@@ -184,11 +184,11 @@
     <div id="servicesGrid" class="svc-grid" hidden></div>
 
     <div id="noResults" class="empty" hidden>
-      <i class="fas fa-magnifying-glass"></i>
+      <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
       <h3>Nothing matches that</h3>
       <p>Try a different word, or clear the filters and browse everything we do.</p>
       <button type="button" onclick="resetFilters()" class="btn btn-primary btn-sm" style="margin-top:18px">
-        <i class="fas fa-rotate-left"></i>Show everything
+        <i class="fas fa-rotate-left" aria-hidden="true"></i>Show everything
       </button>
     </div>
   </div>
@@ -216,7 +216,7 @@
     <div id="momentsGrid" class="moments" style="margin-top:32px" hidden></div>
 
     <div style="text-align:center;margin-top:24px">
-      <a href="/gallery" class="btn btn-ghost">See the full gallery <i class="fas fa-arrow-right" style="font-size:12px"></i></a>
+      <a href="/gallery" class="btn btn-ghost">See the full gallery <i class="fas fa-arrow-right" style="font-size:12px" aria-hidden="true"></i></a>
     </div>
   </div>
 </section>
@@ -259,8 +259,8 @@
         follow-up calls you did not ask for.
       </p>
       <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:28px">
-        <a href="/book" class="btn btn-dark btn-lg"><i class="fas fa-calendar-check"></i>Get a free quote</a>
-        <a href="/wa" class="btn btn-lg" style="background:rgba(0,0,0,.12);color:#17120a;border-color:rgba(0,0,0,.25)"><i class="fab fa-whatsapp" style="font-size:19px"></i>Ask on WhatsApp</a>
+        <a href="/book" class="btn btn-dark btn-lg"><i class="fas fa-calendar-check" aria-hidden="true"></i>Get a free quote</a>
+        <a href="/wa" class="btn btn-lg" style="background:rgba(0,0,0,.12);color:#17120a;border-color:rgba(0,0,0,.25)"><i class="fab fa-whatsapp" style="font-size:19px" aria-hidden="true"></i>Ask on WhatsApp</a>
       </div>
     </div>
   </div>
@@ -276,7 +276,7 @@
     <span id="trayNames" style="font-size:15px;color:var(--text-muted)"></span>
   </span>
   <button type="button" id="trayClear" class="btn btn-ghost btn-sm">Clear</button>
-  <a id="trayGo" href="/book" class="btn btn-primary btn-sm">Book <i class="fas fa-arrow-right"></i></a>
+  <a id="trayGo" href="/book" class="btn btn-primary btn-sm">Book <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
 </div>
 
 <footer class="site-footer">
@@ -289,10 +289,10 @@
         </a>
         <p class="foot-tagline">Turning moments into memories.</p>
         <div class="foot-social">
-          <a href="https://instagram.com/lawie_sounds" target="_blank" rel="noopener noreferrer" aria-label="Lawie Sounds on Instagram"><i class="fab fa-instagram"></i></a>
-          <a href="https://facebook.com/lawie.sounds" target="_blank" rel="noopener noreferrer" aria-label="Lawie Sounds on Facebook"><i class="fab fa-facebook"></i></a>
-          <a href="https://www.tiktok.com/@djlawie" target="_blank" rel="noopener noreferrer" aria-label="Lawie Sounds on TikTok"><i class="fab fa-tiktok"></i></a>
-          <a href="/wa" aria-label="Message Lawie Sounds on WhatsApp"><i class="fab fa-whatsapp"></i></a>
+          <a href="https://instagram.com/lawie_sounds" target="_blank" rel="noopener noreferrer" aria-label="Lawie Sounds on Instagram"><i class="fab fa-instagram" aria-hidden="true"></i></a>
+          <a href="https://facebook.com/lawie.sounds" target="_blank" rel="noopener noreferrer" aria-label="Lawie Sounds on Facebook"><i class="fab fa-facebook" aria-hidden="true"></i></a>
+          <a href="https://www.tiktok.com/@djlawie" target="_blank" rel="noopener noreferrer" aria-label="Lawie Sounds on TikTok"><i class="fab fa-tiktok" aria-hidden="true"></i></a>
+          <a href="/wa" aria-label="Message Lawie Sounds on WhatsApp"><i class="fab fa-whatsapp" aria-hidden="true"></i></a>
         </div>
       </div>
 
@@ -320,10 +320,10 @@
       <div>
         <h4>Contact</h4>
         <div class="foot-links">
-          <a href="tel:+254703925826"><i class="fas fa-phone-alt gold" style="width:22px"></i>0703 925 826</a>
-          <a href="tel:+254733925826"><i class="fas fa-mobile-screen gold" style="width:22px"></i>0733 925 826</a>
-          <a href="mailto:Lawiesounds@gmail.com"><i class="fas fa-envelope gold" style="width:22px"></i>Lawiesounds@gmail.com</a>
-          <span style="color:var(--text-muted);font-size:16px"><i class="fas fa-location-dot gold" style="width:22px"></i>Nyeri, Kenya</span>
+          <a href="tel:+254703925826"><i class="fas fa-phone-alt gold" style="width:22px" aria-hidden="true"></i>0703 925 826</a>
+          <a href="tel:+254733925826"><i class="fas fa-mobile-screen gold" style="width:22px" aria-hidden="true"></i>0733 925 826</a>
+          <a href="mailto:Lawiesounds@gmail.com"><i class="fas fa-envelope gold" style="width:22px" aria-hidden="true"></i>Lawiesounds@gmail.com</a>
+          <span style="color:var(--text-muted);font-size:16px"><i class="fas fa-location-dot gold" style="width:22px" aria-hidden="true"></i>Nyeri, Kenya</span>
         </div>
       </div>
     </div>
@@ -337,18 +337,18 @@
 
 <!-- Desktop floating actions -->
 <div class="floating-actions">
-  <a href="/call" aria-label="Call Lawie Sounds"><i class="fas fa-phone-alt"></i></a>
-  <a href="/wa" style="background:var(--wa);color:#04220f" aria-label="Message Lawie Sounds on WhatsApp"><i class="fab fa-whatsapp" style="font-size:22px"></i></a>
-  <button id="toTop" aria-label="Back to top"><i class="fas fa-arrow-up"></i></button>
+  <a href="/call" aria-label="Call Lawie Sounds"><i class="fas fa-phone-alt" aria-hidden="true"></i></a>
+  <a href="/wa" style="background:var(--wa);color:#04220f" aria-label="Message Lawie Sounds on WhatsApp"><i class="fab fa-whatsapp" style="font-size:22px" aria-hidden="true"></i></a>
+  <button id="toTop" aria-label="Back to top"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
 </div>
 
 <div class="mobile-bar">
-  <a href="/call" style="background:rgba(247,242,232,.08);color:#fff;border:1px solid var(--line-hi)"><i class="fas fa-phone-alt"></i>Call</a>
-  <a href="/wa" style="background:var(--wa);color:#04220f"><i class="fab fa-whatsapp" style="font-size:18px"></i>WhatsApp</a>
-  <a href="/book"><i class="fas fa-calendar-check"></i>Book now</a>
+  <a href="/call" style="background:rgba(247,242,232,.08);color:#fff;border:1px solid var(--line-hi)"><i class="fas fa-phone-alt" aria-hidden="true"></i>Call</a>
+  <a href="/wa" style="background:var(--wa);color:#04220f"><i class="fab fa-whatsapp" style="font-size:18px" aria-hidden="true"></i>WhatsApp</a>
+  <a href="/book"><i class="fas fa-calendar-check" aria-hidden="true"></i>Book now</a>
 </div>
 
-<script src="/js/site.js?v=2026-12-12"></script>
+<script src="/js/site.js?v=2026-12-14"></script>
 <script>
 (() => {
   'use strict';
@@ -401,7 +401,7 @@
 
   const paintState = (on, card) => {
     const btn = card.querySelector('.svc-pick');
-    btn.innerHTML = on ? '<i class="fas fa-check"></i>Selected' : '<i class="fas fa-plus"></i>Select';
+    btn.innerHTML = on ? '<i class="fas fa-check" aria-hidden="true"></i>Selected' : '<i class="fas fa-plus" aria-hidden="true"></i>Select';
     btn.setAttribute('aria-label', `${on ? 'Remove' : 'Select'} ${card.dataset.name}`);
   };
 
@@ -443,15 +443,15 @@
                onerror="this.onerror=null;this.src='/IMAGES/LOGO/2.jpg'">
           <span class="svc-cat">${esc(s.category || 'Service')}</span>
           ${fresh ? '<span class="stamp-new" style="position:absolute;top:48px;left:12px;z-index:3">New</span>' : ''}
-          <span class="svc-check" aria-hidden="true"><i class="fas fa-check"></i></span>
+          <span class="svc-check" aria-hidden="true"><i class="fas fa-check" aria-hidden="true"></i></span>
         </div>
         <div class="svc-body">
-          <span class="svc-icon"><i class="fas ${esc(s.icon || 'fa-star')}"></i></span>
+          <span class="svc-icon"><i class="fas ${esc(s.icon || 'fa-star')}" aria-hidden="true"></i></span>
           <h3>${esc(s.name)}</h3>
           <p class="svc-desc">${esc(desc.length > 118 ? desc.slice(0, 118).trimEnd() + '…' : desc)}</p>
-          ${feats.length ? `<ul class="svc-feats">${feats.map(f => `<li><i class="fas fa-check"></i>${esc(f)}</li>`).join('')}</ul>` : ''}
+          ${feats.length ? `<ul class="svc-feats">${feats.map(f => `<li><i class="fas fa-check" aria-hidden="true"></i>${esc(f)}</li>`).join('')}</ul>` : ''}
           ${pkgs.length ? `<div class="pkg-row" style="display:flex;flex-wrap:wrap;gap:6px">
-              ${pkgs.slice(0, 3).map(p => `<span class="pkg-pill"><i class="fas fa-box" style="font-size:11px"></i>${esc(p.name)}</span>`).join('')}
+              ${pkgs.slice(0, 3).map(p => `<span class="pkg-pill"><i class="fas fa-box" style="font-size:11px" aria-hidden="true"></i>${esc(p.name)}</span>`).join('')}
               ${pkgs.length > 3 ? `<span class="pkg-pill">+${pkgs.length - 3} more</span>` : ''}
             </div>` : ''}
           ${priceBlock(s)}
@@ -609,7 +609,7 @@
     const newest = SERVICES.map(s => s.createdAt).filter(Boolean).sort().pop();
     if (newest && isNew(newest, 45)) {
       const chip = $('freshChip');
-      chip.innerHTML = `<i class="fas fa-sparkles gold"></i>Updated ${esc(timeAgo(newest))}`;
+      chip.innerHTML = `<i class="fas fa-sparkles gold" aria-hidden="true"></i>Updated ${esc(timeAgo(newest))}`;
       chip.hidden = false;
     }
 

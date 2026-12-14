@@ -160,7 +160,7 @@
     const d = parseDate(iso);
     if (!d) return '';
     return `<time class="${esc(cls)}" datetime="${esc(d.toISOString())}" data-ts title="${esc(fullDate(d))}">` +
-           (icon ? `<i class="fas ${esc(icon)}"></i>` : '') +
+           (icon ? `<i class="fas ${esc(icon)}" aria-hidden="true"></i>` : '') +
            `${esc(prefix)}${esc(timeAgo(d))}</time>`;
   }
 
@@ -292,7 +292,7 @@
 
   // ── The drawer ────────────────────────────────────────────────────
   const row = (href, icon, label, extra = '') =>
-    `<a class="dr-row" href="${href}" ${extra}><span class="dr-ic"><i class="fas ${icon}"></i></span><span class="dr-lbl">${label}</span><i class="fas fa-chevron-right dr-go" aria-hidden="true"></i></a>`;
+    `<a class="dr-row" href="${href}" ${extra}><span class="dr-ic"><i class="fas ${icon}" aria-hidden="true"></i></span><span class="dr-lbl">${label}</span><i class="fas fa-chevron-right dr-go" aria-hidden="true"></i></a>`;
 
   function serviceTiles() {
     return MENU_SERVICES.map((s) => `
@@ -319,13 +319,13 @@
                 <span class="brand-name">LAWIE <span class="gold">SOUNDS</span></span>
               </a>
               <h2 id="drTitle" class="sr-only">Menu</h2>
-              <button type="button" class="dr-close" data-close aria-label="Close menu"><i class="fas fa-xmark"></i><span>Close</span></button>
+              <button type="button" class="dr-close" data-close aria-label="Close menu"><i class="fas fa-xmark" aria-hidden="true"></i><span>Close</span></button>
             </header>
             <div class="dr-body">
               <nav aria-label="Menu">
                 ${row('/', 'fa-house', 'Home')}
                 <button type="button" class="dr-row" data-drill="services" aria-expanded="false" aria-controls="drServices">
-                  <span class="dr-ic"><i class="fas fa-layer-group"></i></span><span class="dr-lbl">Services</span>
+                  <span class="dr-ic"><i class="fas fa-layer-group" aria-hidden="true"></i></span><span class="dr-lbl">Services</span>
                   <span class="dr-hint">${MENU_SERVICES.length}</span><i class="fas fa-chevron-right dr-go" aria-hidden="true"></i>
                 </button>
                 ${row('/gallery', 'fa-images', 'Gallery')}
@@ -333,13 +333,13 @@
                 ${row('/contact', 'fa-phone-alt', 'Contact us', 'data-sheet="contact"')}
                 ${row('/review', 'fa-pen', 'Leave a review')}
               </nav>
-              <a href="/book" class="btn btn-primary btn-lg dr-book"><i class="fas fa-calendar-check"></i>Book your event</a>
+              <a href="/book" class="btn btn-primary btn-lg dr-book"><i class="fas fa-calendar-check" aria-hidden="true"></i>Book your event</a>
               <div class="dr-quick">
-                <a href="tel:+254703925826" class="btn btn-ghost"><i class="fas fa-phone-alt"></i>Call</a>
-                <a href="/wa" class="btn btn-wa"><i class="fab fa-whatsapp"></i>WhatsApp</a>
+                <a href="tel:+254703925826" class="btn btn-ghost"><i class="fas fa-phone-alt" aria-hidden="true"></i>Call</a>
+                <a href="/wa" class="btn btn-wa"><i class="fab fa-whatsapp" aria-hidden="true"></i>WhatsApp</a>
               </div>
               <div class="dr-textsize" role="group" aria-labelledby="tsLbl">
-                <span id="tsLbl"><i class="fas fa-text-height"></i>Text size</span>
+                <span id="tsLbl"><i class="fas fa-text-height" aria-hidden="true"></i>Text size</span>
                 <div class="seg">
                   <button type="button" data-ts="normal" aria-pressed="true">A</button>
                   <button type="button" data-ts="large" aria-pressed="false" style="font-size:1.15em">A+</button>
@@ -352,14 +352,14 @@
           <!-- Level 2: services -->
           <section class="dr-level dr-l2" id="drServices" aria-labelledby="drSvcTitle" inert>
             <header class="dr-head">
-              <button type="button" class="dr-back" data-back><i class="fas fa-chevron-left"></i><span>Back</span></button>
+              <button type="button" class="dr-back" data-back><i class="fas fa-chevron-left" aria-hidden="true"></i><span>Back</span></button>
               <h2 id="drSvcTitle" class="dr-title">Services</h2>
-              <button type="button" class="dr-close" data-close aria-label="Close menu"><i class="fas fa-xmark"></i></button>
+              <button type="button" class="dr-close" data-close aria-label="Close menu"><i class="fas fa-xmark" aria-hidden="true"></i></button>
             </header>
             <div class="dr-body">
               <p class="dr-note">Tap a service to see photos, packages and prices.</p>
               <div class="dr-tiles" id="drTiles">${serviceTiles()}</div>
-              <a href="/services" class="btn btn-primary dr-all"><i class="fas fa-hand-pointer"></i>Choose several services</a>
+              <a href="/services" class="btn btn-primary dr-all"><i class="fas fa-hand-pointer" aria-hidden="true"></i>Choose several services</a>
             </div>
           </section>
         </div>
@@ -447,8 +447,8 @@
       <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="${id}T">
         <div class="sheet-grip" aria-hidden="true"></div>
         <header class="sheet-head">
-          <h2 id="${id}T"><i class="fas ${icon}"></i>${esc(title)}</h2>
-          <button type="button" class="dr-close" data-close aria-label="Close"><i class="fas fa-xmark"></i></button>
+          <h2 id="${id}T"><i class="fas ${icon}" aria-hidden="true"></i>${esc(title)}</h2>
+          <button type="button" class="dr-close" data-close aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
         </header>
         <div class="sheet-body"></div>
       </div>`;
@@ -471,8 +471,8 @@
       ${line('/wa', 'fab fa-whatsapp', 'WhatsApp', 'Chat with us now', 'ct-wa')}
       ${line('tel:+254733925826', 'fas fa-mobile-screen', '0733 925 826', 'Second line')}
       ${line('mailto:Lawiesounds@gmail.com', 'fas fa-envelope', 'Lawiesounds@gmail.com', 'Email')}
-      <div class="ct-row ct-static"><span class="dr-ic"><i class="fas fa-location-dot"></i></span><span><b>Nyeri, Kenya</b><small>We travel countrywide</small></span></div>
-      <a href="/book" class="btn btn-primary btn-lg" style="width:100%;margin-top:18px"><i class="fas fa-calendar-check"></i>Book online instead</a>`;
+      <div class="ct-row ct-static"><span class="dr-ic"><i class="fas fa-location-dot" aria-hidden="true"></i></span><span><b>Nyeri, Kenya</b><small>We travel countrywide</small></span></div>
+      <a href="/book" class="btn btn-primary btn-lg" style="width:100%;margin-top:18px"><i class="fas fa-calendar-check" aria-hidden="true"></i>Book online instead</a>`;
   }
 
   const starStr = (n) => { const k = Math.max(0, Math.min(5, Math.round(Number(n) || 0))); return '★'.repeat(k) + '☆'.repeat(5 - k); };
@@ -482,7 +482,7 @@
     if (!listRes) {
       // A failed request is not the same fact as "no reviews" — say which.
       body.innerHTML = `<p class="sheet-lead">We couldn't load reviews just now. Please check your connection and try again.</p>
-        <button type="button" class="btn btn-ghost btn-lg" style="width:100%;margin-top:12px" data-retry><i class="fas fa-rotate-right"></i>Try again</button>`;
+        <button type="button" class="btn btn-ghost btn-lg" style="width:100%;margin-top:12px" data-retry><i class="fas fa-rotate-right" aria-hidden="true"></i>Try again</button>`;
       body.querySelector('[data-retry]').addEventListener('click', () => fillReviews(body));
       return;
     }
@@ -507,7 +507,7 @@
         <footer><b>${esc(r.name || 'A client')}</b><span>${esc(r.eventType || 'Event')}</span>${stamp(r.createdAt, { icon: '' })}</footer>
       </article>`).join('');
     body.innerHTML = (head + (cards || '<p class="sheet-lead">No reviews have been published yet.</p>')) +
-      `<a href="/review" class="btn btn-ghost btn-lg" style="width:100%;margin-top:16px"><i class="fas fa-pen"></i>Leave a review</a>`;
+      `<a href="/review" class="btn btn-ghost btn-lg" style="width:100%;margin-top:16px"><i class="fas fa-pen" aria-hidden="true"></i>Leave a review</a>`;
   }
 
   const sheets = {};
@@ -675,7 +675,7 @@
     if (msg) msg.textContent = live.message || '';
     if (cta) {
       cta.href = safeHref(live.ctaLink);
-      cta.innerHTML = `${esc(live.ctaText || 'Find out more')} <i class="fas fa-arrow-right" style="font-size:11px"></i>`;
+      cta.innerHTML = `${esc(live.ctaText || 'Find out more')} <i class="fas fa-arrow-right" style="font-size:11px" aria-hidden="true"></i>`;
       cta.addEventListener('click', () => track(live.id, 'click'));
     }
     if (ends) {
@@ -721,7 +721,7 @@
     }
     toastEl.className = `toast ${kind}`;
     const ic = icon || (kind === 'bad' ? 'circle-exclamation' : 'circle-check');
-    toastEl.innerHTML = `<i class="fas fa-${esc(ic)}"></i><span>${esc(message)}</span>` +
+    toastEl.innerHTML = `<i class="fas fa-${esc(ic)}" aria-hidden="true"></i><span>${esc(message)}</span>` +
       (action ? `<button type="button" class="toast-action">${esc(action.label)}</button>` : '');
     if (action) {
       toastEl.querySelector('.toast-action').addEventListener('click', () => {
@@ -814,17 +814,17 @@
       const title = $('trayTitle'), names = $('trayNames'), clr = $('trayClear');
       if (title) {
         title.innerHTML = flash
-          ? `<i class="fas fa-circle-check" style="color:var(--gold);margin-right:6px"></i>${esc(flash.text)}`
+          ? `<i class="fas fa-circle-check" style="color:var(--gold);margin-right:6px" aria-hidden="true"></i>${esc(flash.text)}`
           : `${n} service${n === 1 ? '' : 's'} selected`;
       }
       if (names) names.textContent = flash
         ? `${n} selected`
         : (list.length > 2 ? `${list.slice(0, 2).join(', ')} +${list.length - 2} more` : list.join(', '));
-      if (clr) clr.innerHTML = flash ? '<i class="fas fa-rotate-left"></i>Undo' : 'Clear';
+      if (clr) clr.innerHTML = flash ? '<i class="fas fa-rotate-left" aria-hidden="true"></i>Undo' : 'Clear';
       const go = $('trayGo');
       if (go) {
         go.href = '/book?service=' + encodeURIComponent([...set].join(','));
-        go.innerHTML = `Book ${n === 1 ? 'this service' : n + ' services'} <i class="fas fa-arrow-right"></i>`;
+        go.innerHTML = `Book ${n === 1 ? 'this service' : n + ' services'} <i class="fas fa-arrow-right" aria-hidden="true"></i>`;
       }
     }
 
@@ -837,7 +837,7 @@
       if (!b.width) return;   // tray not laid out yet
       const dot = document.createElement('span');
       dot.className = 'pick-fly';
-      dot.innerHTML = '<i class="fas fa-check"></i>';
+      dot.innerHTML = '<i class="fas fa-check" aria-hidden="true"></i>';
       dot.style.left = `${a.left + a.width / 2 - 16}px`;
       dot.style.top  = `${a.top + a.height / 2 - 16}px`;
       document.body.appendChild(dot);
@@ -970,7 +970,7 @@
       }
       if (cap) {
         cap.innerHTML = `<strong style="display:block;font-size:15px">${esc(it.title || '')}</strong>` +
-          (it.date ? `<span class="stamp" style="margin-top:4px"><i class="fas fa-calendar"></i>${esc(prettyDate(it.date))}</span>` : '');
+          (it.date ? `<span class="stamp" style="margin-top:4px"><i class="fas fa-calendar" aria-hidden="true"></i>${esc(prettyDate(it.date))}</span>` : '');
       }
       if (count) count.textContent = `${this.index + 1} / ${this.items.length}`;
       if (thumbs) {

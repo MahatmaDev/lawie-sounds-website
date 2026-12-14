@@ -35,7 +35,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/css/lightgallery.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/css/lg-zoom.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/css/lg-thumbnail.min.css">
-  <link rel="stylesheet" href="/css/theme.css?v=2026-12-09">
+  <link rel="stylesheet" href="/css/theme.css?v=2026-12-14">
   <link rel="stylesheet" href="/css/app.css?v=2026-12-12">
 
   <style>
@@ -103,6 +103,9 @@
       display: grid; place-items: center; backdrop-filter: blur(4px);
     }
 
+    /* Column flow, so a hidden stat leaves no gap: the rest share the row. */
+    .gallery-stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; max-width: 560px; margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
+    .stat-skel { display: block; width: 2.2em; height: .9em; border-radius: 8px; }
     .stat-val { font-family: var(--font-display); font-size: clamp(26px, 4vw, 40px); font-weight: 800; color: var(--gold); line-height: 1; }
     .stat-lab { font-size: 13px; text-transform: uppercase; letter-spacing: .1em; color: var(--text-faint); margin-top: 7px; }
 
@@ -130,7 +133,7 @@
     <span style="font-size:18px" aria-hidden="true">🎉</span>
     <p id="announceMsg" style="margin:0;flex:1;min-width:200px;font-size:14.5px;font-weight:700;line-height:1.4"></p>
     <span id="announceEnds" style="font-size:12px;font-weight:800;letter-spacing:.04em;opacity:.75"></span>
-    <a id="announceCta" href="/book" class="btn btn-sm cta">Claim offer <i class="fas fa-arrow-right" style="font-size:11px"></i></a>
+    <a id="announceCta" href="/book" class="btn btn-sm cta">Claim offer <i class="fas fa-arrow-right" style="font-size:11px" aria-hidden="true"></i></a>
     <button id="announceClose" aria-label="Dismiss this announcement" style="background:none;border:0;font-size:24px;line-height:1;cursor:pointer;color:inherit;opacity:.6;padding:0 4px">&times;</button>
   </div>
 </div>
@@ -178,26 +181,31 @@
 <section class="page-head">
   <div class="wrap">
     <nav class="crumbs" aria-label="Breadcrumb">
-      <a href="/">Home</a><i class="fas fa-chevron-right"></i><span>Gallery</span>
+      <a href="/">Home</a><i class="fas fa-chevron-right" aria-hidden="true"></i><span>Gallery</span>
     </nav>
     <span class="eyebrow" style="margin-top:18px">Our work</span>
     <h1>Our <span class="gold">gallery</span></h1>
     <p class="lead">Real photos from our own events — weddings, ruracio, corporate and more.</p>
     <p class="freshline" id="galleryFresh" hidden style="margin-top:18px"></p>
 
-    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-width:560px;margin-top:26px;padding-top:22px;border-top:1px solid var(--line)">
-      <div>
-        <div class="stat-val" id="statImgCount">—</div>
+    <!-- Loading shows the page's own shimmer, not a dash: "—" reads as "none"
+         or "broken", and it stayed for good if a request failed. A figure
+         that can't be known (request failed, or zero) hides its column
+         instead, and the row hides if nothing is left in it. -->
+    <noscript><style>#galleryStats { display: none !important; }</style></noscript>
+    <div id="galleryStats" class="gallery-stats" aria-busy="true">
+      <div data-stat="statImgCount">
+        <div class="stat-val" id="statImgCount"><span class="skel stat-skel" aria-hidden="true"></span></div>
         <div class="stat-lab">Photos &amp; videos</div>
       </div>
-      <div>
-        <div class="stat-val" id="statCatCount">—</div>
+      <div data-stat="statCatCount">
+        <div class="stat-val" id="statCatCount"><span class="skel stat-skel" aria-hidden="true"></span></div>
         <div class="stat-lab">Categories</div>
       </div>
-      <div>
+      <div data-stat="statEventsDone">
         <!-- Served by /api/stats. There is no number in this markup that the
              database does not own. -->
-        <div class="stat-val" id="statEventsDone">—</div>
+        <div class="stat-val" id="statEventsDone"><span class="skel stat-skel" aria-hidden="true"></span></div>
         <div class="stat-lab">Events delivered</div>
       </div>
     </div>
@@ -249,7 +257,7 @@
       <span class="sr-only">Search the gallery</span>
       <i class="fas fa-search" aria-hidden="true"></i>
       <input id="gallerySearch" type="search" placeholder="Search — wedding, ruracio, LED, decks…" autocomplete="off">
-      <button type="button" class="clear" id="searchClear" hidden aria-label="Clear search"><i class="fas fa-times"></i></button>
+      <button type="button" class="clear" id="searchClear" hidden aria-label="Clear search"><i class="fas fa-times" aria-hidden="true"></i></button>
     </label>
     <nav class="filters" id="filterContainer" aria-label="Filter gallery by category">
       <div class="skel" style="height:42px;width:80px;border-radius:999px"></div>
@@ -275,18 +283,18 @@
     <div id="galleryContent" hidden></div>
 
     <div id="emptyState" class="empty" hidden>
-      <i class="fas fa-images"></i>
+      <i class="fas fa-images" aria-hidden="true"></i>
       <h3>Nothing here yet</h3>
       <p>Photographs from our events will appear here as soon as the team uploads them.</p>
-      <a href="/book" class="btn btn-primary btn-sm" style="margin-top:18px"><i class="fas fa-calendar-check"></i>Get a quote</a>
+      <a href="/book" class="btn btn-primary btn-sm" style="margin-top:18px"><i class="fas fa-calendar-check" aria-hidden="true"></i>Get a quote</a>
     </div>
 
     <div id="noResults" class="empty" hidden>
-      <i class="fas fa-magnifying-glass"></i>
+      <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
       <h3>Nothing matches that</h3>
       <p id="noResultsMsg">No photos in this category yet — the team is working on it.</p>
       <button type="button" onclick="resetFilters()" class="btn btn-primary btn-sm" style="margin-top:18px">
-        <i class="fas fa-rotate-left"></i>Show everything
+        <i class="fas fa-rotate-left" aria-hidden="true"></i>Show everything
       </button>
     </div>
 
@@ -295,18 +303,18 @@
          and nobody — visitor or manager — ever found out. Failure is
          visible now, and says what to do about it. -->
     <div id="errorState" class="empty" hidden>
-      <i class="fas fa-triangle-exclamation" style="color:var(--warn)"></i>
+      <i class="fas fa-triangle-exclamation" style="color:var(--warn)" aria-hidden="true"></i>
       <h3>We could not load the gallery</h3>
       <p>Something went wrong at our end. The photos are fine — try again in a moment.</p>
       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px">
-        <button type="button" onclick="window.location.reload()" class="btn btn-primary btn-sm"><i class="fas fa-rotate-right"></i>Try again</button>
-        <a href="/wa" class="btn btn-ghost btn-sm"><i class="fab fa-whatsapp"></i>Ask us on WhatsApp</a>
+        <button type="button" onclick="window.location.reload()" class="btn btn-primary btn-sm"><i class="fas fa-rotate-right" aria-hidden="true"></i>Try again</button>
+        <a href="/wa" class="btn btn-ghost btn-sm"><i class="fab fa-whatsapp" aria-hidden="true"></i>Ask us on WhatsApp</a>
       </div>
     </div>
 
     <div id="loadMoreArea" hidden style="text-align:center;padding-top:44px">
       <button id="loadMoreBtn" type="button" onclick="loadMore()" class="btn btn-ghost">
-        <i class="fas fa-arrow-down"></i><span id="loadMoreLabel">Load more</span>
+        <i class="fas fa-arrow-down" aria-hidden="true"></i><span id="loadMoreLabel">Load more</span>
       </button>
       <p id="loadMoreCount" style="font-size:12.5px;color:var(--text-faint);margin-top:12px"></p>
     </div>
@@ -325,8 +333,8 @@
         during working hours.
       </p>
       <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:28px">
-        <a href="/book" class="btn btn-dark btn-lg"><i class="fas fa-calendar-check"></i>Get a free quote</a>
-        <a href="/services" class="btn btn-lg" style="background:rgba(0,0,0,.12);color:#17120a;border-color:rgba(0,0,0,.25)"><i class="fas fa-headphones"></i>See what we do</a>
+        <a href="/book" class="btn btn-dark btn-lg"><i class="fas fa-calendar-check" aria-hidden="true"></i>Get a free quote</a>
+        <a href="/services" class="btn btn-lg" style="background:rgba(0,0,0,.12);color:#17120a;border-color:rgba(0,0,0,.25)"><i class="fas fa-headphones" aria-hidden="true"></i>See what we do</a>
       </div>
     </div>
   </div>
@@ -344,10 +352,10 @@
         </a>
         <p class="foot-tagline">Turning moments into memories.</p>
         <div class="foot-social">
-          <a href="https://instagram.com/lawie_sounds" target="_blank" rel="noopener noreferrer" aria-label="Lawie Sounds on Instagram"><i class="fab fa-instagram"></i></a>
-          <a href="https://facebook.com/lawie.sounds" target="_blank" rel="noopener noreferrer" aria-label="Lawie Sounds on Facebook"><i class="fab fa-facebook"></i></a>
-          <a href="https://www.tiktok.com/@djlawie" target="_blank" rel="noopener noreferrer" aria-label="Lawie Sounds on TikTok"><i class="fab fa-tiktok"></i></a>
-          <a href="/wa" aria-label="Message Lawie Sounds on WhatsApp"><i class="fab fa-whatsapp"></i></a>
+          <a href="https://instagram.com/lawie_sounds" target="_blank" rel="noopener noreferrer" aria-label="Lawie Sounds on Instagram"><i class="fab fa-instagram" aria-hidden="true"></i></a>
+          <a href="https://facebook.com/lawie.sounds" target="_blank" rel="noopener noreferrer" aria-label="Lawie Sounds on Facebook"><i class="fab fa-facebook" aria-hidden="true"></i></a>
+          <a href="https://www.tiktok.com/@djlawie" target="_blank" rel="noopener noreferrer" aria-label="Lawie Sounds on TikTok"><i class="fab fa-tiktok" aria-hidden="true"></i></a>
+          <a href="/wa" aria-label="Message Lawie Sounds on WhatsApp"><i class="fab fa-whatsapp" aria-hidden="true"></i></a>
         </div>
       </div>
 
@@ -375,10 +383,10 @@
       <div>
         <h4>Contact</h4>
         <div class="foot-links">
-          <a href="tel:+254703925826"><i class="fas fa-phone-alt gold" style="width:22px"></i>0703 925 826</a>
-          <a href="tel:+254733925826"><i class="fas fa-mobile-screen gold" style="width:22px"></i>0733 925 826</a>
-          <a href="mailto:Lawiesounds@gmail.com"><i class="fas fa-envelope gold" style="width:22px"></i>Lawiesounds@gmail.com</a>
-          <span style="color:var(--text-muted);font-size:16px"><i class="fas fa-location-dot gold" style="width:22px"></i>Nyeri, Kenya</span>
+          <a href="tel:+254703925826"><i class="fas fa-phone-alt gold" style="width:22px" aria-hidden="true"></i>0703 925 826</a>
+          <a href="tel:+254733925826"><i class="fas fa-mobile-screen gold" style="width:22px" aria-hidden="true"></i>0733 925 826</a>
+          <a href="mailto:Lawiesounds@gmail.com"><i class="fas fa-envelope gold" style="width:22px" aria-hidden="true"></i>Lawiesounds@gmail.com</a>
+          <span style="color:var(--text-muted);font-size:16px"><i class="fas fa-location-dot gold" style="width:22px" aria-hidden="true"></i>Nyeri, Kenya</span>
         </div>
       </div>
     </div>
@@ -391,21 +399,21 @@
 </footer>
 
 <div class="floating-actions">
-  <a href="/call" aria-label="Call Lawie Sounds"><i class="fas fa-phone-alt"></i></a>
-  <a href="/wa" style="background:var(--wa);color:#04220f" aria-label="Message Lawie Sounds on WhatsApp"><i class="fab fa-whatsapp" style="font-size:22px"></i></a>
-  <button id="toTop" aria-label="Back to top"><i class="fas fa-arrow-up"></i></button>
+  <a href="/call" aria-label="Call Lawie Sounds"><i class="fas fa-phone-alt" aria-hidden="true"></i></a>
+  <a href="/wa" style="background:var(--wa);color:#04220f" aria-label="Message Lawie Sounds on WhatsApp"><i class="fab fa-whatsapp" style="font-size:22px" aria-hidden="true"></i></a>
+  <button id="toTop" aria-label="Back to top"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
 </div>
 
 <div class="mobile-bar">
-  <a href="/call" style="background:rgba(247,242,232,.08);color:#fff;border:1px solid var(--line-hi)"><i class="fas fa-phone-alt"></i>Call</a>
-  <a href="/wa" style="background:var(--wa);color:#04220f"><i class="fab fa-whatsapp" style="font-size:18px"></i>WhatsApp</a>
-  <a href="/book"><i class="fas fa-calendar-check"></i>Book now</a>
+  <a href="/call" style="background:rgba(247,242,232,.08);color:#fff;border:1px solid var(--line-hi)"><i class="fas fa-phone-alt" aria-hidden="true"></i>Call</a>
+  <a href="/wa" style="background:var(--wa);color:#04220f"><i class="fab fa-whatsapp" style="font-size:18px" aria-hidden="true"></i>WhatsApp</a>
+  <a href="/book"><i class="fas fa-calendar-check" aria-hidden="true"></i>Book now</a>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/lightgallery.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script>
-<script src="/js/site.js?v=2026-12-12"></script>
+<script src="/js/site.js?v=2026-12-14"></script>
 <script>
 (() => {
   'use strict';
@@ -498,7 +506,7 @@
              ${srcset ? `srcset="${escAttr(srcset)}" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"` : ''}
              loading="${eager ? 'eager' : 'lazy'}" decoding="async" ${eager ? 'fetchpriority="high"' : ''}
              onerror="this.closest('a').dataset.broken='1'">
-        ${isVideo ? '<span class="play-badge"><span><i class="fas fa-play" style="color:#fff;margin-left:3px"></i></span></span>' : ''}
+        ${isVideo ? '<span class="play-badge"><span><i class="fas fa-play" style="color:#fff;margin-left:3px" aria-hidden="true"></i></span></span>' : ''}
         <div class="card-overlay">
           ${item.serviceSlug ? `<span class="stamp-new" style="background:var(--gold);color:#14110a;margin-bottom:6px">${esc(prettySlug(item.serviceSlug))}</span>` : ''}
           <p>${esc(item.title || catLabel(item.category))}</p>
@@ -778,8 +786,8 @@
     // labels resolve now that state.categories is populated.
     if (state.items.length) render();
 
-    $('statImgCount').textContent = state.total || state.items.length || '—';
-    $('statCatCount').textContent = state.categories.length || '—';
+    setStat('statImgCount', state.total || state.items.length);
+    setStat('statCatCount', state.categories.length);
 
     loadEvents();
     loadStats();
@@ -814,7 +822,7 @@
           <img src="${esc(img)}" ${srcset ? `srcset="${esc(srcset)}" sizes="(max-width:640px) 100vw, 300px"` : ''}
                alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover">
           ${sc.boothCount ? `<span style="position:absolute;top:10px;left:10px;background:rgba(11,11,13,.78);backdrop-filter:blur(6px);border:1px solid var(--gold-line);color:var(--gold);font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px">
-            <i class="fas fa-camera-rotate" style="font-size:10px"></i> 360 booth</span>` : ''}
+            <i class="fas fa-camera-rotate" style="font-size:10px" aria-hidden="true"></i> 360 booth</span>` : ''}
           ${sc.eventType ? `<span style="position:absolute;top:10px;right:10px;background:rgba(11,11,13,.78);backdrop-filter:blur(6px);color:var(--text-soft);font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px">${esc(sc.eventType)}</span>` : ''}
         </div>
         <div style="padding:15px 16px 17px">
@@ -848,8 +856,24 @@
 
   async function loadStats() {
     const res = await api('/api/stats');
-    if (Number.isFinite(res?.data?.eventsDelivered)) {
-      $('statEventsDone').textContent = res.data.eventsDelivered + '+';
+    const n = res?.data?.eventsDelivered;
+    setStat('statEventsDone', Number.isFinite(n) ? n : 0, '+');
+  }
+
+  // A real number replaces the shimmer. Nothing to show (zero, or the
+  // request failed) hides that stat; when all three have settled the row
+  // stops being busy, and disappears if none of them made it.
+  const STAT_IDS = ['statImgCount', 'statCatCount', 'statEventsDone'];
+  const settled = new Set();
+  function setStat(id, value, suffix = '') {
+    const cell = document.querySelector(`[data-stat="${id}"]`);
+    if (value > 0) { $(id).textContent = value.toLocaleString('en-KE') + suffix; cell.hidden = false; }
+    else cell.hidden = true;
+    settled.add(id);
+    if (STAT_IDS.every(s => settled.has(s))) {
+      const row = $('galleryStats');
+      row.removeAttribute('aria-busy');
+      row.hidden = STAT_IDS.every(s => document.querySelector(`[data-stat="${s}"]`).hidden);
     }
   }
 

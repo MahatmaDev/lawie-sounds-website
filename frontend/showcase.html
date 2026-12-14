@@ -28,7 +28,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/css/lightgallery.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/css/lg-zoom.min.css">
-  <link rel="stylesheet" href="/css/theme.css?v=2026-12-09">
+  <link rel="stylesheet" href="/css/theme.css?v=2026-12-14">
   <link rel="stylesheet" href="/css/app.css?v=2026-12-12">
 
   <style>
@@ -151,7 +151,7 @@
 
   <section id="missing" class="hidden" style="padding:calc(var(--header-h) + 90px) 0 100px">
     <div class="wrap" style="max-width:520px;text-align:center">
-      <i class="fas fa-camera-retro" style="font-size:34px;color:var(--text-faint)"></i>
+      <i class="fas fa-camera-retro" style="font-size:34px;color:var(--text-faint)" aria-hidden="true"></i>
       <h1 style="font-family:var(--font-display);font-size:26px;margin:18px 0 10px">We could not find that event</h1>
       <p style="color:var(--text-soft);line-height:1.75">It may have been taken down. Everything else we have run is on the work page.</p>
       <a href="/gallery" class="btn btn-primary" style="margin-top:22px">See our work</a>
@@ -162,7 +162,7 @@
     <section class="sc-hero" id="hero">
       <div class="wrap">
         <a href="/gallery" style="color:var(--text-muted);font-size:13.5px;text-decoration:none;display:inline-flex;gap:8px;align-items:center">
-          <i class="fas fa-arrow-left" style="font-size:11px"></i> All our work
+          <i class="fas fa-arrow-left" style="font-size:11px" aria-hidden="true"></i> All our work
         </a>
         <p class="eyebrow" id="scType" style="margin-top:18px"></p>
         <h1 class="sc-title" id="scTitle"></h1>
@@ -180,7 +180,7 @@
     <section id="boothSection" class="hidden" style="padding:48px 0 0">
       <div class="wrap">
         <h2 style="font-family:var(--font-display);font-size:22px;font-weight:800;margin:0 0 6px">
-          <i class="fas fa-camera-rotate" style="color:var(--gold);font-size:18px"></i> From the 360 booth
+          <i class="fas fa-camera-rotate" style="color:var(--gold);font-size:18px" aria-hidden="true"></i> From the 360 booth
         </h2>
         <p style="color:var(--text-muted);font-size:14px;margin:0 0 18px">Tap to play. These are the clips guests took home.</p>
         <div class="booth-rail" id="boothRail"></div>
@@ -201,9 +201,9 @@
           <div id="kitChips" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px"></div>
           <div style="display:flex;gap:12px;flex-wrap:wrap">
             <a id="quoteSame" class="btn btn-primary" href="/book">
-              <i class="fas fa-arrow-right-long"></i> Quote me for this setup
+              <i class="fas fa-arrow-right-long" aria-hidden="true"></i> Quote me for this setup
             </a>
-            <a class="btn btn-ghost" href="/wa"><i class="fab fa-whatsapp"></i> Ask a question</a>
+            <a class="btn btn-ghost" href="/wa"><i class="fab fa-whatsapp" aria-hidden="true"></i> Ask a question</a>
           </div>
         </div>
       </div>
@@ -234,15 +234,15 @@
          is a dead end for the one visitor most likely to follow: someone who
          has just finished looking at the work. -->
     <div class="foot-social" style="justify-content:center">
-      <a href="https://instagram.com/lawie_sounds" target="_blank" rel="noopener noreferrer" aria-label="Lawie Sounds on Instagram"><i class="fab fa-instagram"></i></a>
-      <a href="https://facebook.com/lawie.sounds" target="_blank" rel="noopener noreferrer" aria-label="Lawie Sounds on Facebook"><i class="fab fa-facebook"></i></a>
-      <a href="https://www.tiktok.com/@djlawie" target="_blank" rel="noopener noreferrer" aria-label="Lawie Sounds on TikTok"><i class="fab fa-tiktok"></i></a>
-      <a href="/wa" aria-label="Message Lawie Sounds on WhatsApp"><i class="fab fa-whatsapp"></i></a>
+      <a href="https://instagram.com/lawie_sounds" target="_blank" rel="noopener noreferrer" aria-label="Lawie Sounds on Instagram"><i class="fab fa-instagram" aria-hidden="true"></i></a>
+      <a href="https://facebook.com/lawie.sounds" target="_blank" rel="noopener noreferrer" aria-label="Lawie Sounds on Facebook"><i class="fab fa-facebook" aria-hidden="true"></i></a>
+      <a href="https://www.tiktok.com/@djlawie" target="_blank" rel="noopener noreferrer" aria-label="Lawie Sounds on TikTok"><i class="fab fa-tiktok" aria-hidden="true"></i></a>
+      <a href="/wa" aria-label="Message Lawie Sounds on WhatsApp"><i class="fab fa-whatsapp" aria-hidden="true"></i></a>
     </div>
   </div>
 </footer>
 
-<script src="/js/site.js?v=2026-12-12"></script>
+<script src="/js/site.js?v=2026-12-14"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/lightgallery.umd.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/plugins/zoom/lg-zoom.umd.js"></script>
 <script>
@@ -271,7 +271,7 @@
     return `<div class="shot" style="--ar:${ar}" ${lg}>
       <img src="${esc(thumb)}" ${srcset ? `srcset="${esc(srcset)}" sizes="(max-width:720px) 50vw, 25vw"` : ''}
            alt="${esc(alt)}" loading="${i < 8 ? 'eager' : 'lazy'}" decoding="async">
-      ${isVideo ? '<span class="play-badge"><span><i class="fas fa-play" style="color:#fff;margin-left:3px"></i></span></span>' : ''}
+      ${isVideo ? '<span class="play-badge"><span><i class="fas fa-play" style="color:#fff;margin-left:3px" aria-hidden="true"></i></span></span>' : ''}
     </div>`;
   }
 
@@ -307,11 +307,11 @@
     $('scTitle').textContent = ev.title;
 
     const facts = [];
-    if (ev.eventDate) facts.push(`<span><i class="fas fa-calendar"></i>${esc(prettyDate(ev.eventDate))}</span>`);
-    if (ev.venue)     facts.push(`<span><i class="fas fa-location-dot"></i>${esc(ev.venue)}${ev.town ? ', ' + esc(ev.town) : ''}</span>`);
-    if (ev.guestCount) facts.push(`<span><i class="fas fa-users"></i>${ev.guestCount} guests</span>`);
+    if (ev.eventDate) facts.push(`<span><i class="fas fa-calendar" aria-hidden="true"></i>${esc(prettyDate(ev.eventDate))}</span>`);
+    if (ev.venue)     facts.push(`<span><i class="fas fa-location-dot" aria-hidden="true"></i>${esc(ev.venue)}${ev.town ? ', ' + esc(ev.town) : ''}</span>`);
+    if (ev.guestCount) facts.push(`<span><i class="fas fa-users" aria-hidden="true"></i>${ev.guestCount} guests</span>`);
     // Named only when the client agreed to be named; the API sends null otherwise.
-    if (ev.clientDisplay) facts.push(`<span><i class="fas fa-heart"></i>${esc(ev.clientDisplay)}</span>`);
+    if (ev.clientDisplay) facts.push(`<span><i class="fas fa-heart" aria-hidden="true"></i>${esc(ev.clientDisplay)}</span>`);
     $('scFacts').innerHTML = facts.join('');
 
     if (ev.summary) $('scSummary').textContent = ev.summary;
@@ -327,7 +327,7 @@
 
     if (ev.services?.length) {
       $('kitChips').innerHTML = ev.services
-        .map(s => `<a class="kit-chip" href="/s/${esc(s.slug)}"><i class="fas fa-check"></i>${esc(s.name)}</a>`).join('');
+        .map(s => `<a class="kit-chip" href="/s/${esc(s.slug)}"><i class="fas fa-check" aria-hidden="true"></i>${esc(s.name)}</a>`).join('');
       const slugs = ev.services.map(s => s.slug).join(',');
       // channel=showcase:<slug> so the analytics layer can already tell which
       // event earned the enquiry — it groups by channel and needs no change.

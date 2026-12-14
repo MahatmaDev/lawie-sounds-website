@@ -255,13 +255,13 @@
       font-family: 'Font Awesome 6 Free'; font-weight: 900; font-size: 0.65rem;
     }
     .badge-pending   { background: var(--gold-soft);   color: var(--gold);       border-color: var(--gold-line); }
-    .badge-pending::before   { content: '017'; }
+    .badge-pending::before   { content: '\f017'; }
     .badge-confirmed { background: var(--cool-soft);   color: var(--cool);       border-color: var(--cool-line); }
-    .badge-confirmed::before { content: '00c'; }
+    .badge-confirmed::before { content: '\f00c'; }
     .badge-completed { background: rgba(255,255,255,.06); color: var(--text-muted); border-color: var(--line); }
-    .badge-completed::before { content: '560'; }
+    .badge-completed::before { content: '\f560'; }
     .badge-cancelled { background: var(--danger-soft); color: var(--danger);     border-color: var(--danger-line); }
-    .badge-cancelled::before { content: '00d'; }
+    .badge-cancelled::before { content: '\f00d'; }
     
     /* Responsive table */
     @media (max-width: 768px) {
@@ -279,6 +279,135 @@
 
     /* Line clamp */
     .line-clamp-2 { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+
+    /* ══════════════════════════════════════════════════════════════════════
+       APP SHELL — sidebar + slim top bar. Written in theme.css tokens rather
+       than Tailwind utilities: the shell is the one piece every screen shares,
+       so it is the piece that must not drift.
+       ══════════════════════════════════════════════════════════════════════ */
+    :root { --side-w: 244px; --top-h: 56px; }
+    .skip-link { position: absolute; left: 12px; top: -60px; z-index: 100; padding: 10px 16px; border-radius: var(--r-sm);
+      background: var(--gold); color: #14110a; font-weight: 700; }
+    .skip-link:focus { top: 12px; }
+
+    .shell { display: flex; min-height: 100vh; }
+    .shell-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+    .side { width: var(--side-w); flex: none; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
+      background: var(--ink-raised); border-right: 1px solid var(--line); z-index: 45; }
+    .side-brand { display: flex; align-items: center; gap: 10px; padding: 14px 14px 12px 16px; border-bottom: 1px solid var(--line); }
+    .side-brand img { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--red); object-fit: cover; flex: none; }
+    .side-name { margin: 0; font-weight: 800; font-size: 15px; letter-spacing: .02em; color: var(--text); }
+    .side-name span { color: var(--red-text); }
+    .side-who { margin: 1px 0 0; font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .side-close { display: none; margin-left: auto; }
+
+    .side-nav { flex: 1; overflow-y: auto; padding: 10px 10px 16px; }
+    .side-nav ul { list-style: none; margin: 0; padding: 0; }
+    .nav-group { margin: 18px 10px 6px; font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--text-faint); }
+    .nav-item { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 8px 10px; border-radius: var(--r-sm);
+      color: var(--text-muted); font-size: 14px; font-weight: 500; text-decoration: none; background: none; border: 0; cursor: pointer; text-align: left;
+      transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+    .nav-item > i { width: 18px; text-align: center; font-size: 14px; color: var(--text-faint); flex: none; transition: color var(--t-fast); }
+    .nav-item:hover { background: rgba(247,242,232,.05); color: var(--text); }
+    .nav-item:hover > i { color: var(--text-muted); }
+    .nav-item[aria-current="page"] { background: var(--red-soft); color: var(--text); font-weight: 600; box-shadow: inset 3px 0 0 var(--red); }
+    .nav-item[aria-current="page"] > i { color: var(--red-text); }
+    .nav-count { margin-left: auto; min-width: 22px; padding: 1px 7px; border-radius: 999px; font-size: 11.5px; font-weight: 700; text-align: center;
+      background: var(--gold-soft); color: var(--gold); border: 1px solid var(--gold-line); }
+    .nav-count.is-late { background: var(--red); color: #fff; border-color: var(--red); }
+    .nav-count.hidden, .nav-count[hidden] { display: none; }
+    .side-foot { padding: 10px; border-top: 1px solid var(--line); }
+
+    .topbar { position: sticky; top: 0; z-index: 40; height: var(--top-h); display: flex; align-items: center; gap: 12px; padding: 0 16px 0 24px;
+      background: rgba(11,11,13,.86); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+    .crumb { margin: 0; font-size: 15px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .crumb #crumbGroup { color: var(--text-faint); font-weight: 500; }
+    .crumb #crumbGroup:not(:empty)::after { content: '/'; margin: 0 8px; color: var(--line-hi); }
+    .topbar-end { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+    .hello { margin: 0; font-size: 13px; color: var(--text-muted); white-space: nowrap; }
+    .hello strong { color: var(--text); font-weight: 600; }
+    .icon-btn { position: relative; width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--r-sm);
+      background: transparent; border: 1px solid var(--line); color: var(--text-soft); cursor: pointer; transition: background-color var(--t-fast); }
+    .icon-btn:hover { background: rgba(247,242,232,.06); }
+    .dot-count { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; display: grid; place-items: center;
+      background: var(--red); color: #fff; font-size: 11px; font-weight: 800; border: 2px solid var(--ink); }
+    .dot-count.hidden { display: none; }
+    .menu-only { display: none; }
+    .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 44; }
+
+    /* Below 1024px the sidebar is a drawer. The top bar is 56px — what was a
+       435px sticky header on a phone. */
+    @media (max-width: 1023px) {
+      .side { position: fixed; left: 0; top: 0; bottom: 0; height: auto; width: min(86vw, 300px); transform: translateX(-102%);
+        transition: transform var(--t-med) var(--ease); box-shadow: var(--sh-3); visibility: hidden; }
+      .side.open { transform: none; visibility: visible; }
+      .side-close { display: grid; }
+      .menu-only { display: grid; }
+      .topbar { padding: 0 12px; }
+      .nav-item { min-height: 46px; font-size: 15px; }   /* thumb-sized in the drawer */
+    }
+    @media (max-width: 640px) { .hello { display: none; } }
+    @media (prefers-reduced-motion: reduce) { .side { transition: none; } }
+
+    /* ══════════════════════════════════════════════════════════════════════
+       TOASTS — one live region, so a status change is announced to a screen
+       reader as well as shown. A toast can carry one action (Undo).
+       ══════════════════════════════════════════════════════════════════════ */
+    .toasts { position: fixed; right: 16px; bottom: 16px; z-index: 60; display: grid; gap: 8px; max-width: min(420px, calc(100vw - 32px)); }
+    .toast { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r-md); background: var(--card-hi);
+      border: 1px solid var(--line-hi); box-shadow: var(--sh-2); color: var(--text); font-size: 14px; animation: fadeIn .2s ease-out; }
+    .toast > i { color: var(--gold); }
+    .toast.is-success > i { color: var(--ivory); }
+    .toast .toast-act { margin-left: auto; padding: 6px 12px; border-radius: 8px; background: transparent; border: 1px solid var(--gold-line);
+      color: var(--gold); font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; }
+    .toast .toast-act:hover { background: var(--gold-soft); }
+
+    /* ══════════════════════════════════════════════════════════════════════
+       ENQUIRY QUEUE — selection, bulk bar, focused row, phone cards
+       ══════════════════════════════════════════════════════════════════════ */
+    .q-check { width: 18px; height: 18px; accent-color: var(--red); cursor: pointer; }
+    .q-row.is-selected { background: var(--red-soft); }
+    .q-row:focus { outline: none; }
+    .q-row:focus-visible, .q-row.is-cursor { box-shadow: inset 3px 0 0 var(--gold); background: rgba(212,175,55,.06); }
+    .bulkbar { position: sticky; top: calc(var(--top-h) + 8px); z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      margin-bottom: 12px; padding: 10px 12px; border-radius: var(--r-md); background: rgba(31,31,36,.95); backdrop-filter: blur(8px);
+      border: 1px solid var(--red-line); box-shadow: var(--sh-2); }
+    .bulkbar strong { font-size: 14px; margin-right: 6px; }
+    .qbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      border: 1px solid var(--line-hi); background: transparent; color: var(--text); cursor: pointer; transition: background-color var(--t-fast); }
+    .qbtn:hover { background: rgba(247,242,232,.06); }
+    .qbtn.primary { background: var(--red); border-color: var(--red); color: #fff; }
+    .qbtn.primary:hover { background: var(--red-bright); }
+    .qbtn.danger { color: var(--danger); border-color: var(--danger-line); }
+    .qbtn.ghost { border-color: transparent; color: var(--text-muted); }
+    /* Focus is moved here after navigation so screen readers land on the new
+       content; it is a landing point, not a control, so it draws no ring. */
+    #sectionContent:focus { outline: none; }
+    .why { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .why.late { background: var(--red-soft); color: var(--red-text); border: 1px solid var(--red-line); }
+    .why.soon { background: var(--gold-soft); color: var(--gold); border: 1px solid var(--gold-line); }
+    .kbd { display: inline-block; min-width: 20px; padding: 0 5px; border-radius: 5px; border: 1px solid var(--line-hi); border-bottom-width: 2px;
+      font: 600 11px/18px ui-monospace, SFMono-Regular, Menlo, monospace; text-align: center; color: var(--text-soft); }
+
+    /* A nine-column table does not fit a phone, and sideways scrolling hides
+       the Status and Actions columns — the two you came for. Below 768px each
+       row becomes a card; the header row is replaced by inline labels. */
+    @media (max-width: 767px) {
+      .q-table thead { display: none; }
+      .q-table, .q-table tbody, .q-table tr, .q-table td { display: block; width: 100%; }
+      .q-table tr.q-row { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 12px; padding: 14px 14px 12px; }
+      .q-table td { padding: 0 !important; white-space: normal; }
+      .q-table td.c-sel { grid-row: 1 / span 2; padding-top: 2px !important; }
+      .q-table td.c-client { grid-column: 2; }
+      .q-table td.c-ref { grid-column: 3; grid-row: 1; text-align: right; }
+      .q-table td.c-event, .q-table td.c-date, .q-table td.c-recv { grid-column: 2 / span 2; font-size: 13px; }
+      .q-table td.c-date > span { display: inline !important; margin-left: 6px; }
+      .q-table td.c-budget { display: none; }
+      .q-table td.c-status { grid-column: 2; margin-top: 8px; }
+      .q-table td.c-actions { grid-column: 3; margin-top: 8px; align-self: end; }
+      .table-responsive { white-space: normal; }
+    }
   </style>
 </head>
 <body class="bg-gray-950 text-gray-200">
@@ -321,61 +450,102 @@
     checkAdminSession();
   </script>
 
-  <!-- ==================== HEADER ==================== -->
-  <header class="bg-gray-900 border-b border-gray-800 sticky top-0 z-40">
-    <div class="px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <img src="/IMAGES/LOGO/2.jpg" alt="Logo" class="logo-img w-10 h-10 rounded-full border-2 border-purple-500 object-cover">
-        <div><h1 class="text-lg sm:text-xl font-bold">LAWIE <span class="text-purple-400">SOUNDS</span></h1><p class="text-xs text-gray-400" id="dashboardSubtitle">Admin Dashboard</p></div>
-      </div>
-      <div class="flex gap-2 sm:gap-3">
-        <div class="bg-gray-800 rounded-xl px-2 sm:px-4 py-2 text-center min-w-[50px] sm:min-w-[70px]"><p class="text-xl sm:text-2xl font-bold text-purple-400" id="statEvents">0</p><p class="text-xs text-gray-400">Events</p></div>
-        <div class="bg-gray-800 rounded-xl px-2 sm:px-4 py-2 text-center min-w-[50px] sm:min-w-[70px]"><p class="text-xl sm:text-2xl font-bold text-purple-400" id="statBookings">0</p><p class="text-xs text-gray-400">Enquiries</p></div>
-        <div class="bg-gray-800 rounded-xl px-2 sm:px-4 py-2 text-center min-w-[50px] sm:min-w-[70px]"><p class="text-xl sm:text-2xl font-bold text-purple-400" id="statGallery">0</p><p class="text-xs text-gray-400">Images</p></div>
-        <div class="bg-gray-800 rounded-xl px-2 sm:px-4 py-2 text-center min-w-[50px] sm:min-w-[70px]"><p class="text-xl sm:text-2xl font-bold text-purple-400" id="statReviews">0</p><p class="text-xs text-gray-400">Reviews</p></div>
-      </div>
-      <div class="flex items-center gap-2 sm:gap-3">
-        <a href="../index.html" target="_blank" rel="noopener" class="bg-green-800 hover:bg-green-700 px-3 sm:px-4 py-2 rounded-lg transition flex items-center gap-2 text-green-300 text-sm font-medium">
-          <i class="fas fa-external-link-alt"></i> <span class="hidden sm:inline">View Site</span>
-        </a>
-        <button type="button" id="notifBtn" class="relative bg-gray-800 hover:bg-gray-700 px-3 py-2 rounded-lg transition" title="Pending actions — click to view enquiries">
-          <i class="fas fa-bell text-gray-300"></i>
-          <span id="notifBadge" class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-xs w-5 h-5 rounded-full items-center justify-center font-bold leading-none">0</span>
-        </button>
-        <div class="text-right hidden sm:block"><p class="text-xs text-gray-400" id="adminGreetingDisplay">Welcome</p><p class="text-sm font-semibold" id="adminNameDisplay">Administrator</p></div>
-        <button type="button" id="logoutBtn" class="bg-gray-800 hover:bg-gray-700 px-3 sm:px-4 py-2 rounded-lg transition flex items-center gap-2"><i class="fas fa-sign-out-alt"></i> <span class="hidden sm:inline">Logout</span></button>
-      </div>
-    </div>
-    <div class="px-4 sm:px-6 border-t border-gray-800 flex flex-wrap gap-1 overflow-x-auto">
-      <button type="button" data-tab="dashboard" class="tab-btn px-3 sm:px-5 py-3 text-xs sm:text-sm font-medium hover:text-purple-400 transition border-b-2 border-transparent whitespace-nowrap">📊 Dashboard</button>
-      <button type="button" data-tab="events" class="tab-btn px-3 sm:px-5 py-3 text-xs sm:text-sm font-medium hover:text-purple-400 transition border-b-2 border-transparent whitespace-nowrap">📅 Events</button>
-      <button type="button" data-tab="services" class="tab-btn px-3 sm:px-5 py-3 text-xs sm:text-sm font-medium hover:text-purple-400 transition border-b-2 border-transparent whitespace-nowrap">🎧 Services</button>
-      <button type="button" data-tab="gallery" class="tab-btn px-3 sm:px-5 py-3 text-xs sm:text-sm font-medium hover:text-purple-400 transition border-b-2 border-transparent whitespace-nowrap">🖼️ Gallery</button>
-      <button type="button" data-tab="work" class="tab-btn px-3 sm:px-5 py-3 text-xs sm:text-sm font-medium hover:text-purple-400 transition border-b-2 border-transparent whitespace-nowrap">🏆 Work</button>
-      <button type="button" data-tab="albums" class="tab-btn px-3 sm:px-5 py-3 text-xs sm:text-sm font-medium hover:text-purple-400 transition border-b-2 border-transparent whitespace-nowrap">📁 Albums</button>
-      <button type="button" data-tab="reviews" class="tab-btn px-3 sm:px-5 py-3 text-xs sm:text-sm font-medium hover:text-purple-400 transition border-b-2 border-transparent whitespace-nowrap">⭐ Reviews</button>
-      <button type="button" data-tab="marketing" class="tab-btn px-3 sm:px-5 py-3 text-xs sm:text-sm font-medium hover:text-purple-400 transition border-b-2 border-transparent whitespace-nowrap">📢 Marketing</button>
-      <!-- Posters tab removed: folded into Marketing as a sub-view. Banners and
-           posters do the same job — putting a message in front of a visitor —
-           so managing them on two screens made "what is running?" a two-screen
-           question. 14 tabs down to 13. -->
-      <button type="button" data-tab="bookings" class="tab-btn px-3 sm:px-5 py-3 text-xs sm:text-sm font-medium hover:text-purple-400 transition border-b-2 border-transparent whitespace-nowrap">📥 Enquiries</button>
-      <!-- Damage, loss and breakdown of equipment. Owner and manager; the
-           developer account has no business in it. -->
-      <button type="button" data-tab="incidents" id="tabIncidents" class="tab-btn px-3 sm:px-5 py-3 text-xs sm:text-sm font-medium hover:text-purple-400 transition border-b-2 border-transparent whitespace-nowrap">🛠️ Incidents</button>
-      <button type="button" data-tab="employees" id="tabEmployees" class="tab-btn px-3 sm:px-5 py-3 text-xs sm:text-sm font-medium hover:text-purple-400 transition border-b-2 border-transparent whitespace-nowrap">👥 Employees</button>
-      <button type="button" data-tab="payroll" id="tabPayroll" class="tab-btn px-3 sm:px-5 py-3 text-xs sm:text-sm font-medium hover:text-purple-400 transition border-b-2 border-transparent whitespace-nowrap">💰 Payroll</button>
-      <button type="button" data-tab="analytics" id="tabAnalytics" class="tab-btn px-3 sm:px-5 py-3 text-xs sm:text-sm font-medium hover:text-purple-400 transition border-b-2 border-transparent whitespace-nowrap">📈 Analytics</button>
-      <button type="button" data-tab="training" class="tab-btn px-3 sm:px-5 py-3 text-xs sm:text-sm font-medium hover:text-purple-400 transition border-b-2 border-transparent whitespace-nowrap">📚 Training</button>
-      <button type="button" data-tab="beta" id="tabBeta" class="tab-btn px-3 sm:px-5 py-3 text-xs sm:text-sm font-medium hover:text-purple-400 transition border-b-2 border-transparent whitespace-nowrap">🧪 Beta</button>
-      <!-- Was "Updates" showing a hardcoded changelog. It is now the work log:
-           development delivered, and the company's acceptance of it. The badge
-           counts entries waiting for the owner to accept. -->
-      <button type="button" data-tab="updates" id="tabUpdates" class="tab-btn px-3 sm:px-5 py-3 text-xs sm:text-sm font-medium hover:text-purple-400 transition border-b-2 border-transparent whitespace-nowrap relative">📋 Work log<span id="updatesBadge" class="ml-1.5 hidden text-xs font-bold bg-yellow-500 text-black px-1.5 py-0.5 rounded-full"></span></button>
-    </div>
-  </header>
+  <!-- ==================== APP SHELL (2026-12 navigation redesign) ====================
+       Was: a two-row header — four counters, then sixteen emoji tabs in one
+       wrapping strip — all of it sticky. On a phone that header was ~435px of
+       an 844px screen, permanently, before a single enquiry was visible; on a
+       laptop the tabs wrapped onto a second row and every screen was equally
+       loud, so nothing said where to start.
 
-  <main class="p-4 sm:p-6"><div id="sectionContent" class="fade-in"><div class="flex justify-center py-12"><div class="spinner"></div></div></div></main>
+       Now: a sidebar grouped by the job being done, not by database table.
+         Work      — things a person is waiting on us for (reply, deliver, approve)
+         Website   — what the public sees
+         Business  — money, staff and kit; owner-facing
+         Help      — reference material
+       "Needs you" counts live on the nav item they lead to, so a number is
+       always one click from the place it is acted on. The four header
+       counters went: two of them were labelled "Enquiries" and "Reviews" but
+       counted only the *pending* ones, which the Enquiries page itself
+       contradicted ("12 total").
+       On a phone the sidebar becomes a drawer behind a 56px top bar.
+       Every id the rest of this file reads (tabIncidents, notifBadge,
+       updatesBadge, logoutBtn…) is kept. -->
+  <a href="#sectionContent" class="skip-link">Skip to content</a>
+  <div class="shell">
+    <aside id="sideNav" class="side" aria-label="Dashboard">
+      <div class="side-brand">
+        <img src="/IMAGES/LOGO/2.jpg" alt="" width="36" height="36">
+        <div class="min-w-0">
+          <p class="side-name">LAWIE <span>SOUNDS</span></p>
+          <p class="side-who" id="dashboardSubtitle">Admin</p>
+        </div>
+        <button type="button" class="side-close" id="navClose" aria-label="Close menu"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+      </div>
+
+      <nav class="side-nav" aria-label="Sections">
+        <a href="?tab=dashboard" data-tab="dashboard" class="tab-btn nav-item"><i class="fas fa-house" aria-hidden="true"></i><span>Today</span></a>
+
+        <p class="nav-group" id="ng-work">Work</p>
+        <ul role="list" aria-labelledby="ng-work">
+          <li><a href="?tab=bookings" data-tab="bookings" class="tab-btn nav-item"><i class="fas fa-inbox" aria-hidden="true"></i><span>Enquiries</span><span class="nav-count" id="navCountBookings" hidden></span></a></li>
+          <li><a href="?tab=events" data-tab="events" class="tab-btn nav-item"><i class="fas fa-calendar-days" aria-hidden="true"></i><span>Events</span></a></li>
+          <li><a href="?tab=reviews" data-tab="reviews" class="tab-btn nav-item"><i class="fas fa-star" aria-hidden="true"></i><span>Reviews</span><span class="nav-count" id="navCountReviews" hidden></span></a></li>
+          <!-- Damage, loss and breakdown of equipment. Owner and manager; the
+               developer account has no business in it. -->
+          <li><a href="?tab=incidents" data-tab="incidents" id="tabIncidents" class="tab-btn nav-item"><i class="fas fa-screwdriver-wrench" aria-hidden="true"></i><span>Incidents</span></a></li>
+        </ul>
+
+        <p class="nav-group" id="ng-site">Website</p>
+        <ul role="list" aria-labelledby="ng-site">
+          <li><a href="?tab=services" data-tab="services" class="tab-btn nav-item"><i class="fas fa-headphones" aria-hidden="true"></i><span>Services</span></a></li>
+          <li><a href="?tab=gallery" data-tab="gallery" class="tab-btn nav-item"><i class="fas fa-images" aria-hidden="true"></i><span>Gallery</span></a></li>
+          <li><a href="?tab=work" data-tab="work" class="tab-btn nav-item"><i class="fas fa-trophy" aria-hidden="true"></i><span>Our work</span></a></li>
+          <li><a href="?tab=albums" data-tab="albums" class="tab-btn nav-item"><i class="fas fa-folder-open" aria-hidden="true"></i><span>Client albums</span></a></li>
+          <!-- Posters were folded into Marketing as a sub-view: banners and
+               posters do the same job, so "what is running?" is one screen. -->
+          <li><a href="?tab=marketing" data-tab="marketing" class="tab-btn nav-item"><i class="fas fa-bullhorn" aria-hidden="true"></i><span>Marketing</span></a></li>
+        </ul>
+
+        <p class="nav-group" id="ng-biz">Business</p>
+        <ul role="list" aria-labelledby="ng-biz">
+          <li><a href="?tab=analytics" data-tab="analytics" id="tabAnalytics" class="tab-btn nav-item"><i class="fas fa-chart-line" aria-hidden="true"></i><span>Analytics</span></a></li>
+          <li><a href="?tab=employees" data-tab="employees" id="tabEmployees" class="tab-btn nav-item"><i class="fas fa-users" aria-hidden="true"></i><span>Employees</span></a></li>
+          <li><a href="?tab=payroll" data-tab="payroll" id="tabPayroll" class="tab-btn nav-item"><i class="fas fa-wallet" aria-hidden="true"></i><span>Payroll</span></a></li>
+        </ul>
+
+        <p class="nav-group" id="ng-help">Help</p>
+        <ul role="list" aria-labelledby="ng-help">
+          <li><a href="?tab=training" data-tab="training" class="tab-btn nav-item"><i class="fas fa-book-open" aria-hidden="true"></i><span>Training</span></a></li>
+          <li><a href="?tab=beta" data-tab="beta" id="tabBeta" class="tab-btn nav-item"><i class="fas fa-flask" aria-hidden="true"></i><span>Beta</span></a></li>
+          <!-- The work log: development delivered, and the company's acceptance
+               of it. The count is entries waiting for the owner to accept. -->
+          <li><a href="?tab=updates" data-tab="updates" id="tabUpdates" class="tab-btn nav-item"><i class="fas fa-clipboard-list" aria-hidden="true"></i><span>Work log</span><span id="updatesBadge" class="nav-count is-gold hidden"></span></a></li>
+        </ul>
+      </nav>
+
+      <div class="side-foot">
+        <a href="/" target="_blank" rel="noopener" class="nav-item"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i><span>View website</span></a>
+        <button type="button" id="logoutBtn" class="nav-item"><i class="fas fa-right-from-bracket" aria-hidden="true"></i><span>Log out</span></button>
+      </div>
+    </aside>
+    <div id="navScrim" class="scrim" hidden></div>
+
+    <div class="shell-main">
+      <header class="topbar">
+        <button type="button" id="navOpen" class="icon-btn menu-only" aria-label="Open menu" aria-controls="sideNav" aria-expanded="false"><i class="fas fa-bars" aria-hidden="true"></i></button>
+        <p class="crumb" aria-live="polite"><span id="crumbGroup"></span><span id="crumbPage">Today</span></p>
+        <div class="topbar-end">
+          <p class="hello"><span id="adminGreetingDisplay">Welcome</span> <strong id="adminNameDisplay">Administrator</strong></p>
+          <button type="button" id="notifBtn" class="icon-btn" aria-label="Things waiting on you">
+            <i class="fas fa-bell" aria-hidden="true"></i>
+            <span id="notifBadge" class="dot-count hidden">0</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="p-4 sm:p-6"><div id="sectionContent" class="fade-in" tabindex="-1"><div class="flex justify-center py-12"><div class="spinner"></div></div></div></main>
+    </div>
+  </div>
 
   <!-- Modal -->
   <div id="formModal" class="fixed inset-0 bg-black/70 z-50 hidden items-center justify-center p-4" onclick="if(event.target===this) closeModal()">
@@ -602,17 +772,60 @@
     }
 
     function escapeHtml(str) { if (!str) return ''; return String(str).replace(/[&<>"']/g, function(m) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); }
-    function updateStats() { document.getElementById('statEvents').textContent = store.events.length; document.getElementById('statBookings').textContent = store.bookings.filter(b => b.status === 'pending').length; document.getElementById('statGallery').textContent = store.gallery.length; document.getElementById('statReviews').textContent = store.reviews.filter(r => !r.isApproved).length; }
-    function updateGreetingDisplay() { const greeting = sessionStorage.getItem('adminGreeting') || 'Welcome'; const emoji = sessionStorage.getItem('adminEmoji') || '👋'; const adminName = sessionStorage.getItem('adminName') || 'Administrator'; document.getElementById('adminGreetingDisplay').textContent = `${greeting} ${emoji}`; document.getElementById('adminNameDisplay').textContent = adminName; }
+    // "Needs you" counts, shown on the nav item that leads to the work. The
+    // enquiries count turns red when any of them is past the reply promise,
+    // because "5 new" and "5 new, 3 of them late" call for different days.
+    function updateStats() {
+      const pending = store.bookings.filter(b => b.status === 'pending');
+      const late    = pending.filter(b => typeof slaState === 'function' && slaState(b) === 'overdue').length;
+      const revs    = store.reviews.filter(r => !r.isApproved).length;
+      const setCount = (id, n, label, isLate = false) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.hidden = !n;
+        el.textContent = n;
+        el.classList.toggle('is-late', isLate);
+        el.setAttribute('aria-label', label);
+        el.title = label;
+      };
+      setCount('navCountBookings', pending.length,
+        late ? `${pending.length} awaiting a reply, ${late} past the ${SLA_HOURS}-hour promise` : `${pending.length} awaiting a reply`, late > 0);
+      setCount('navCountReviews', revs, `${revs} waiting for approval`);
+    }
+    // Same clock as the welcome hero (Nairobi time). The header used the
+    // browser's clock, so the two could disagree on the same screen.
+    function updateGreetingDisplay() {
+      const name = sessionStorage.getItem('adminName') || 'Administrator';
+      document.getElementById('adminGreetingDisplay').textContent = heroGreeting(nairobiNow().getHours()).text + ',';
+      document.getElementById('adminNameDisplay').textContent = firstName(name);
+    }
 
-    function showToast(message, type = 'info') {
-      const colors = { info: 'bg-blue-600', success: 'bg-green-600', booking: 'bg-purple-600', review: 'bg-yellow-600' };
-      const icons = { info: 'fa-info-circle', success: 'fa-check-circle', booking: 'fa-calendar-check', review: 'fa-star' };
+    // One polite live region, created once. Messages are set as text, never
+    // HTML. `action` adds a single button — used for Undo — and keeps the
+    // toast up long enough to reach it (WCAG 2.2.1: 8s rather than 4s).
+    function showToast(message, type = 'info', action = null) {
+      let region = document.getElementById('toasts');
+      if (!region) {
+        region = document.createElement('div');
+        region.id = 'toasts'; region.className = 'toasts';
+        region.setAttribute('role', 'status'); region.setAttribute('aria-live', 'polite');
+        document.body.appendChild(region);
+      }
+      const icons = { info: 'fa-circle-info', success: 'fa-circle-check', booking: 'fa-calendar-check', review: 'fa-star' };
       const toast = document.createElement('div');
-      toast.className = 'fixed bottom-4 right-4 z-50 ' + (colors[type] || colors.info) + ' text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 max-w-sm fade-in';
-      toast.innerHTML = '<i class="fas ' + (icons[type] || icons.info) + '"></i><span>' + message + '</span>';
-      document.body.appendChild(toast);
-      setTimeout(() => toast.remove(), 4000);
+      toast.className = 'toast is-' + type;
+      const icon = document.createElement('i');
+      icon.className = 'fas ' + (icons[type] || icons.info); icon.setAttribute('aria-hidden', 'true');
+      const text = document.createElement('span'); text.textContent = message;
+      toast.append(icon, text);
+      if (action) {
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'toast-act'; btn.textContent = action.label;
+        btn.addEventListener('click', () => { toast.remove(); action.run(); });
+        toast.append(btn);
+      }
+      region.appendChild(toast);
+      setTimeout(() => toast.remove(), action ? 8000 : 4000);
     }
 
     function updateNotifBadge() {
@@ -6918,7 +7131,13 @@ async function duplicateMarketingBanner(id) {
 
     let enquirySearch = '';
     let enquiryStatus = 'all';
-    let enquirySort   = 'newest';
+    // Default is the work queue, not the database's order. "Newest first"
+    // put a client five hours past the reply promise below two who wrote in
+    // ten minutes ago; the person most likely to be lost was the one least
+    // likely to be seen.
+    let enquirySort   = 'priority';
+    const enquirySel  = new Set();   // ids ticked for a bulk action
+    let enquiryCursor = -1;          // keyboard-focused row in the table
 
     const SLA_HOURS = 2;   // the response time promised on the public site
 
@@ -6986,6 +7205,29 @@ async function duplicateMarketingBanner(id) {
       return Math.ceil((d - new Date().setHours(0,0,0,0)) / 86400000);
     }
 
+    // 0 late reply · 1 awaiting reply · 2 confirmed, event within a fortnight
+    // · 3 confirmed · 4 completed · 5 cancelled
+    function urgencyRank(b) {
+      if (b.status === 'pending') return slaState(b) === 'overdue' ? 0 : 1;
+      if (b.status === 'confirmed') { const d = daysUntilEvent(b); return d !== null && d >= 0 && d <= 14 ? 2 : 3; }
+      return b.status === 'completed' ? 4 : 5;
+    }
+
+    // The reason a row is near the top, in words. A sort order the user can't
+    // explain feels arbitrary; one that says why it's there gets trusted.
+    function urgencyReason(b) {
+      if (slaState(b) === 'overdue') {
+        const h = Math.floor(enquiryAgeMs(b) / 3600000);
+        const waited = h < 24 ? `${h}h` : `${Math.floor(h / 24)}d`;
+        return `<span class="why late"><i class="fas fa-clock" aria-hidden="true"></i>Waiting ${waited} · promised ${SLA_HOURS}h</span>`;
+      }
+      const d = daysUntilEvent(b);
+      if ((b.status === 'pending' || b.status === 'confirmed') && d !== null && d >= 0 && d <= 7) {
+        return `<span class="why soon"><i class="fas fa-calendar-day" aria-hidden="true"></i>${d === 0 ? 'Event today' : d === 1 ? 'Event tomorrow' : `Event in ${d} days`}</span>`;
+      }
+      return '';
+    }
+
     function servicesText(b) {
       if (!b.services) return '';
       return Array.isArray(b.services) ? b.services.join(', ') : String(b.services);
@@ -7004,6 +7246,15 @@ async function duplicateMarketingBanner(id) {
       });
 
       const by = {
+        priority:  (a, b) => {
+          const ra = urgencyRank(a), rb = urgencyRank(b);
+          if (ra !== rb) return ra - rb;
+          // Late: whoever has waited longest. Finished work: most recent first.
+          if (ra === 0) return enquiryAgeMs(b) - enquiryAgeMs(a);
+          if (ra >= 4)  return enquiryAgeMs(a) - enquiryAgeMs(b);
+          // Everything else: the event that comes soonest.
+          return (a.eventDate || '9999').localeCompare(b.eventDate || '9999') || enquiryAgeMs(b) - enquiryAgeMs(a);
+        },
         // Sorted by when the client got in touch, not when the row was made.
         // Otherwise every booking typed up from an old WhatsApp thread jumps
         // to the top of "newest" and the list stops reflecting the business.
@@ -7062,10 +7313,14 @@ async function duplicateMarketingBanner(id) {
             <button type="button" onclick="exportEnquiriesCsv()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-800 text-gray-300 hover:bg-gray-700 transition" title="Download the filtered list as a spreadsheet">
               <i class="fas fa-file-csv mr-1"></i> Export
             </button>
-            <button type="button" onclick="setBookingView('table')" aria-pressed="${bookingViewMode === 'table'}"
-              class="px-3 py-1.5 rounded-lg text-xs font-medium transition ${bookingViewMode === 'table' ? 'bg-purple-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}">≡ Table</button>
-            <button type="button" onclick="setBookingView('pipeline')" aria-pressed="${bookingViewMode === 'pipeline'}"
-              class="px-3 py-1.5 rounded-lg text-xs font-medium transition ${bookingViewMode === 'pipeline' ? 'bg-purple-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}">⬛ Pipeline</button>
+            <!-- A view switch, not an action: drawn as a neutral segmented
+                 control so it can't be mistaken for the red primary button. -->
+            <div role="group" aria-label="View" class="inline-flex p-0.5 rounded-lg bg-gray-900 border border-gray-700">
+              <button type="button" onclick="setBookingView('table')" aria-pressed="${bookingViewMode === 'table'}"
+                class="px-3 py-1 rounded-md text-xs font-semibold transition ${bookingViewMode === 'table' ? 'bg-gray-700 text-white' : 'text-gray-400 hover:text-gray-200'}"><i class="fas fa-list mr-1" aria-hidden="true"></i>Table</button>
+              <button type="button" onclick="setBookingView('pipeline')" aria-pressed="${bookingViewMode === 'pipeline'}"
+                class="px-3 py-1 rounded-md text-xs font-semibold transition ${bookingViewMode === 'pipeline' ? 'bg-gray-700 text-white' : 'text-gray-400 hover:text-gray-200'}"><i class="fas fa-table-columns mr-1" aria-hidden="true"></i>Pipeline</button>
+            </div>
           </div>
         </div>
 
@@ -7082,12 +7337,18 @@ async function duplicateMarketingBanner(id) {
           </div>
           <select id="enquirySortSelect" aria-label="Sort enquiries"
                   class="bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:border-purple-500 focus:outline-none">
+            <option value="priority"  ${enquirySort==='priority'?'selected':''}>Most urgent first</option>
             <option value="newest"    ${enquirySort==='newest'?'selected':''}>Newest first</option>
             <option value="oldest"    ${enquirySort==='oldest'?'selected':''}>Oldest first</option>
             <option value="eventDate" ${enquirySort==='eventDate'?'selected':''}>Event date</option>
             <option value="name"      ${enquirySort==='name'?'selected':''}>Client name</option>
           </select>
-        </div>`;
+        </div>
+        ${bookingViewMode === 'table' ? `
+        <p class="hidden lg:block -mt-2 mb-4 text-xs text-gray-500">
+          Keyboard: <span class="kbd">/</span> search · <span class="kbd">j</span> <span class="kbd">k</span> move ·
+          <span class="kbd">x</span> select · <span class="kbd">Enter</span> open · <span class="kbd">c</span> confirm · <span class="kbd">Esc</span> clear
+        </p>` : ''}`;
     }
 
     // Re-attach toolbar listeners after every re-render. Search keeps focus and
@@ -7310,34 +7571,45 @@ async function duplicateMarketingBanner(id) {
       if (bookingViewMode === 'pipeline') { renderBookingPipeline(); return; }
       const container = document.getElementById('sectionContent');
       const list = visibleEnquiries();
+      // A selection must never include rows the user can no longer see — a
+      // bulk action on something filtered out of view is an accident waiting.
+      const visibleIds = new Set(list.map(b => b.id));
+      [...enquirySel].forEach(id => { if (!visibleIds.has(id)) enquirySel.delete(id); });
+      if (enquiryCursor >= list.length) enquiryCursor = list.length - 1;
+      const allTicked = list.length > 0 && list.every(b => enquirySel.has(b.id));
 
-      const rows = list.map(b => {
+      const rows = list.map((b, i) => {
         const sla   = slaState(b);
         const days  = daysUntilEvent(b);
         const soon  = days !== null && days >= 0 && days <= 14;
         const past  = days !== null && days < 0;
+        const ticked = enquirySel.has(b.id);
         return `
-        <tr class="table-row border-t border-gray-800 ${sla === 'overdue' ? 'bg-red-500/[0.04]' : ''}">
-          <td class="px-4 py-3">
-            <span class="text-xs font-mono text-gray-400">${escapeHtml(b.bookingReference || (b.id||'').slice(0,8))}</span>
-            ${sla === 'overdue' ? '<span class="ml-1.5 text-[10px] font-bold text-red-400 bg-red-500/15 px-1.5 py-0.5 rounded">LATE</span>' : ''}
+        <tr class="q-row table-row border-t border-gray-800 ${ticked ? 'is-selected' : ''} ${i === enquiryCursor ? 'is-cursor' : ''}" data-id="${b.id}" data-i="${i}">
+          <td class="c-sel pl-4 pr-1 py-3 w-8">
+            <input type="checkbox" class="q-check" ${ticked ? 'checked' : ''} onchange="toggleEnquirySelect('${b.id}', true)"
+                   aria-label="Select enquiry from ${escapeHtml(b.name)}">
           </td>
-          <td class="px-4 py-3">
+          <td class="c-ref px-4 py-3">
+            <span class="text-xs font-mono text-gray-400">${escapeHtml(b.bookingReference || (b.id||'').slice(0,8))}</span>
+          </td>
+          <td class="c-client px-4 py-3">
             <p class="font-medium text-white">${escapeHtml(b.name)}</p>
             <p class="text-xs text-gray-500">${escapeHtml(b.phone || '')}</p>
+            ${urgencyReason(b)}
           </td>
-          <td class="px-4 py-3">
+          <td class="c-event px-4 py-3">
             <p class="text-sm">${escapeHtml(b.eventType || '—')}</p>
             <p class="text-xs text-gray-500 truncate max-w-[180px]" title="${escapeHtml(servicesText(b))}">${escapeHtml(servicesText(b) || '—')}</p>
           </td>
-          <td class="px-4 py-3 text-sm">
+          <td class="c-date px-4 py-3 text-sm">
             ${b.eventDate ? new Date(b.eventDate).toLocaleDateString('en-KE', { day:'numeric', month:'short', year:'numeric' }) : (b.eventSchedule?.mode === 'undecided' ? '<span class="text-gray-400">Not fixed</span>' : '—')}
             ${(b.eventSchedule?.days?.length || 0) > 1 ? `<span class="block text-[11px] text-sky-300 font-medium">+${b.eventSchedule.days.length - 1} more day${b.eventSchedule.days.length > 2 ? 's' : ''}</span>` : ''}
             ${soon ? `<span class="block text-[11px] text-yellow-400 font-medium">in ${days} day${days===1?'':'s'}</span>` : ''}
             ${past ? '<span class="block text-[11px] text-gray-600">past</span>' : ''}
           </td>
-          <td class="px-4 py-3 text-sm text-gray-300">${escapeHtml(BUDGET_TEXT[b.budget] || b.budget || '—')}</td>
-          <td class="px-4 py-3">
+          <td class="c-budget px-4 py-3 text-sm text-gray-300">${escapeHtml(BUDGET_TEXT[b.budget] || b.budget || '—')}</td>
+          <td class="c-recv px-4 py-3">
             <span class="text-xs ${sla === 'overdue' ? 'text-red-400 font-semibold' : 'text-gray-500'}"
                   title="Client got in touch: ${escapeHtml(fullStamp(b.enquiredAt))}">${humanAge(enquiryAgeMs(b))}</span>
             <span class="block text-[11px] text-gray-600 mt-0.5">
@@ -7345,7 +7617,7 @@ async function duplicateMarketingBanner(id) {
             </span>
             ${wasBackfilled(b) ? `<span class="block text-[10px] text-gray-600 mt-0.5" title="Typed in on ${escapeHtml(fullStamp(b.enteredAt))}, after the fact"><i class="fas fa-pen-to-square mr-1"></i>added by hand</span>` : ''}
           </td>
-          <td class="px-4 py-3">
+          <td class="c-status px-4 py-3">
             <select onchange="updateBookingStatus('${b.id}', this.value)" aria-label="Status for ${escapeHtml(b.name)}"
                     class="bg-gray-800 rounded-lg px-2 py-1 text-xs border border-gray-700 focus:border-purple-500 focus:outline-none">
               <option value="pending"   ${b.status==='pending'?'selected':''}>New</option>
@@ -7354,7 +7626,7 @@ async function duplicateMarketingBanner(id) {
               <option value="cancelled" ${b.status==='cancelled'?'selected':''}>Cancelled</option>
             </select>
           </td>
-          <td class="px-4 py-3">
+          <td class="c-actions px-4 py-3">
             <div class="flex gap-1">
               <button type="button" onclick="openEnquiry('${b.id}')" class="text-purple-400 hover:text-purple-300 px-2 py-1 rounded hover:bg-purple-600/10 transition" title="Open enquiry" aria-label="Open enquiry from ${escapeHtml(b.name)}"><i class="fas fa-eye"></i></button>
               <a href="tel:${encodeURIComponent(b.phone||'')}" class="text-green-400 hover:text-green-300 px-2 py-1 rounded hover:bg-green-600/10 transition inline-block" title="Call ${escapeHtml(b.name)}" aria-label="Call ${escapeHtml(b.name)}"><i class="fas fa-phone"></i></a>
@@ -7364,13 +7636,17 @@ async function duplicateMarketingBanner(id) {
         </tr>`;
       }).join('');
 
-      container.innerHTML = enquiryHeader() + (list.length === 0
+      container.innerHTML = enquiryHeader() + enquiryBulkBar() + (list.length === 0
         ? `<div class="bg-gray-900 rounded-xl border border-gray-800">${emptyState(store.bookings.length > 0)}</div>`
         : `<div class="bg-gray-900 rounded-xl border border-gray-800 overflow-hidden">
              <div class="overflow-x-auto table-responsive">
-               <table class="w-full">
-                 <caption class="sr-only">Enquiries received from the website</caption>
+               <table class="w-full q-table" id="enquiryTable">
+                 <caption class="sr-only">Enquiries, ${enquirySort === 'priority' ? 'most urgent first' : 'sorted'}</caption>
                  <thead class="bg-gray-800/50"><tr>
+                   <th scope="col" class="pl-4 pr-1 py-3 w-8">
+                     <input type="checkbox" class="q-check" ${allTicked ? 'checked' : ''} onchange="toggleAllEnquiries(this.checked)"
+                            aria-label="Select all ${list.length} enquiries shown">
+                   </th>
                    <th scope="col" class="px-4 py-3 text-left text-xs font-semibold text-gray-400">Reference</th>
                    <th scope="col" class="px-4 py-3 text-left text-xs font-semibold text-gray-400">Client</th>
                    <th scope="col" class="px-4 py-3 text-left text-xs font-semibold text-gray-400">Event &amp; services</th>
@@ -7391,11 +7667,114 @@ async function duplicateMarketingBanner(id) {
       wireEnquiryToolbar();
     }
 
-    function setBookingView(mode) { bookingViewMode = mode; renderBookings(); }
+    function setBookingView(mode) { bookingViewMode = mode; enquirySel.clear(); enquiryCursor = -1; renderBookings(); }
+
+    // ---- selection & bulk actions ----
+    // Same pattern as Reviews (tick, then act from a sticky bar), so the two
+    // queues are learned once. Status changes here are reversible with Undo,
+    // so they don't ask "are you sure?" — confirmation is kept for Delete,
+    // the one thing that can't be taken back.
+    function enquiryBulkBar() {
+      const n = enquirySel.size;
+      if (!n || bookingViewMode !== 'table') return '';
+      return `
+        <div class="bulkbar" role="region" aria-label="Bulk actions">
+          <strong>${n} selected</strong>
+          <button type="button" class="qbtn primary" onclick="bulkEnquiryStatus('confirmed')"><i class="fas fa-check" aria-hidden="true"></i>Mark confirmed</button>
+          <button type="button" class="qbtn" onclick="bulkEnquiryStatus('completed')"><i class="fas fa-flag-checkered" aria-hidden="true"></i>Mark completed</button>
+          <button type="button" class="qbtn danger" onclick="bulkEnquiryStatus('cancelled')"><i class="fas fa-xmark" aria-hidden="true"></i>Mark cancelled</button>
+          <button type="button" class="qbtn" onclick="exportEnquiriesCsv(true)"><i class="fas fa-file-csv" aria-hidden="true"></i>Export</button>
+          <button type="button" class="qbtn ghost ml-auto" onclick="clearEnquirySelection()">Clear</button>
+        </div>`;
+    }
+    // The table re-renders on every change, which would drop keyboard focus
+    // on the floor; put it back on the control the person just used.
+    function toggleEnquirySelect(id, refocus = false) {
+      enquirySel.has(id) ? enquirySel.delete(id) : enquirySel.add(id);
+      renderBookings();
+      if (refocus) document.querySelector(`.q-row[data-id="${id}"] .q-check`)?.focus();
+    }
+    function toggleAllEnquiries(on) {
+      visibleEnquiries().forEach(b => on ? enquirySel.add(b.id) : enquirySel.delete(b.id));
+      renderBookings();
+      document.querySelector('#enquiryTable thead .q-check')?.focus();
+    }
+    function clearEnquirySelection() { enquirySel.clear(); renderBookings(); }
+
+    const STATUS_WORD = { pending: 'new', confirmed: 'confirmed', completed: 'completed', cancelled: 'cancelled' };
+
+    // Optimistic, all at once, with per-row rollback. One toast for the batch,
+    // carrying an Undo that puts every row back to what it was.
+    async function bulkEnquiryStatus(status, { silent = false, ids = null, before = null } = {}) {
+      const targetIds = ids || [...enquirySel];
+      const prev = before || new Map(targetIds.map(id => [id, store.bookings.find(b => b.id === id)?.status]));
+      const changing = targetIds.filter(id => (typeof status === 'string' ? status : status.get(id)) !== prev.get(id));
+      if (!changing.length) { enquirySel.clear(); renderBookings(); return; }
+      const to = (id) => typeof status === 'string' ? status : status.get(id);
+
+      store.bookings = store.bookings.map(b => changing.includes(b.id) ? { ...b, status: to(b.id) } : b);
+      enquirySel.clear(); updateStats(); updateNotifBadge(); renderBookings();
+
+      const results = await Promise.all(changing.map(id =>
+        apiRequest('PATCH', `/api/admin/bookings/${id}/status`, { status: to(id) }).then(r => [id, r])));
+      const failed = results.filter(([, r]) => r?._error).map(([id]) => id);
+      results.forEach(([id, r]) => { if (!r?._error && r?.data) store.bookings = store.bookings.map(b => b.id === id ? r.data : b); });
+      if (failed.length) {
+        store.bookings = store.bookings.map(b => failed.includes(b.id) ? { ...b, status: prev.get(b.id) } : b);
+        failed.forEach(id => enquirySel.add(id));   // leave the failures ticked, ready to retry
+      }
+      updateStats(); updateNotifBadge(); renderBookings();
+
+      const ok = changing.filter(id => !failed.includes(id));
+      if (failed.length) {
+        Swal.fire({ icon: 'error', title: `${failed.length} could not be updated`,
+          text: `${ok.length} changed. The ${failed.length} that failed are still selected — try again in a moment.`, background: '#18181c', color: '#fff' });
+      }
+      if (silent || !ok.length) return;
+      const word = typeof status === 'string' ? STATUS_WORD[status] : 'updated';
+      const msg = ok.length === 1
+        ? `${store.bookings.find(b => b.id === ok[0])?.name || 'Enquiry'} marked ${word}`
+        : `${ok.length} enquiries marked ${word}`;
+      showToast(msg, 'success', { label: 'Undo', run: () => bulkEnquiryStatus(prev, { silent: true, ids: ok, before: new Map(ok.map(id => [id, to(id)])) }) });
+    }
+
+    // ---- keyboard ----
+    // For the person who clears this queue every morning: the common moves
+    // without reaching for the mouse. Off while typing, while a dialog or the
+    // drawer is open, and on any other screen.
+    function moveEnquiryCursor(delta) {
+      const rows = document.querySelectorAll('#enquiryTable .q-row');
+      if (!rows.length) return;
+      enquiryCursor = Math.max(0, Math.min(rows.length - 1, enquiryCursor + delta));
+      rows.forEach((r, i) => r.classList.toggle('is-cursor', i === enquiryCursor));
+      rows[enquiryCursor].scrollIntoView({ block: 'nearest' });
+    }
+    document.addEventListener('keydown', (e) => {
+      if (currentTab !== 'bookings' || bookingViewMode !== 'table') return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target;
+      if (t.matches?.('input:not([type="checkbox"]):not([type="radio"]), select, textarea, [contenteditable="true"]')) {
+        if (e.key === 'Escape' && t.id === 'enquirySearchInput') t.blur();
+        return;
+      }
+      const drawer = document.getElementById('enquiryDrawer');
+      if (document.querySelector('.swal2-container') || (drawer && !drawer.classList.contains('hidden'))) return;
+      const list = visibleEnquiries();
+      const cur  = list[enquiryCursor];
+      switch (e.key) {
+        case '/': e.preventDefault(); document.getElementById('enquirySearchInput')?.focus(); break;
+        case 'j': moveEnquiryCursor(1); break;
+        case 'k': moveEnquiryCursor(-1); break;
+        case 'x': if (cur) toggleEnquirySelect(cur.id); break;
+        case 'Enter': if (cur && !t.closest?.('button, a')) { e.preventDefault(); openEnquiry(cur.id); } break;
+        case 'c': if (cur && cur.status === 'pending') updateBookingStatus(cur.id, 'confirmed'); break;
+        case 'Escape': if (enquirySel.size) clearEnquirySelection(); break;
+      }
+    });
 
     // ---- CSV export ----
-    function exportEnquiriesCsv() {
-      const list = visibleEnquiries();
+    function exportEnquiriesCsv(selectedOnly = false) {
+      const list = selectedOnly === true ? visibleEnquiries().filter(b => enquirySel.has(b.id)) : visibleEnquiries();
       if (!list.length) { Swal.fire({ icon:'info', title:'Nothing to export', text:'No enquiries match the current filters.', background:'#18181c', color:'#fff' }); return; }
       const cols = [
         ['Reference','bookingReference'], ['Name','name'], ['Phone','phone'], ['Email','email'],
@@ -7492,7 +7871,7 @@ async function duplicateMarketingBanner(id) {
     // Optimistic update with rollback. The previous version fired the request
     // and reported success unconditionally, so a failed save looked identical
     // to a successful one and the UI silently drifted from the database.
-    async function updateBookingStatus(id, status) {
+    async function updateBookingStatus(id, status, { silent = false } = {}) {
       const before = store.bookings.find(b => b.id === id);
       if (!before || before.status === status) return;
 
@@ -7508,7 +7887,11 @@ async function duplicateMarketingBanner(id) {
         return;
       }
       if (result?.data) store.bookings = store.bookings.map(b => b.id === id ? result.data : b);
-      showToast(`Marked as ${status}`, 'success');
+      if (silent) return;
+      // The status select commits on change, so a slip of the keyboard or a
+      // scroll wheel over it is a real status change. Undo makes that cheap.
+      showToast(`${before.name || 'Enquiry'} marked ${STATUS_WORD[status] || status}`, 'success',
+        { label: 'Undo', run: () => updateBookingStatus(id, before.status, { silent: true }) });
     }
 
     async function deleteBooking(id) {
@@ -10408,7 +10791,54 @@ info@lawiesounds.co.ke | WhatsApp: +254 700 000 000</pre>
     }
 
     // ==================== SWITCH TAB & CLOSE MODAL ====================
-    function switchTab(tab) { currentTab = tab; document.querySelectorAll('.tab-btn').forEach(btn => { btn.classList.remove('tab-active', 'border-purple-500', 'text-purple-400'); btn.classList.add('border-transparent'); }); const activeBtn = document.querySelector(`.tab-btn[data-tab="${tab}"]`); if (activeBtn) { activeBtn.classList.add('tab-active', 'border-purple-500', 'text-purple-400'); activeBtn.classList.remove('border-transparent'); } if (tab === 'dashboard') renderDashboard(); else if (tab === 'events') renderEvents(); else if (tab === 'services') renderServices(); else if (tab === 'gallery') renderGallery(); else if (tab === 'work') renderWork(); else if (tab === 'albums') renderAlbums(); else if (tab === 'reviews') renderReviews(); else if (tab === 'marketing') renderMarketing(); else if (tab === 'posters') { marketingUI.view = 'posters'; currentTab = 'marketing'; renderMarketing(); } else if (tab === 'bookings') renderBookings(); else if (tab === 'incidents') renderIncidents(); else if (tab === 'employees') renderEmployees(); else if (tab === 'payroll') renderPayroll(); else if (tab === 'analytics') { destroyAnalyticsCharts(); renderAnalytics(); } else if (tab === 'training') renderTraining(); else if (tab === 'beta') renderBeta(); else if (tab === 'updates') renderUpdates(); }
+    // ── Navigation state ──────────────────────────────────────────────
+    // The section lives in the URL (?tab=…), so a refresh keeps your place,
+    // Back goes back, and "look at the enquiries" can be sent as a link.
+    const NAV_GROUP = { bookings:'Work', events:'Work', reviews:'Work', incidents:'Work',
+      services:'Website', gallery:'Website', work:'Website', albums:'Website', marketing:'Website', posters:'Website',
+      analytics:'Business', employees:'Business', payroll:'Business',
+      training:'Help', beta:'Help', updates:'Help' };
+
+    function setNavState(tab, { push = false, focus = false } = {}) {
+      const key = tab === 'posters' ? 'marketing' : tab;
+      let label = 'Today';
+      document.querySelectorAll('.tab-btn').forEach(a => {
+        const on = a.dataset.tab === key;
+        if (on) { a.setAttribute('aria-current', 'page'); label = a.querySelector('span')?.textContent || label; }
+        else a.removeAttribute('aria-current');
+      });
+      document.getElementById('crumbGroup').textContent = NAV_GROUP[key] || '';
+      document.getElementById('crumbPage').textContent = label;
+      document.title = `${label} · Lawie Sounds admin`;
+      const url = new URL(location.href);
+      if (url.searchParams.get('tab') !== key) {
+        url.searchParams.set('tab', key);
+        history[push ? 'pushState' : 'replaceState']({ tab: key }, '', url);
+      }
+      closeNav();
+      // Move focus to the new content so keyboard and screen-reader users
+      // land where the change happened, not back at the top of the sidebar.
+      if (focus) document.getElementById('sectionContent')?.focus({ preventScroll: true });
+    }
+
+    function openNav() {
+      const side = document.getElementById('sideNav');
+      side.classList.add('open');
+      document.getElementById('navScrim').hidden = false;
+      document.getElementById('navOpen').setAttribute('aria-expanded', 'true');
+      (side.querySelector('[aria-current="page"]') || document.getElementById('navClose'))?.focus();
+    }
+    function closeNav() {
+      const side = document.getElementById('sideNav');
+      if (!side?.classList.contains('open')) return;
+      side.classList.remove('open');
+      document.getElementById('navScrim').hidden = true;
+      const btn = document.getElementById('navOpen');
+      btn.setAttribute('aria-expanded', 'false');
+      btn.focus();
+    }
+
+    function switchTab(tab, opts = {}) { currentTab = tab; setNavState(tab, opts); if (tab === 'dashboard') renderDashboard(); else if (tab === 'events') renderEvents(); else if (tab === 'services') renderServices(); else if (tab === 'gallery') renderGallery(); else if (tab === 'work') renderWork(); else if (tab === 'albums') renderAlbums(); else if (tab === 'reviews') renderReviews(); else if (tab === 'marketing') renderMarketing(); else if (tab === 'posters') { marketingUI.view = 'posters'; currentTab = 'marketing'; renderMarketing(); } else if (tab === 'bookings') renderBookings(); else if (tab === 'incidents') renderIncidents(); else if (tab === 'employees') renderEmployees(); else if (tab === 'payroll') renderPayroll(); else if (tab === 'analytics') { destroyAnalyticsCharts(); renderAnalytics(); } else if (tab === 'training') renderTraining(); else if (tab === 'beta') renderBeta(); else if (tab === 'updates') renderUpdates(); }
     function closeModal() { document.getElementById('formModal').classList.add('hidden'); currentEditId = null; }
     function logout() { localStorage.removeItem('lawie_admin_session'); sessionStorage.removeItem('lawie_admin_session'); window.location.href = 'login.html?logout=1'; }
 
@@ -10449,6 +10879,14 @@ info@lawiesounds.co.ke | WhatsApp: +254 700 000 000</pre>
       };
       (HIDDEN_TABS_BY_ROLE[role] || [])
         .forEach(id => document.getElementById(id)?.classList.add('hidden'));
+      // A group whose every item is hidden for this role loses its heading
+      // too, rather than leaving a label over nothing.
+      document.querySelectorAll('.side-nav ul').forEach(ul => {
+        const empty = ![...ul.querySelectorAll('.nav-item')].some(a => !a.classList.contains('hidden'));
+        ul.hidden = empty;
+        const head = document.getElementById(ul.getAttribute('aria-labelledby'));
+        if (head) head.hidden = empty;
+      });
     }
 
     async function init() {
@@ -10463,9 +10901,24 @@ info@lawiesounds.co.ke | WhatsApp: +254 700 000 000</pre>
       updateNotifBadge();
       updateBadge();
       startAutoRefresh();
-      document.getElementById('notifBtn')?.addEventListener('click', () => switchTab('bookings'));
+      // The bell leads to the work, sorted most-urgent first.
+      document.getElementById('notifBtn')?.addEventListener('click', () => { enquirySort = 'priority'; switchTab('bookings', { push: true, focus: true }); });
 
-      document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+      // Nav items are real links (middle-click / ctrl-click opens a section in
+      // a new tab); a plain click switches in place.
+      document.querySelectorAll('.tab-btn').forEach(a => a.addEventListener('click', (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+        e.preventDefault();
+        switchTab(a.dataset.tab, { push: true, focus: true });
+      }));
+      window.addEventListener('popstate', () => {
+        const t = new URLSearchParams(location.search).get('tab');
+        switchTab(validTabs.includes(t) ? t : 'dashboard');
+      });
+      document.getElementById('navOpen')?.addEventListener('click', openNav);
+      document.getElementById('navClose')?.addEventListener('click', closeNav);
+      document.getElementById('navScrim')?.addEventListener('click', closeNav);
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeNav(); });
 
       // Belt and braces. Every button in this file is now type="button", but a
       // future one added without it would submit this form and reload the page,

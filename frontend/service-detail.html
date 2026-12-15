@@ -24,230 +24,102 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/css/lightgallery.min.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/css/lg-zoom.min.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/css/lg-thumbnail.min.css">
   <script src="https://cdn.tailwindcss.com"></script>
 
   <link rel="stylesheet" href="/css/theme.css?v=2026-12-14">
-  <link rel="stylesheet" href="/css/app.css?v=2026-12-12">
+  <link rel="stylesheet" href="/css/app.css?v=2026-12-15">
 
   <style>
     /* ══════════════════════════════════════════════════════════════
-       SERVICE PAGE ONLY
-       The full-bleed hero and the package cards. Everything else —
-       header, footer, FAQ, reviews, buttons, timestamps — comes from
-       /css/app.css.
+       ONE SERVICE — what it is, what is included, a few photos, and
+       two ways forward: see the gallery, or book it.
        ══════════════════════════════════════════════════════════════ */
-    .svc-hero { position: relative; min-height: min(74vh, 620px); display: flex; align-items: flex-end; overflow: hidden; }
+    .svc-hero { position: relative; min-height: min(62vh, 520px); display: flex; align-items: flex-end; overflow: hidden; }
     .svc-hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
     .svc-hero::after {
       content: ''; position: absolute; inset: 0; z-index: 1;
-      background:
-        radial-gradient(110% 80% at 10% 100%, rgba(212,175,55,.14), transparent 60%),
-        linear-gradient(180deg, rgba(11,11,13,.55) 0%, rgba(11,11,13,.72) 45%, rgba(11,11,13,.97) 100%);
+      background: linear-gradient(180deg, rgba(11,11,13,.35) 0%, rgba(11,11,13,.65) 50%, rgba(11,11,13,.97) 100%);
     }
-    .svc-hero .inner { position: relative; z-index: 2; width: 100%; padding: 120px 0 44px; }
-    .svc-hero h1 { font-size: clamp(32px, 6vw, 60px); font-weight: 800; line-height: 1.02; margin: 14px 0 0; }
+    .svc-hero .inner { position: relative; z-index: 2; width: 100%; padding: 96px 0 36px; }
+    .svc-hero h1 { font-size: clamp(34px, 6vw, 60px); font-weight: 800; line-height: 1.04; margin: 8px 0 0; }
+    .svc-hero .lead { margin: 14px 0 0; max-width: 56ch; font-size: 18px; line-height: 1.6; color: var(--ivory); }
 
-    /* Packages. Cheapest first, and the entry option is what a visitor
-       meets — a client with a small event who sees a large figure first
-       leaves without asking, and that loss leaves no trace anywhere. */
-    .pkg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); gap: 18px; max-width: 1000px; margin-inline: auto; }
-    .pkg-card {
-      display: flex; flex-direction: column; padding: 26px 24px;
-      border-radius: var(--r-lg); background: var(--card); border: 1.5px solid var(--line);
-      transition: transform .3s cubic-bezier(.2,.8,.3,1), border-color .3s, box-shadow .3s;
-    }
-    .pkg-card:hover { transform: translateY(-6px); border-color: var(--gold-line); box-shadow: var(--sh-3); }
-    .pkg-card.popular { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), var(--sh-gold); }
-    .pkg-card h3 { font-size: 18.5px; font-weight: 700; margin: 0; }
-    .pkg-price { font-family: var(--font-display); font-size: 27px; font-weight: 800; color: var(--gold); margin: 14px 0 18px; line-height: 1; }
-    .pkg-price small { font-size: 13px; font-weight: 500; color: var(--text-faint); font-family: 'Inter', sans-serif; }
-    .pkg-feats { list-style: none; margin: 0 0 22px; padding: 0; display: grid; gap: 9px; flex: 1; }
-    .pkg-feats li { display: flex; gap: 9px; align-items: flex-start; font-size: 15px; color: var(--text-muted); line-height: 1.5; }
-    .pkg-feats i { color: var(--live); font-size: 12px; margin-top: 3px; flex: none; }
+    .back-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 16px; font-weight: 700; color: var(--gold); text-decoration: none; }
+    .back-link:hover { text-decoration: underline; text-underline-offset: 4px; }
 
-    .budget-note {
-      max-width: 640px; margin: 0 auto 32px; padding: 14px 20px; text-align: center;
-      border-radius: var(--r-md); background: var(--gold-soft); border: 1px solid var(--gold-line);
-    }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+    @media (max-width: 520px) { .actions .btn { flex: 1 1 100%; } }
 
-    .feat-card { padding: 24px; border-radius: var(--r-lg); background: var(--card); border: 1px solid var(--line); }
-    .feat-card .ic { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: var(--gold-soft); border: 1px solid var(--gold-line); color: var(--gold); font-size: 18px; }
-    .feat-card h3 { font-size: 16px; font-weight: 700; margin: 16px 0 6px; }
-    .feat-card p { margin: 0; font-size: 15px; color: var(--text-muted); line-height: 1.6; }
+    .block { padding-top: clamp(40px, 6vw, 64px); }
+    .block h2 { font-size: clamp(24px, 3.4vw, 32px); font-weight: 800; margin: 0 0 16px; }
+    .about p { margin: 0 0 14px; font-size: 18px; line-height: 1.7; color: var(--text-soft); max-width: 68ch; }
 
-    .masonry { columns: 4; column-gap: 12px; }
-    @media (max-width: 1024px) { .masonry { columns: 3; } }
-    @media (max-width: 640px)  { .masonry { columns: 2; } }
-    .masonry a { display: block; break-inside: avoid; margin-bottom: 12px; border-radius: var(--r-md); overflow: hidden; background: #0a0a13; position: relative; }
-    .masonry img { width: 100%; display: block; transition: transform .6s; }
-    .masonry a:hover img { transform: scale(1.05); }
+    .included { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
+    .included li { display: flex; gap: 12px; align-items: flex-start; font-size: 17px; line-height: 1.5; color: var(--text-soft); }
+    .included i { color: var(--gold); margin-top: 4px; flex: none; }
+
+    .pkg-list { display: grid; gap: 10px; max-width: 760px; }
+    .pkg-row { border: 1.5px solid var(--line); border-radius: var(--r-md); background: var(--card); }
+    .pkg-row summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 18px; min-height: 56px; }
+    .pkg-row summary::-webkit-details-marker { display: none; }
+    .pkg-row b { font-size: 17px; }
+    .pkg-row .price { font-weight: 800; color: var(--gold); white-space: nowrap; }
+    .pkg-row ul { margin: 0; padding: 0 18px 16px 38px; color: var(--text-muted); font-size: 15.5px; line-height: 1.6; }
+
+    .peek { display: grid; gap: 10px; grid-template-columns: repeat(3, 1fr); }
+    @media (min-width: 1024px) { .peek { grid-template-columns: repeat(6, 1fr); } }
+    .peek a { display: block; aspect-ratio: 1 / 1; overflow: hidden; border-radius: var(--r-md); background: #111; }
+    .peek img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .6s var(--ease); }
+    .peek a:hover img { transform: scale(1.05); }
+
+    .closing { padding-top: clamp(40px, 6vw, 64px); padding-bottom: 72px; }
   </style>
 </head>
 <body>
 
-<a href="#pageContent" class="sr-only focus:not-sr-only skip-link">Skip to main content</a>
-
-<!-- ══════════════ ANNOUNCEMENT BAR (admin-controlled) ══════════════ -->
-<div id="announce" class="announce" hidden>
-  <div class="wrap" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-block:11px">
-    <span style="font-size:18px" aria-hidden="true">🎉</span>
-    <p id="announceMsg" style="margin:0;flex:1;min-width:200px;font-size:14.5px;font-weight:700;line-height:1.4"></p>
-    <span id="announceEnds" style="font-size:12px;font-weight:800;letter-spacing:.04em;opacity:.75"></span>
-    <a id="announceCta" href="/book" class="btn btn-sm cta">Claim offer <i class="fas fa-arrow-right" style="font-size:11px" aria-hidden="true"></i></a>
-    <button id="announceClose" aria-label="Dismiss this announcement" style="background:none;border:0;font-size:24px;line-height:1;cursor:pointer;color:inherit;opacity:.6;padding:0 4px">&times;</button>
-  </div>
-</div>
-
-<!-- ══════════════ HEADER ══════════════ -->
 <header class="site-header" id="header">
   <div class="wrap bar">
     <a href="/" class="brand" aria-label="Lawie Sounds — home">
-      <img src="/IMAGES/LOGO/2.jpg" width="46" height="46" alt="" fetchpriority="high">
-      <span>
-        <span class="brand-name">LAWIE <span class="gold">SOUNDS</span></span>
-        <span class="brand-sub">Turning moments into memories</span>
-      </span>
+      <img src="/IMAGES/LOGO/2.jpg" width="46" height="46" alt="">
+      <span class="brand-name">LAWIE <span class="gold">SOUNDS</span></span>
     </a>
-
-    <nav class="nav-desktop" aria-label="Main navigation">
+    <nav class="nav-simple" aria-label="Main">
       <a class="nav-link" href="/services">Services</a>
       <a class="nav-link" href="/gallery">Gallery</a>
-      <a class="nav-link" href="/reviews" data-sheet="reviews">Reviews</a>
-      <a class="nav-link" href="/contact" data-sheet="contact">Contact</a>
     </nav>
-
-    <div class="bar-actions">
-      <a href="tel:+254703925826" class="bar-phone"><i class="fas fa-phone-alt" aria-hidden="true"></i>0703 925 826</a>
-      <a href="/book" class="btn btn-primary btn-sm bar-book"><i class="fas fa-calendar-check" aria-hidden="true"></i>Book now</a>
-      <button type="button" id="menuBtn" class="menu-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="siteMenu">
-        <span class="burger" aria-hidden="true"><span></span><span></span><span></span></span>
-        <span class="menu-label">Menu</span>
-      </button>
-    </div>
   </div>
-
-  <!-- Phones and tablets: the four destinations stay visible (NN/g) -->
-  <nav class="tabstrip" aria-label="Quick links">
-    <a href="/services">Services</a>
-    <a href="/gallery">Gallery</a>
-    <a href="/reviews" data-sheet="reviews">Reviews</a>
-    <a href="/contact" data-sheet="contact">Contact</a>
-  </nav>
 </header>
 
-  <!-- ==================== MAIN CONTENT ==================== -->
-  <main id="pageContent">
-    <!-- Skeleton while loading. Sized close to the real thing so the page
-         does not jump when the content arrives. -->
-    <div id="skeletonHero" class="skel" style="height:min(74vh,620px);border-radius:0"></div>
-    <div class="wrap" style="padding-block:56px;display:grid;gap:22px" id="skeletonBody">
-      <div class="skel" style="height:120px"></div>
-      <div class="pkg-grid">
-        <div class="skel" style="height:340px"></div>
-        <div class="skel" style="height:340px"></div>
-        <div class="skel" style="height:340px"></div>
-      </div>
-    </div>
-  </main>
+<main id="pageContent">
+  <div id="skeletonHero" class="skel" style="height:min(62vh,520px);border-radius:0"></div>
+  <div class="wrap" style="padding-block:48px;display:grid;gap:18px" id="skeletonBody">
+    <div class="skel" style="height:120px"></div>
+    <div class="skel" style="height:180px"></div>
+  </div>
+</main>
 
-<footer class="site-footer">
+<footer class="simple-foot">
   <div class="wrap">
-    <div class="foot-grid">
-      <div>
-        <a href="/" class="brand">
-          <img src="/IMAGES/LOGO/2.jpg" width="46" height="46" loading="lazy" alt="">
-          <span><span class="brand-name">LAWIE <span class="gold">SOUNDS</span></span></span>
-        </a>
-        <p class="foot-tagline">Turning moments into memories.</p>
-        <div class="foot-social">
-          <a href="https://instagram.com/lawie_sounds" target="_blank" rel="noopener noreferrer" aria-label="Lawie Sounds on Instagram"><i class="fab fa-instagram" aria-hidden="true"></i></a>
-          <a href="https://facebook.com/lawie.sounds" target="_blank" rel="noopener noreferrer" aria-label="Lawie Sounds on Facebook"><i class="fab fa-facebook" aria-hidden="true"></i></a>
-          <a href="https://www.tiktok.com/@djlawie" target="_blank" rel="noopener noreferrer" aria-label="Lawie Sounds on TikTok"><i class="fab fa-tiktok" aria-hidden="true"></i></a>
-          <a href="/wa" aria-label="Message Lawie Sounds on WhatsApp"><i class="fab fa-whatsapp" aria-hidden="true"></i></a>
-        </div>
-      </div>
-
-      <details class="foot-acc" open>
-        <summary><h4>Explore</h4><i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
-        <div class="foot-links">
-          <a href="/services">Services</a>
-          <a href="/gallery">Gallery</a>
-          <a href="/book">Book now</a>
-          <a href="/review">Leave a review</a>
-        </div>
-      </details>
-
-      <details class="foot-acc" open>
-        <summary><h4>Popular</h4><i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
-        <div class="foot-links" id="footerServices">
-          <a href="/s/dj-mc-services">DJ &amp; MC Services</a>
-          <a href="/s/public-address">Public Address Systems</a>
-          <a href="/s/power-lighting">Power &amp; Lighting</a>
-          <a href="/s/led-screens">LED Screens</a>
-          <a href="/s/photography">Photography</a>
-        </div>
-      </details>
-
-      <div>
-        <h4>Contact</h4>
-        <div class="foot-links">
-          <a href="tel:+254703925826"><i class="fas fa-phone-alt gold" style="width:22px" aria-hidden="true"></i>0703 925 826</a>
-          <a href="tel:+254733925826"><i class="fas fa-mobile-screen gold" style="width:22px" aria-hidden="true"></i>0733 925 826</a>
-          <a href="mailto:Lawiesounds@gmail.com"><i class="fas fa-envelope gold" style="width:22px" aria-hidden="true"></i>Lawiesounds@gmail.com</a>
-          <span style="color:var(--text-muted);font-size:16px"><i class="fas fa-location-dot gold" style="width:22px" aria-hidden="true"></i>Nyeri, Kenya</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="foot-bottom">
-      <p style="margin:0">&copy; <span id="year">2026</span> Lawie Sounds. All rights reserved.</p>
-      <p style="margin:0">Site by <a href="https://www.linkedin.com/in/kelvin-ndegwa-409832289" target="_blank" rel="noopener noreferrer author" class="gold" style="font-size:14px">Kelvin Ndegwa</a></p>
-    </div>
+    &copy; <span id="year">2026</span> Lawie Sounds · <a href="tel:+254703925826">0703 925 826</a>
   </div>
 </footer>
 
-<!-- Desktop floating actions -->
-<div class="floating-actions">
-  <a href="/call" aria-label="Call Lawie Sounds"><i class="fas fa-phone-alt" aria-hidden="true"></i></a>
-  <a href="/wa" style="background:var(--wa);color:#04220f" aria-label="Message Lawie Sounds on WhatsApp"><i class="fab fa-whatsapp" style="font-size:22px" aria-hidden="true"></i></a>
-  <button id="toTop" aria-label="Back to top"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
-</div>
+<script src="/js/site.js?v=2026-12-14"></script>
+<script>
+(() => {
+  'use strict';
 
-<!-- Mobile thumb-zone action bar. The three things anyone actually wants
-     from a phone, in the part of the screen a thumb reaches. -->
-<div class="mobile-bar">
-  <a href="/call" style="background:rgba(247,242,232,.08);color:#fff;border:1px solid var(--line-hi)"><i class="fas fa-phone-alt" aria-hidden="true"></i>Call</a>
-  <a href="/wa" style="background:var(--wa);color:#04220f"><i class="fab fa-whatsapp" style="font-size:18px" aria-hidden="true"></i>WhatsApp</a>
-  <a href="/book"><i class="fas fa-calendar-check" aria-hidden="true"></i>Book now</a>
-</div>
+  // /s/... paths are not matched by the shared nav highlighting, so mark
+  // the section this page belongs to. Registered after site.js's own
+  // DOMContentLoaded handler, so it runs after it.
+  document.addEventListener('DOMContentLoaded', () => {
+    if (!location.pathname.startsWith('/s/')) return;
+    const a = document.querySelector('.nav-simple a[href="/services"]');
+    if (a) { a.classList.add('active'); a.setAttribute('aria-current', 'page'); }
+  });
 
-  <script src="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/lightgallery.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script>
-  <script src="/js/site.js?v=2026-12-14"></script>
-
-  <script>
-  // ============================================================
-  // SERVICE DETAIL PAGE — pulls live data from /api/services/:slug
-  // Falls back to embedded SERVICES_DATA if API is unavailable
-  // ============================================================
-
-  // The page used to carry a hardcoded copy of every service — packages,
-  // features, FAQs and prices — and merged it in whenever the API returned a
-  // service without them. Production had exactly that shape, so almost every
-  // price a visitor read came from this file rather than from the database,
-  // and the owner editing a price in the dashboard changed nothing on the
-  // page. That content now lives in the database (see
-  // database/migrations/seed-services-content.js) and this page renders what
-  // the API returns, or says plainly that it could not load it.
-  //
-  // Images are the one thing still held here: they are files committed to the
-  // repo, not rows, so a slug-to-file map is the source of truth rather than a
-  // second copy of one.
-
+  // Images are files committed to the repo, so a slug-to-file map is the
+  // source of truth for services the dashboard has no photograph for yet.
   const IMG_FALLBACK = {
     'dj-mc-services':  '/IMAGES/DJ%20and%20MC%20Services/1.jpg',
     'led-screens':     '/IMAGES/LED%20Screens/1.jpg',
@@ -259,426 +131,144 @@
     'drone-services':  '/IMAGES/Drone/1.jpg',
     'public-address':  '/IMAGES/Public%20Address%20Systems/1.jpg',
   };
-
-  // Local gallery fallback images by service slug
-  const GALLERY_FALLBACK = {
-    'dj-mc-services': Array.from({length:6}, (_,i) => ({ imageUrl:`/IMAGES/DJ%20and%20MC%20Services/${i+1}.jpg`, title:`DJ & MC — Shot ${i+1}` })),
-    'led-screens':    Array.from({length:4}, (_,i) => ({ imageUrl:`/IMAGES/LED%20Screens/${i+1}.jpg`,             title:`LED Screen — Shot ${i+1}` })),
-    'power-lighting': Array.from({length:4}, (_,i) => ({ imageUrl:`/IMAGES/Power%20%26%20Lighting/${i+1}.jpg`,    title:`Lighting — Shot ${i+1}` })),
-    'pyrotechnics':   Array.from({length:2}, (_,i) => ({ imageUrl:`/IMAGES/Pyrotechnics/${i+1}.jpg`,              title:`Pyrotechnics — Shot ${i+1}` })),
-    'photography':    Array.from({length:8}, (_,i) => ({ imageUrl:`/IMAGES/Photography/${i+1}.jpg`,               title:`Photography — Shot ${i+1}` })),
-    'live-streaming': Array.from({length:5}, (_,i) => ({ imageUrl:`/IMAGES/Live%20Streaming%20%26%20Media/${i+1}.jpg`, title:`Live Stream — Shot ${i+1}` })),
-    '360-booth':      Array.from({length:4}, (_,i) => ({ imageUrl:`/IMAGES/360%20Booth/${i+1}.jpg`,               title:`360 Booth — Shot ${i+1}` })),
-    'drone-services': Array.from({length:2}, (_,i) => ({ imageUrl:`/IMAGES/Drone/${i+1}.jpg`,                     title:`Drone Aerial — Shot ${i+1}` })),
-    'public-address': Array.from({length:5}, (_,i) => ({ imageUrl:`/IMAGES/Public%20Address%20Systems/${i+1}.jpg`, title:`PA System — Shot ${i+1}` })),
+  const GALLERY_COUNT = { 'dj-mc-services':6, 'led-screens':4, 'power-lighting':4, 'pyrotechnics':2, 'photography':8, 'live-streaming':5, '360-booth':4, 'drone-services':2, 'public-address':5 };
+  const localPhotos = (slug) => {
+    const first = IMG_FALLBACK[slug];
+    if (!first) return [];
+    const dir = first.slice(0, first.lastIndexOf('/'));
+    return Array.from({ length: GALLERY_COUNT[slug] || 1 }, (_, i) => ({ imageUrl: `${dir}/${i + 1}.jpg`, type: 'image' }));
   };
 
-  function escHtml(s) {
-    return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
-  }
-  function fmtKES(n) { return Number(n).toLocaleString('en-KE'); }
-  function stars(n) { const r = Math.round(Math.max(0,Math.min(5,n||5))); return '★'.repeat(r) + '☆'.repeat(5-r); }
+  const { esc, mediaSrc } = window.LS;
+  const fmtKES = (n) => Number(n).toLocaleString('en-KE');
 
-  // /s/<slug> is a REWRITE, not a redirect: the address bar keeps /s/drone-services
-  // and the query string this page used to read is empty, so every short URL —
-  // which is what the services grid, the homepage footer, the sitemap and every
-  // link ever shared point at — fell through to the default and rendered DJ &
-  // MC Services under the wrong heading. The path is checked first because it
-  // is the canonical form; ?service= stays supported for older links.
+  // /s/<slug> is a rewrite, so the slug is read from the path first;
+  // ?service= stays supported for older links.
   function getSlugFromUrl() {
     const fromPath = location.pathname.match(/^\/s\/([^/]+)/);
     if (fromPath) return decodeURIComponent(fromPath[1]);
     const fromQuery = new URLSearchParams(location.search).get('service');
     if (fromQuery) return fromQuery;
-    // No slug at all is a mis-typed address, not a request for one particular
-    // service. Send them to the list rather than guessing.
     location.replace('/services');
     return '';
   }
 
-  // Start fetching the moment this script is parsed, rather than waiting for
-  // DOMContentLoaded.
-  //
-  // This page loads eleven render-blocking third-party resources — the Tailwind
-  // CDN bundle, Font Awesome, Google Fonts and six lightGallery files — and
-  // DOMContentLoaded does not fire until they are all down. init() then started
-  // the API call, so the request the page actually needs was queued BEHIND every
-  // CDN round trip. Measured during the audit: on a cold cache the page sat
-  // visibly empty, intermittently for several seconds. On Kenyan mobile data
-  // that gap is considerably worse.
-  //
-  // Kicking the fetch off here lets it run in parallel with those downloads.
-  // Nothing else changes: init() awaits this same promise.
-  const _servicePreload = (() => {
-    try {
-      const slug = getSlugFromUrl();
-      if (!slug) return Promise.resolve(null);
-      return fetch(`/api/services/${encodeURIComponent(slug)}`)
-        .then(r => (r.ok ? r.json() : null))
-        .then(j => (j && j.success && j.data ? j.data : null))
-        .catch(() => null);
-    } catch { return Promise.resolve(null); }
-  })();
+  // Start the request as soon as the script is parsed, in parallel with
+  // the CDN stylesheets, instead of after DOMContentLoaded.
+  const SLUG = getSlugFromUrl();
+  const servicePromise = SLUG
+    ? fetch(`/api/services/${encodeURIComponent(SLUG)}`).then(r => (r.ok ? r.json() : null)).then(j => (j?.success ? j.data : null)).catch(() => null)
+    : Promise.resolve(null);
+  const photosPromise = SLUG
+    ? fetch(`/api/gallery?service=${encodeURIComponent(SLUG)}&limit=6`).then(r => (r.ok ? r.json() : null)).then(j => (j?.data || []).filter(g => g.imageUrl)).catch(() => [])
+    : Promise.resolve([]);
 
   async function fetchService(slug) {
-    // Use the in-flight preload when it is for this same slug.
-    try {
-      const pre = await _servicePreload;
-      if (pre && (pre.slug === slug || pre.id === slug)) return pre;
-    } catch {}
-    try {
-      const res = await fetch(`/api/services/${encodeURIComponent(slug)}`);
-      if (res.ok) {
-        const json = await res.json();
-        if (json.success && json.data) return json.data;
-      }
-    } catch {}
-    // Fallback to all-services list
+    const pre = await servicePromise;
+    if (pre) return pre;
+    // Fall back to the list endpoint before giving up.
     try {
       const res = await fetch('/api/services');
       if (res.ok) {
         const json = await res.json();
-        const found = (json.data || []).find(s => s.slug === slug || s.id === slug);
-        if (found) return found;
+        return (json.data || []).find(s => s.slug === slug || s.id === slug) || null;
       }
     } catch {}
     return null;
   }
 
-  async function fetchGalleryForService(slug) {
-    try {
-      const res = await fetch('/api/gallery');
-      if (res.ok) {
-        const json = await res.json();
-        const items = (json.data || []).filter(g =>
-          g.serviceSlug === slug || g.service_slug === slug
-        );
-        if (items.length) return items;
-      }
-    } catch {}
-    return GALLERY_FALLBACK[slug] || [];
-  }
+  const featureLabel = (f) => (typeof f === 'string' ? f : (f && (f.title || f.desc)) || '');
 
-  // Filter on the server. This used to download every review in the database
-  // and discard almost all of them in the browser — fine at zero rows, quietly
-  // expensive at a few hundred, and it defeats the point of paginating.
-  async function fetchReviewsForService(serviceId) {
-    try {
-      const res = await fetch(`/api/reviews?service=${encodeURIComponent(serviceId)}&limit=6`);
-      if (res.ok) return (await res.json()).data || [];
-    } catch {}
-    return [];
-  }
-
-  // ── Shared helpers ────────────────────────────────────────────────
-  // The header, footer, reveals, announcement bar and every "how long
-  // ago" come from /js/site.js, so this file is only the service page.
-  const LSx = window.LS;
-  const observeReveal = () => LSx.observeReveals();
-
-  // ── Render the full page ──
-  function render(service, galleryItems, reviews) {
-    const slug       = service.slug || service.id;
-    const name       = service.name || 'Service';
-    const shortDesc  = service.shortDesc  || service.short_desc  || '';
-    const longDesc   = service.longDesc   || service.long_desc   || shortDesc;
-    const packages   = service.packages  || [];
-    const features   = service.features  || [];
-    const faqs       = service.faqs      || [];
-    const category   = service.category  || 'Service';
-    const mainImage  = (service.mainImage && !service.mainImage.includes('placehold')) ? service.mainImage : (IMG_FALLBACK[slug] || '/IMAGES/LOGO/2.jpg');
+  function render(service, photos) {
+    const slug      = service.slug || service.id;
+    const name      = service.name || 'Service';
+    const shortDesc = service.shortDesc || service.short_desc || '';
+    const longDesc  = service.longDesc  || service.long_desc  || '';
+    const features  = (service.features || []).map(featureLabel).filter(Boolean);
+    const packages  = [...(service.packages || [])].sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity));
+    const priceMode = service.priceDisplay || 'from';
+    const mainImage = (service.mainImage && !service.mainImage.includes('placehold')) ? service.mainImage : (IMG_FALLBACK[slug] || '/IMAGES/LOGO/2.jpg');
+    const galleryUrl = `/s/${encodeURIComponent(slug)}/gallery`;
     const bookUrl    = `/book?service=${encodeURIComponent(slug)}`;
 
-    // Update head meta
+    // ── Head ──
     document.getElementById('pageTitle').textContent = `${name} in Nyeri & Across Kenya | Lawie Sounds`;
     document.getElementById('metaDesc').setAttribute('content', shortDesc);
     document.getElementById('ogTitle').setAttribute('content', `${name} | Lawie Sounds`);
     document.getElementById('ogDesc').setAttribute('content', shortDesc);
-
-    // Every "Get a quote" on this page carries the service with it, so the
-    // booking form opens with it already ticked and the client never
-    // re-enters what they have just spent two minutes reading about.
-    document.querySelectorAll('a[href="/book"]').forEach(a => { a.href = bookUrl; });
-
-    // Every service is reachable at two URLs — the readable /s/<slug> and
-    // the query form the page is actually served from. Point the canonical
-    // at the short one so search engines index a single address per
-    // service instead of splitting the ranking between two.
     const canonical = `https://lawiesounds.com/s/${encodeURIComponent(slug)}`;
     document.getElementById('canonicalLink').setAttribute('href', canonical);
     document.getElementById('ogUrl')?.setAttribute('content', canonical);
-    if (history.replaceState && location.pathname !== `/s/${slug}`) {
-      // Keeps the address bar shareable without a reload, so a client who
-      // copies the URL from here gets the short form too.
-      history.replaceState(null, '', `/s/${encodeURIComponent(slug)}`);
-    }
+    if (history.replaceState && location.pathname !== `/s/${slug}`) history.replaceState(null, '', `/s/${encodeURIComponent(slug)}`);
 
-    // ── Drone-specific trust badges ──
-    const droneCallout = slug === 'drone-services' ? `
-      <div style="display:flex;flex-wrap:wrap;gap:9px;margin-top:22px">
-        <span class="chip chip-gold"><i class="fas fa-id-card" aria-hidden="true"></i>KCAA licensed pilot</span>
-        <span class="chip chip-live"><i class="fas fa-shield-halved" aria-hidden="true"></i>Fully insured</span>
-        <span class="chip"><i class="fas fa-video gold" aria-hidden="true"></i>4K Ultra HD</span>
-        <span class="chip"><i class="fas fa-file-lines gold" aria-hidden="true"></i>Permits handled</span>
-      </div>` : '';
+    // ── About ── the long description, split into paragraphs. Shown
+    // only when it says more than the line already in the hero.
+    const paras = longDesc && longDesc !== shortDesc
+      ? longDesc.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean)
+      : [];
+    const aboutHtml = paras.length ? `
+      <section class="block about wrap">
+        <h2>About this service</h2>
+        ${paras.map(p => `<p>${esc(p)}</p>`).join('')}
+      </section>` : '';
 
-    // ── Packages ──
-    //
-    // Ordered cheapest first, and the entry option is what a visitor meets.
-    // A client with a small event who sees a large figure first leaves
-    // without ever asking — a loss that leaves no trace anywhere. So the
-    // page never opens with the expensive tier, and the invitation to name
-    // a smaller budget sits directly beside the prices rather than at the
-    // bottom of the page.
-    const priceMode  = service.priceDisplay || 'from';
-    const budgetNote = service.budgetNote || 'Smaller event? Tell us your budget and we will build something that fits.';
+    const includedHtml = features.length ? `
+      <section class="block wrap">
+        <h2>What's included</h2>
+        <ul class="included">
+          ${features.map(f => `<li><i class="fas fa-check" aria-hidden="true"></i>${esc(f)}</li>`).join('')}
+        </ul>
+      </section>` : '';
 
-    let packagesHtml = '';
-    if (packages.length) {
-      // A priced package always precedes a quote-only one, so the lowest
-      // concrete number is the first thing read.
-      const ordered = [...packages].sort((a, b) => {
-        const ap = a.price == null ? Infinity : Number(a.price);
-        const bp = b.price == null ? Infinity : Number(b.price);
-        return ap - bp;
-      });
-
-      const cards = ordered.map((pkg, i) => {
-        const popular = Boolean(pkg.isPopular || pkg.popular);
-        const entry = i === 0 && priceMode !== 'on_request' && pkg.price != null && !popular;
-        return `
-        <div class="pkg-card reveal${popular ? ' popular' : ''}">
-          ${popular ? '<span class="stamp-new" style="align-self:flex-start;margin-bottom:12px;background:var(--gold);color:#14110a">🔥 Most popular</span>' : ''}
-          ${entry   ? '<span class="chip chip-live" style="align-self:flex-start;margin-bottom:12px;font-size:11px">Best for smaller events</span>' : ''}
-          <h3>${escHtml(pkg.name)}</h3>
-          ${pkg.duration ? `<p class="stamp" style="margin:7px 0 0"><i class="fas fa-clock" aria-hidden="true"></i>${escHtml(pkg.duration)}</p>` : ''}
-          ${priceMode === 'on_request' || pkg.price == null
-            ? '<p class="pkg-price" style="font-size:19px">Priced per event</p>'
-            : `<p class="pkg-price">KES ${fmtKES(pkg.price)}<small> / event</small></p>`}
-          <ul class="pkg-feats">
-            ${(pkg.features || []).map(f => `<li><i class="fas fa-check" aria-hidden="true"></i>${escHtml(f)}</li>`).join('')}
-          </ul>
-          <a href="${escHtml(bookUrl)}&package=${encodeURIComponent(pkg.name)}" class="btn ${popular ? 'btn-primary' : 'btn-ghost'}">
-            Request this package <i class="fas fa-arrow-right" style="font-size:12px" aria-hidden="true"></i>
-          </a>
-        </div>`;
-      }).join('');
-
-      packagesHtml = `
-        <section id="packages" style="padding:80px 0;background:var(--ink-raised);border-block:1px solid var(--line)">
-          <div class="wrap">
-            <div class="reveal" style="text-align:center;max-width:640px;margin-inline:auto">
-              <span class="eyebrow" style="justify-content:center">Pricing</span>
-              <h2 class="section-title">${priceMode === 'on_request' ? 'What we offer' : 'Options to suit your event'}</h2>
-            </div>
-
-            <!-- Above the prices, not below them. Someone whose budget is
-                 smaller than the entry tier should meet the invitation
-                 before they conclude they cannot afford us and close the
-                 page. -->
-            <div class="budget-note reveal" style="margin-top:32px">
-              <p style="margin:0;font-size:14.5px;color:var(--text-soft)">${escHtml(budgetNote)}</p>
-              <a href="${escHtml(bookUrl)}" class="gold" style="display:inline-block;margin-top:8px;font-size:14px;font-weight:700;text-decoration:none">Tell us your budget →</a>
-            </div>
-
-            <div class="pkg-grid">${cards}</div>
-          </div>
-        </section>`;
-    } else {
-      packagesHtml = `
-        <section id="packages" style="padding:72px 0;background:var(--ink-raised);border-block:1px solid var(--line)">
-          <div class="wrap reveal" style="text-align:center;max-width:620px">
-            <span class="eyebrow" style="justify-content:center">Pricing</span>
-            <h2 class="section-title">Priced around your event</h2>
-            <p class="section-lead" style="margin-inline:auto">${escHtml(budgetNote)}</p>
-            <a href="${escHtml(bookUrl)}" class="btn btn-primary" style="margin-top:26px"><i class="fas fa-calendar-check" aria-hidden="true"></i>Get a free quote</a>
-          </div>
-        </section>`;
-    }
-
-    // ── Features ──
-    let featuresHtml = '';
-    if (features.length) {
-      featuresHtml = `
-        <section style="padding:80px 0">
-          <div class="wrap">
-            <div class="reveal" style="max-width:660px">
-              <span class="eyebrow">What you get</span>
-              <h2 class="section-title">Why clients choose <span class="gold">this service</span></h2>
-            </div>
-            <div class="reveal" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px, 100%), 1fr));gap:18px;margin-top:36px">
-              ${features.map(f => {
-                // Features arrive either as objects from the local fallback
-                // or as plain strings from the database. Both render.
-                const title = typeof f === 'string' ? f : (f.title || '');
-                const desc  = typeof f === 'string' ? '' : (f.desc || '');
-                const icon  = typeof f === 'string' ? 'fa-check' : (f.icon || 'fa-check');
-                return `<div class="feat-card">
-                          <span class="ic"><i class="fas ${escHtml(icon)}" aria-hidden="true"></i></span>
-                          <h3>${escHtml(title)}</h3>
-                          ${desc ? `<p>${escHtml(desc)}</p>` : ''}
-                        </div>`;
-              }).join('')}
-            </div>
-          </div>
-        </section>`;
-    }
-
-    // ── Gallery ──
-    let galleryHtml = '';
-    if (galleryItems.length) {
-      // Newest photograph in this set, so the section can say how recent
-      // the work is rather than looking like an archive.
-      const newest = galleryItems.map(g => g.eventDate || g.createdAt).filter(Boolean).sort().pop();
-      galleryHtml = `
-        <section style="padding:80px 0;background:var(--ink-raised);border-block:1px solid var(--line)">
-          <div class="wrap">
-            <div class="reveal" style="max-width:660px">
-              <span class="eyebrow">From real events</span>
-              <h2 class="section-title">Moments <span class="gold">captured</span></h2>
-              <p class="section-lead">Photographs from jobs where we actually supplied this.</p>
-              ${newest ? `<p class="freshline" style="margin-top:14px"><span class="orb"></span>Most recent ${escHtml(LSx.timeAgo(newest))}</p>` : ''}
-            </div>
-            <div class="masonry" id="serviceGalleryGrid" style="margin-top:32px">
-              ${galleryItems.slice(0, 12).map(g => {
-                const when = g.eventDate || g.createdAt;
-                return `<a href="${escHtml(g.imageUrl)}" aria-label="${escHtml(g.title || name)}">
-                  <img src="${escHtml(g.imageUrl)}" alt="${escHtml(g.altText || g.title || name)}" loading="lazy"
-                       onerror="this.closest('a').style.display='none'">
-                  ${when ? `<span style="position:absolute;inset:auto 0 0 0;padding:20px 10px 8px;background:linear-gradient(to top,rgba(0,0,0,.8),transparent)">${LSx.stamp(when, { icon: 'fa-calendar' })}</span>` : ''}
-                </a>`;
-              }).join('')}
-            </div>
-            <div style="text-align:center;margin-top:22px">
-              <a href="/gallery" class="btn btn-ghost btn-sm">See the full gallery <i class="fas fa-arrow-right" style="font-size:11px" aria-hidden="true"></i></a>
-            </div>
-          </div>
-        </section>`;
-    }
-
-    // ── Reviews ──
-    // Real or absent. There is deliberately no fallback anywhere on this
-    // site for social proof.
-    let reviewsHtml = '';
-    if (reviews.length) {
-      reviewsHtml = `
-        <section id="reviews" style="padding:80px 0">
-          <div class="wrap">
-            <div class="reveal" style="max-width:660px">
-              <span class="eyebrow">Client feedback</span>
-              <h2 class="section-title">What people say <span class="gold">afterwards</span></h2>
-            </div>
-            <div class="reveal" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px, 100%), 1fr));gap:18px;margin-top:36px">
-              ${reviews.map(r => `
-                <article class="review">
-                  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-                    <span class="stars" aria-label="${escHtml(r.rating)} out of 5">${stars(r.rating)}</span>
-                    ${r.isVerified ? '<span class="chip chip-live" style="font-size:11px"><i class="fas fa-circle-check" aria-hidden="true"></i>Verified</span>' : ''}
-                  </div>
-                  ${r.comment ? `<q>${escHtml(r.comment)}</q>` : ''}
-                  ${r.adminReply ? `<div style="border-left:2px solid var(--gold);padding:10px 14px;background:var(--gold-soft);border-radius:0 10px 10px 0">
-                      <p style="margin:0 0 4px;font-size:11.5px;font-weight:800;color:var(--gold)">Lawie Sounds replied</p>
-                      <p style="margin:0;font-size:15px;color:var(--text-muted)">${escHtml(r.adminReply)}</p>
-                    </div>` : ''}
-                  <div style="margin-top:auto;padding-top:14px;border-top:1px solid var(--line);display:flex;align-items:center;gap:12px">
-                    <span class="avatar">${escHtml((r.name || '?').trim().charAt(0).toUpperCase())}</span>
-                    <span style="min-width:0;flex:1">
-                      <b style="display:block;font-size:14.5px">${escHtml(r.name || 'A client')}</b>
-                      <span style="font-size:12px;color:var(--text-faint)">${escHtml(r.eventType || 'Event')}</span>
-                    </span>
-                    <!-- An undated testimonial is the oldest trick on the
-                         internet, and readers discount it accordingly. -->
-                    ${LSx.stamp(r.createdAt, { icon: 'fa-pen-nib' })}
-                  </div>
-                </article>`).join('')}
-            </div>
-            <div style="text-align:center;margin-top:26px">
-              <a href="/review" class="btn btn-ghost btn-sm"><i class="fas fa-star" aria-hidden="true"></i>Worked with us? Leave a review</a>
-            </div>
-          </div>
-        </section>`;
-    }
-
-    // ── FAQ ──
-    let faqHtml = '';
-    if (faqs.length) {
-      faqHtml = `
-        <section id="faq" style="padding:80px 0;background:var(--ink-raised);border-block:1px solid var(--line)">
-          <div class="wrap">
-            <div class="reveal" style="max-width:660px">
-              <span class="eyebrow">Before you ask</span>
-              <h2 class="section-title">Frequently <span class="gold">asked</span></h2>
-            </div>
-            <div class="reveal" style="display:grid;gap:12px;margin-top:32px;max-width:820px">
-              ${faqs.map(faq => `
-                <details class="faq">
-                  <summary>${escHtml(faq.q || faq.question)}<i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
-                  <p class="faq-a">${escHtml(faq.a || faq.answer)}</p>
-                </details>`).join('')}
-            </div>
-          </div>
-        </section>`;
-    }
-
-    // ── Final CTA ──
-    const ctaHtml = `
-      <section style="padding:80px 0 88px">
-        <div class="wrap">
-          <div class="cta-slab reveal">
-            <h2 style="font-size:clamp(26px,4vw,40px);font-weight:800;margin:0;line-height:1.12;max-width:22ch">Ready to book ${escHtml(name)}?</h2>
-            <p style="margin:16px 0 0;max-width:52ch;font-size:16px;line-height:1.65;opacity:.85">
-              Tell us the date and the venue. Free, itemised quote back with you inside two hours during
-              working hours — no obligation.
-            </p>
-            <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:28px">
-              <a href="${escHtml(bookUrl)}" class="btn btn-dark btn-lg"><i class="fas fa-calendar-check" aria-hidden="true"></i>Get a free quote</a>
-              <a href="/wa" class="btn btn-lg" style="background:rgba(0,0,0,.12);color:#17120a;border-color:rgba(0,0,0,.25)"><i class="fab fa-whatsapp" style="font-size:19px" aria-hidden="true"></i>Ask on WhatsApp</a>
-            </div>
-          </div>
+    // ── Packages ── one compact row each; tap to see what is in it.
+    const priceOf = (p) => (priceMode === 'on_request' || p.price == null) ? 'Ask for price' : `KES ${fmtKES(p.price)}`;
+    const packagesHtml = packages.length ? `
+      <section class="block wrap">
+        <h2>Packages</h2>
+        <div class="pkg-list">
+          ${packages.map(p => `
+            <details class="pkg-row">
+              <summary><b>${esc(p.name)}</b><span class="price">${esc(priceOf(p))}</span></summary>
+              ${(p.features || []).length ? `<ul>${p.features.map(f => `<li>${esc(featureLabel(f))}</li>`).join('')}</ul>` : ''}
+            </details>`).join('')}
         </div>
-      </section>`;
+      </section>` : '';
 
-    // ── Assemble ──
+    // ── A few photos ── each one opens this service's gallery.
+    const peekHtml = photos.length ? `
+      <section class="block wrap">
+        <h2>From our events</h2>
+        <div class="peek">
+          ${photos.slice(0, 6).map(g => {
+            const src = g.type === 'video' ? (g.thumbUrl || g.renditions?.poster?.url || '') : mediaSrc(g, 'thumb');
+            return src ? `<a href="${galleryUrl}" aria-label="Open the ${esc(name)} gallery"><img src="${esc(src)}" alt="" loading="lazy" onerror="this.closest('a').style.display='none'"></a>` : '';
+          }).join('')}
+        </div>
+      </section>` : '';
+
+    const actions = `
+      <div class="actions">
+        <a href="${galleryUrl}" class="btn btn-primary btn-lg"><i class="fas fa-images" aria-hidden="true"></i>View gallery</a>
+        <a href="${bookUrl}" class="btn btn-ghost btn-lg"><i class="fas fa-calendar-check" aria-hidden="true"></i>Book this service</a>
+      </div>`;
+
     document.getElementById('pageContent').innerHTML = `
       <section class="svc-hero">
-        <img src="${escHtml(mainImage)}" alt="${escHtml(name)} by Lawie Sounds" onerror="this.src='/IMAGES/LOGO/2.jpg'">
-        <div class="inner">
-          <div class="wrap">
-            <nav class="crumbs" aria-label="Breadcrumb">
-              <a href="/">Home</a><i class="fas fa-chevron-right" aria-hidden="true"></i>
-              <a href="/services">Services</a><i class="fas fa-chevron-right" aria-hidden="true"></i>
-              <span aria-current="page">${escHtml(name)}</span>
-            </nav>
-            <span class="eyebrow" style="margin-top:18px">${escHtml(category)}</span>
-            <h1>${escHtml(name)}</h1>
-            <p class="section-lead" style="max-width:62ch">${escHtml(longDesc)}</p>
-            ${droneCallout}
-            <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:28px">
-              <a href="${escHtml(bookUrl)}" class="btn btn-primary btn-lg"><i class="fas fa-calendar-check" aria-hidden="true"></i>Get a quote</a>
-              <a href="/services" class="btn btn-ghost btn-lg"><i class="fas fa-layer-group" aria-hidden="true"></i>Explore all services</a>
-              <a href="/wa" class="btn btn-ghost btn-lg"><i class="fab fa-whatsapp" style="font-size:19px;color:var(--wa)" aria-hidden="true"></i>WhatsApp us</a>
-            </div>
-          </div>
-        </div>
+        <img src="${esc(mainImage)}" alt="${esc(name)} by Lawie Sounds" onerror="this.src='/IMAGES/LOGO/2.jpg'">
+        <div class="inner"><div class="wrap">
+          <a class="back-link" href="/services"><i class="fas fa-arrow-left" aria-hidden="true"></i>All services</a>
+          <h1>${esc(name)}</h1>
+          ${shortDesc ? `<p class="lead">${esc(shortDesc)}</p>` : ''}
+          ${actions}
+        </div></div>
       </section>
-
-      <div class="trust-bar">
-        <div class="trust-cell"><i class="fas fa-star" aria-hidden="true"></i><span><b>500+ events</b><span>Delivered across Kenya</span></span></div>
-        <div class="trust-cell"><i class="fas fa-stopwatch" aria-hidden="true"></i><span><b>Quote in 2 hours</b><span>In working hours</span></span></div>
-        <div class="trust-cell"><i class="fas fa-shield-halved" aria-hidden="true"></i><span><b>Licensed &amp; insured</b><span>Cover for every event</span></span></div>
-        <div class="trust-cell"><i class="fas fa-file-invoice" aria-hidden="true"></i><span><b>One invoice</b><span>No chasing five suppliers</span></span></div>
-      </div>
-
+      ${aboutHtml}
+      ${includedHtml}
       ${packagesHtml}
-      ${featuresHtml}
-      ${galleryHtml}
-      ${reviewsHtml}
-      ${faqHtml}
-      ${ctaHtml}
+      ${peekHtml}
+      <section class="closing wrap">${actions}</section>
     `;
 
-    // Machine-readable service record. Without it this page is body text to
-    // a crawler; with it the service, its area and its provider are facts.
     const ld = document.getElementById('ldService');
     if (ld) {
       ld.textContent = JSON.stringify({
@@ -686,142 +276,47 @@
         '@type': 'Service',
         name,
         description: shortDesc || longDesc,
-        serviceType: category,
         url: canonical,
         image: mainImage.startsWith('http') ? mainImage : `https://lawiesounds.com${mainImage}`,
         areaServed: { '@type': 'Country', name: 'Kenya' },
         provider: { '@type': 'LocalBusiness', name: 'Lawie Sounds', telephone: '+254703925826', address: { '@type': 'PostalAddress', addressLocality: 'Nyeri', addressCountry: 'KE' } },
       });
     }
-
-    // Init lightGallery on the service gallery
-    const lgEl = document.getElementById('serviceGalleryGrid');
-    if (lgEl && typeof lightGallery !== 'undefined') {
-      lightGallery(lgEl, { plugins: [lgZoom, lgThumbnail], speed: 380, thumbnail: true, zoom: true, download: false });
-
-      // lightGallery injects thumbnail and slide images with no alt
-      // attribute. A missing alt makes a screen reader read out the file
-      // name; an empty one correctly marks them as decorative duplicates of
-      // images already described in the grid above. Observed rather than
-      // hooked to an event, because the library adds these nodes on its own
-      // schedule.
-      if (!window._lgAltObserver) {
-        const fix = (root = document) =>
-          root.querySelectorAll?.('img:not([alt])').forEach(i => i.setAttribute('alt', ''));
-        fix();
-        window._lgAltObserver = new MutationObserver(muts => {
-          for (const m of muts) for (const n of m.addedNodes) {
-            if (n.nodeType !== 1) continue;
-            if (n.tagName === 'IMG' && !n.hasAttribute('alt')) n.setAttribute('alt', '');
-            else fix(n);
-          }
-        });
-        window._lgAltObserver.observe(document.body, { childList: true, subtree: true });
-      }
-    }
-
-    observeReveal();
-    LSx.hydrateStamps(document.getElementById('pageContent'));
   }
 
-  // Shown when the page cannot build itself. Previously there was nothing: any
-  // failure in init() left the visitor looking at a header and a footer with an
-  // empty space between them, permanently and silently. That was observed
-  // intermittently during the audit — no exception, no console error, just a
-  // blank page. Whatever the cause, silence is the wrong outcome for a customer
-  // trying to buy something.
-  function showServiceError(slug, detail) {
-    document.getElementById('skeletonHero')?.remove();
-    document.getElementById('skeletonBody')?.remove();
-    const host = document.getElementById('pageContent') || document.body;
-    if (document.getElementById('svcErrorState')) return;
-
-    const el = document.createElement('section');
-    el.id = 'svcErrorState';
-    el.style.padding = '96px 0';
-    el.innerHTML = `
-      <div class="wrap">
+  // Shown when the page cannot build itself, so a visitor is never left
+  // looking at an empty space.
+  function showError() {
+    document.getElementById('pageContent').innerHTML = `
+      <section style="padding:96px 0"><div class="wrap">
         <div class="empty" style="max-width:560px;margin-inline:auto">
           <i class="fas fa-triangle-exclamation" style="color:var(--warn)" aria-hidden="true"></i>
           <h3>We could not load this service</h3>
-          <p>
-            Something went wrong on our side — your connection is probably fine.
-            You can still reach us directly, and we answer within two hours.
-          </p>
+          <p>Something went wrong on our side. Please try again, or call us on 0703 925 826.</p>
           <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:20px">
             <button type="button" onclick="location.reload()" class="btn btn-primary btn-sm"><i class="fas fa-rotate-right" aria-hidden="true"></i>Try again</button>
             <a href="/services" class="btn btn-ghost btn-sm">All services</a>
-            <a href="/wa" class="btn btn-ghost btn-sm"><i class="fab fa-whatsapp" style="color:var(--wa)" aria-hidden="true"></i>WhatsApp us</a>
           </div>
         </div>
-      </div>`;
-    host.appendChild(el);
-    console.error('[service-detail] render failed for', slug, detail || '');
+      </div></section>`;
   }
 
   async function init() {
-    const slug = getSlugFromUrl();
-
-    // Watchdog. If nothing has rendered after 12 seconds — a stalled request, a
-    // dropped connection, an exception swallowed somewhere — stop showing an
-    // empty page and give the visitor a way forward.
-    const watchdog = setTimeout(() => {
-      if (!document.querySelector('h1')) showServiceError(slug, 'timed out');
-    }, 12000);
-
+    if (!SLUG) return;
+    const watchdog = setTimeout(() => { if (!document.querySelector('h1')) showError(); }, 12000);
     try {
-      await buildPage(slug);
-    } catch (err) {
-      showServiceError(slug, err && err.message);
+      const [service, photos] = await Promise.all([fetchService(SLUG), photosPromise]);
+      if (!service) { showError(); return; }
+      render(service, photos.length ? photos : localPhotos(service.slug || SLUG));
+    } catch {
+      showError();
     } finally {
       clearTimeout(watchdog);
     }
   }
 
-  async function buildPage(slug) {
-    const service = await fetchService(slug);
-
-    // No invented content. A page that quietly substitutes a hardcoded price
-    // for the real one is worse than a page that admits it could not load —
-    // the visitor acts on the number either way, and only one of them is a
-    // price the business would honour.
-    if (!service) { showServiceError(slug, 'not-found'); return; }
-
-    // Fetch gallery and reviews in parallel
-    const [galleryItems, reviews] = await Promise.all([
-      fetchGalleryForService(slug),
-      service.reviews?.length ? Promise.resolve(service.reviews) : fetchReviewsForService(service.id),
-    ]);
-
-    // Hide skeletons and render
-    document.getElementById('skeletonHero')?.remove();
-    document.getElementById('skeletonBody')?.remove();
-
-    render(service, galleryItems, reviews);
-
-    // Packages and prices are the reason this page exists, so it checks for a
-    // newer copy whenever the visitor returns to the tab rather than showing
-    // them whatever was true when they opened it.
-    LS.onReturn?.(async () => {
-      const fresh = await fetchService(slug);
-      if (!fresh) return;
-      const same = JSON.stringify([fresh.packages, fresh.features, fresh.faqs, fresh.shortDesc, fresh.longDesc])
-                 === JSON.stringify([service.packages, service.features, service.faqs, service.shortDesc, service.longDesc]);
-      if (same) return;
-      render(fresh, galleryItems, reviews);
-    }, 60000);
-    // The header, mobile menu, announcement bar and reveals are wired by
-    // /js/site.js — there is nothing page-specific left to bind here.
-  }
-
-  // Handles the case where DOMContentLoaded has already fired by the time this
-  // script runs — the listener would then never fire and the page would sit
-  // empty forever with no error to explain it.
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
-  </script>
+  init();
+})();
+</script>
 </body>
 </html>

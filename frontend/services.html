@@ -33,335 +33,83 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
-  <!-- The shared design system: tokens, header, footer, buttons, cards and
-       the timestamp atoms. This page adds only the sticky filter bar and
-       the masonry strip, which exist nowhere else. -->
   <link rel="stylesheet" href="/css/theme.css?v=2026-12-14">
-  <link rel="stylesheet" href="/css/app.css?v=2026-12-12">
+  <link rel="stylesheet" href="/css/app.css?v=2026-12-15">
 
   <style>
-    /* The filter bar stays reachable while the grid scrolls — with nine
-       services and five categories, having to scroll back up to change
-       the filter is the whole friction of this page. */
-    .filter-bar {
-      position: sticky; top: var(--hdr, var(--header-h)); z-index: 40;
-      background: rgba(11,11,13,.96);
-      backdrop-filter: blur(16px) saturate(140%);
-      -webkit-backdrop-filter: blur(16px) saturate(140%);
-      border-bottom: 1px solid var(--line);
-      padding: 14px 0;
+    /* ══════════════════════════════════════════════════════════════
+       SERVICES — one grid of cards. Tap a card to open that service.
+       ══════════════════════════════════════════════════════════════ */
+    .svc-list { display: grid; gap: 18px; grid-template-columns: 1fr; padding: 28px 0 72px; }
+    @media (min-width: 640px)  { .svc-list { grid-template-columns: repeat(2, 1fr); gap: 20px; } }
+    @media (min-width: 1024px) { .svc-list { grid-template-columns: repeat(3, 1fr); gap: 24px; } }
+
+    .svc-card {
+      display: flex; flex-direction: column; overflow: hidden; text-decoration: none; color: inherit;
+      background: var(--card); border: 1.5px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--sh-2);
+      transition: transform var(--t-med) var(--ease), border-color var(--t-med), box-shadow var(--t-med);
     }
-    .pkg-pill {
-      display: inline-flex; align-items: center; gap: 5px;
-      padding: 4px 9px; border-radius: 999px; font-size: 14px; font-weight: 600;
-      background: rgba(255,255,255,.05); border: 1px solid var(--line); color: var(--text-muted);
+    .svc-card:hover { transform: translateY(-4px); border-color: var(--gold-line); box-shadow: var(--sh-3); }
+    .svc-card:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+    .svc-card-media { aspect-ratio: 16 / 10; overflow: hidden; background: #111; }
+    .svc-card-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 1s var(--ease); }
+    .svc-card:hover .svc-card-media img { transform: scale(1.04); }
+    .svc-card-body { padding: 18px 20px 20px; display: grid; gap: 8px; }
+    .svc-card-name { margin: 0; font-size: 21px; font-weight: 800; line-height: 1.25; color: var(--text); }
+    .svc-card-desc {
+      margin: 0; font-size: 16px; line-height: 1.55; color: var(--text-muted);
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
     }
-    /* Masonry, so portrait and landscape photographs both sit naturally
-       instead of every one being cropped to the same rectangle. */
-    .moments { column-count: 4; column-gap: 14px; }
-    @media (max-width: 1024px) { .moments { column-count: 3; } }
-    @media (max-width: 720px)  { .moments { column-count: 2; } }
-    .moments > a {
-      display: block; break-inside: avoid; margin-bottom: 14px;
-      border-radius: var(--r-md); overflow: hidden; position: relative;
-      background: #0a0a13; text-decoration: none;
-      transition: transform .3s cubic-bezier(.2,.8,.3,1), box-shadow .3s;
-    }
-    .moments > a:hover { transform: translateY(-4px); box-shadow: var(--sh-3); }
-    .moments img { width: 100%; display: block; transition: transform .6s, filter .6s; }
-    .moments > a:hover img { transform: scale(1.05); filter: brightness(1.08); }
-    .moments .tag {
-      position: absolute; inset: auto 0 0 0; padding: 18px 12px 10px;
-      background: linear-gradient(to top, rgba(0,0,0,.8), transparent);
-      font-size: 13px; font-weight: 800; letter-spacing: .06em; color: var(--gold);
-    }
+    .svc-card-go { margin-top: 4px; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: var(--gold); }
+    .svc-skel { height: 340px; }
   </style>
 
   <script type="application/ld+json" id="ldServices"></script>
 </head>
 <body>
 
-<a href="#main" class="sr-only focus:not-sr-only skip-link">Skip to content</a>
-
-<!-- ══════════════ ANNOUNCEMENT BAR (admin-controlled) ══════════════ -->
-<div id="announce" class="announce" hidden>
-  <div class="wrap" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-block:11px">
-    <span style="font-size:18px" aria-hidden="true">🎉</span>
-    <p id="announceMsg" style="margin:0;flex:1;min-width:200px;font-size:14.5px;font-weight:700;line-height:1.4"></p>
-    <span id="announceEnds" style="font-size:12px;font-weight:800;letter-spacing:.04em;opacity:.75"></span>
-    <a id="announceCta" href="/book" class="btn btn-sm cta">Claim offer <i class="fas fa-arrow-right" style="font-size:11px" aria-hidden="true"></i></a>
-    <button id="announceClose" aria-label="Dismiss this announcement" style="background:none;border:0;font-size:24px;line-height:1;cursor:pointer;color:inherit;opacity:.6;padding:0 4px">&times;</button>
-  </div>
-</div>
-
-<!-- ══════════════ HEADER ══════════════ -->
 <header class="site-header" id="header">
   <div class="wrap bar">
     <a href="/" class="brand" aria-label="Lawie Sounds — home">
-      <img src="/IMAGES/LOGO/2.jpg" width="46" height="46" alt="" fetchpriority="high">
-      <span>
-        <span class="brand-name">LAWIE <span class="gold">SOUNDS</span></span>
-        <span class="brand-sub">Turning moments into memories</span>
-      </span>
+      <img src="/IMAGES/LOGO/2.jpg" width="46" height="46" alt="">
+      <span class="brand-name">LAWIE <span class="gold">SOUNDS</span></span>
     </a>
-
-    <nav class="nav-desktop" aria-label="Main navigation">
+    <nav class="nav-simple" aria-label="Main">
       <a class="nav-link" href="/services">Services</a>
       <a class="nav-link" href="/gallery">Gallery</a>
-      <a class="nav-link" href="/reviews" data-sheet="reviews">Reviews</a>
-      <a class="nav-link" href="/contact" data-sheet="contact">Contact</a>
     </nav>
-
-    <div class="bar-actions">
-      <a href="tel:+254703925826" class="bar-phone"><i class="fas fa-phone-alt" aria-hidden="true"></i>0703 925 826</a>
-      <a href="/book" class="btn btn-primary btn-sm bar-book"><i class="fas fa-calendar-check" aria-hidden="true"></i>Book now</a>
-      <button type="button" id="menuBtn" class="menu-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="siteMenu">
-        <span class="burger" aria-hidden="true"><span></span><span></span><span></span></span>
-        <span class="menu-label">Menu</span>
-      </button>
-    </div>
   </div>
-
-  <!-- Phones and tablets: the four destinations stay visible (NN/g) -->
-  <nav class="tabstrip" aria-label="Quick links">
-    <a href="/services">Services</a>
-    <a href="/gallery">Gallery</a>
-    <a href="/reviews" data-sheet="reviews">Reviews</a>
-    <a href="/contact" data-sheet="contact">Contact</a>
-  </nav>
 </header>
 
 <main id="main">
-
-<!-- ══════════════ PAGE HEAD ══════════════ -->
-<section class="page-head">
   <div class="wrap">
-    <nav class="crumbs" aria-label="Breadcrumb">
-      <a href="/">Home</a><i class="fas fa-chevron-right" aria-hidden="true"></i><span>Services</span>
-    </nav>
-    <span class="eyebrow" style="margin-top:18px">What we bring</span>
-    <h1>Our <span class="gold">services</span></h1>
-    <p class="lead">Pick what you need — we'll price it as one package.</p>
-    <div class="chip-row" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:20px">
-      <span class="chip"><i class="fas fa-star gold" aria-hidden="true"></i>500+ events</span>
-      <span class="chip"><i class="fas fa-bolt gold" aria-hidden="true"></i>Quote in 2 hours</span>
-      <span class="chip"><i class="fas fa-file-invoice gold" aria-hidden="true"></i>One invoice</span>
-      <span class="chip" id="freshChip" hidden></span>
+    <section class="page-intro">
+      <span class="eyebrow">What we do</span>
+      <h1>Our <span class="gold">services</span></h1>
+      <p>Tap a service to see what it includes and photos from our events.</p>
+    </section>
+
+    <div class="svc-list" id="servicesGrid" aria-live="polite">
+      <div class="skel svc-skel"></div><div class="skel svc-skel"></div><div class="skel svc-skel"></div>
     </div>
   </div>
-</section>
-
-<!-- ══════════════ FILTER BAR ══════════════ -->
-<div class="filter-bar">
-  <div class="wrap" style="display:grid;gap:12px">
-    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
-      <label class="searchbox">
-        <span class="sr-only">Search services</span>
-        <i class="fas fa-search" aria-hidden="true"></i>
-        <input id="searchInput" type="search" placeholder="Search services — DJ, lighting, drone, photography…" autocomplete="off">
-        <button type="button" class="clear" id="searchClear" hidden aria-label="Clear search"><i class="fas fa-times" aria-hidden="true"></i></button>
-      </label>
-    </div>
-    <div class="filters" id="filterContainer" role="group" aria-label="Filter services by category">
-      <div class="skel" style="height:42px;width:110px;border-radius:999px"></div>
-      <div class="skel" style="height:42px;width:90px;border-radius:999px"></div>
-      <div class="skel" style="height:42px;width:120px;border-radius:999px"></div>
-    </div>
-    <p id="resultCount" aria-live="polite" style="font-size:15px;color:var(--text-faint);margin:0"></p>
-  </div>
-</div>
-
-<!-- ══════════════ SERVICES GRID ══════════════ -->
-<section style="padding:36px 0 80px">
-  <div class="wrap">
-    <p class="tap-hint" style="margin:0 0 24px"><i class="fas fa-hand-pointer" aria-hidden="true"></i>Tap any card to select it — tap again to remove</p>
-    <div id="skeletonLoader" class="svc-grid">
-      <div class="skel svc-skel"></div>
-      <div class="skel svc-skel"></div>
-      <div class="skel svc-skel"></div>
-    </div>
-
-    <div id="servicesGrid" class="svc-grid" hidden></div>
-
-    <div id="noResults" class="empty" hidden>
-      <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
-      <h3>Nothing matches that</h3>
-      <p>Try a different word, or clear the filters and browse everything we do.</p>
-      <button type="button" onclick="resetFilters()" class="btn btn-primary btn-sm" style="margin-top:18px">
-        <i class="fas fa-rotate-left" aria-hidden="true"></i>Show everything
-      </button>
-    </div>
-  </div>
-</section>
-
-<!-- ══════════════ MOMENTS ══════════════ -->
-<section id="moments" style="padding:80px 0;background:var(--ink-raised);border-block:1px solid var(--line)">
-  <div class="wrap">
-    <div class="reveal" style="max-width:700px">
-      <span class="eyebrow">From real events</span>
-      <h2 class="section-title">What this actually <span class="gold">looks like</span></h2>
-      <p class="section-lead">
-        Photographs from jobs we have run, not stock images of somebody else's event.
-        Tap one to see the service behind it.
-      </p>
-      <p class="freshline" id="momentsFresh" hidden style="margin-top:14px"></p>
-    </div>
-
-    <div id="momentsSkel" class="moments" style="margin-top:32px">
-      <div class="skel" style="height:200px;margin-bottom:14px"></div>
-      <div class="skel" style="height:260px;margin-bottom:14px"></div>
-      <div class="skel" style="height:180px;margin-bottom:14px"></div>
-      <div class="skel" style="height:230px;margin-bottom:14px"></div>
-    </div>
-    <div id="momentsGrid" class="moments" style="margin-top:32px" hidden></div>
-
-    <div style="text-align:center;margin-top:24px">
-      <a href="/gallery" class="btn btn-ghost">See the full gallery <i class="fas fa-arrow-right" style="font-size:12px" aria-hidden="true"></i></a>
-    </div>
-  </div>
-</section>
-
-<!-- ══════════════ HOW IT WORKS ══════════════ -->
-<section id="how" style="padding:80px 0">
-  <div class="wrap">
-    <div class="reveal" style="max-width:700px">
-      <span class="eyebrow">How it works</span>
-      <h2 class="section-title">Four steps, <span class="gold">no surprises</span></h2>
-    </div>
-    <div class="steps reveal" style="margin-top:44px">
-      <div class="step">
-        <h3>Tell us about the day</h3>
-        <p>Date, venue, rough guest count and what you have in mind. Two minutes on the form, or a WhatsApp message.</p>
-      </div>
-      <div class="step">
-        <h3>We spec it and price it</h3>
-        <p>A written quote within two hours in working time, itemised, with anything you do not need taken out.</p>
-      </div>
-      <div class="step">
-        <h3>We set up early</h3>
-        <p>On site ahead of your guests, sound checked, lighting focused, with a spare for everything critical.</p>
-      </div>
-      <div class="step">
-        <h3>We run it and pack down</h3>
-        <p>A crew on the day, not a drop-off. One invoice at the end, matching the quote you agreed.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ══════════════ CTA ══════════════ -->
-<section style="padding:0 0 88px">
-  <div class="wrap">
-    <div class="cta-slab reveal">
-      <h2 style="font-size:clamp(26px,4vw,40px);font-weight:800;margin:0;line-height:1.12;max-width:20ch">Tell us the date and we will tell you what it costs.</h2>
-      <p style="margin:16px 0 0;max-width:52ch;font-size:16px;line-height:1.65;opacity:.85">
-        Free, itemised, and back with you inside two hours during working hours. No obligation and no
-        follow-up calls you did not ask for.
-      </p>
-      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:28px">
-        <a href="/book" class="btn btn-dark btn-lg"><i class="fas fa-calendar-check" aria-hidden="true"></i>Get a free quote</a>
-        <a href="/wa" class="btn btn-lg" style="background:rgba(0,0,0,.12);color:#17120a;border-color:rgba(0,0,0,.25)"><i class="fab fa-whatsapp" style="font-size:19px" aria-hidden="true"></i>Ask on WhatsApp</a>
-      </div>
-    </div>
-  </div>
-</section>
-
 </main>
 
-<!-- ══════════════ QUOTE TRAY ══════════════ -->
-<div class="tray" id="tray" role="region" aria-label="Your selected services">
-  <span class="tray-count" id="trayCount">0</span>
-  <span style="flex:1;min-width:150px">
-    <b id="trayTitle" style="display:block;font-size:17px">0 services selected</b>
-    <span id="trayNames" style="font-size:15px;color:var(--text-muted)"></span>
-  </span>
-  <button type="button" id="trayClear" class="btn btn-ghost btn-sm">Clear</button>
-  <a id="trayGo" href="/book" class="btn btn-primary btn-sm">Book <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
-</div>
-
-<footer class="site-footer">
+<footer class="simple-foot">
   <div class="wrap">
-    <div class="foot-grid">
-      <div>
-        <a href="/" class="brand">
-          <img src="/IMAGES/LOGO/2.jpg" width="46" height="46" loading="lazy" alt="">
-          <span><span class="brand-name">LAWIE <span class="gold">SOUNDS</span></span></span>
-        </a>
-        <p class="foot-tagline">Turning moments into memories.</p>
-        <div class="foot-social">
-          <a href="https://instagram.com/lawie_sounds" target="_blank" rel="noopener noreferrer" aria-label="Lawie Sounds on Instagram"><i class="fab fa-instagram" aria-hidden="true"></i></a>
-          <a href="https://facebook.com/lawie.sounds" target="_blank" rel="noopener noreferrer" aria-label="Lawie Sounds on Facebook"><i class="fab fa-facebook" aria-hidden="true"></i></a>
-          <a href="https://www.tiktok.com/@djlawie" target="_blank" rel="noopener noreferrer" aria-label="Lawie Sounds on TikTok"><i class="fab fa-tiktok" aria-hidden="true"></i></a>
-          <a href="/wa" aria-label="Message Lawie Sounds on WhatsApp"><i class="fab fa-whatsapp" aria-hidden="true"></i></a>
-        </div>
-      </div>
-
-      <details class="foot-acc" open>
-        <summary><h4>Explore</h4><i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
-        <div class="foot-links">
-          <a href="/services">Services</a>
-          <a href="/gallery">Gallery</a>
-          <a href="/book">Book now</a>
-          <a href="/review">Leave a review</a>
-        </div>
-      </details>
-
-      <details class="foot-acc" open>
-        <summary><h4>Popular</h4><i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
-        <div class="foot-links" id="footerServices">
-          <a href="/s/dj-mc-services">DJ &amp; MC Services</a>
-          <a href="/s/public-address">Public Address Systems</a>
-          <a href="/s/power-lighting">Power &amp; Lighting</a>
-          <a href="/s/led-screens">LED Screens</a>
-          <a href="/s/photography">Photography</a>
-        </div>
-      </details>
-
-      <div>
-        <h4>Contact</h4>
-        <div class="foot-links">
-          <a href="tel:+254703925826"><i class="fas fa-phone-alt gold" style="width:22px" aria-hidden="true"></i>0703 925 826</a>
-          <a href="tel:+254733925826"><i class="fas fa-mobile-screen gold" style="width:22px" aria-hidden="true"></i>0733 925 826</a>
-          <a href="mailto:Lawiesounds@gmail.com"><i class="fas fa-envelope gold" style="width:22px" aria-hidden="true"></i>Lawiesounds@gmail.com</a>
-          <span style="color:var(--text-muted);font-size:16px"><i class="fas fa-location-dot gold" style="width:22px" aria-hidden="true"></i>Nyeri, Kenya</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="foot-bottom">
-      <p style="margin:0">&copy; <span id="year">2026</span> Lawie Sounds. All rights reserved.</p>
-      <p style="margin:0">Site by <a href="https://www.linkedin.com/in/kelvin-ndegwa-409832289" target="_blank" rel="noopener noreferrer author" class="gold" style="font-size:14px">Kelvin Ndegwa</a></p>
-    </div>
+    &copy; <span id="year">2026</span> Lawie Sounds · <a href="tel:+254703925826">0703 925 826</a>
   </div>
 </footer>
-
-<!-- Desktop floating actions -->
-<div class="floating-actions">
-  <a href="/call" aria-label="Call Lawie Sounds"><i class="fas fa-phone-alt" aria-hidden="true"></i></a>
-  <a href="/wa" style="background:var(--wa);color:#04220f" aria-label="Message Lawie Sounds on WhatsApp"><i class="fab fa-whatsapp" style="font-size:22px" aria-hidden="true"></i></a>
-  <button id="toTop" aria-label="Back to top"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
-</div>
-
-<div class="mobile-bar">
-  <a href="/call" style="background:rgba(247,242,232,.08);color:#fff;border:1px solid var(--line-hi)"><i class="fas fa-phone-alt" aria-hidden="true"></i>Call</a>
-  <a href="/wa" style="background:var(--wa);color:#04220f"><i class="fab fa-whatsapp" style="font-size:18px" aria-hidden="true"></i>WhatsApp</a>
-  <a href="/book"><i class="fas fa-calendar-check" aria-hidden="true"></i>Book now</a>
-</div>
 
 <script src="/js/site.js?v=2026-12-14"></script>
 <script>
 (() => {
   'use strict';
 
-  const { $, $$, esc, api, isNew, timeAgo, stamp, observeReveals, SITE } = window.LS;
-
-  let SERVICES = [];
-  let activeFilter = 'all';
-  let searchQuery = '';
+  const { $, esc, api, SITE } = window.LS;
 
   // Local images for services the dashboard has not been given a photograph
-  // for yet. Absolute, not '../' — this page is served from /services, where
-  // a relative path resolves one level too high.
+  // for yet. Absolute paths: this page is served from /services.
   const IMG_FALLBACK = {
     'dj-mc-services': '/IMAGES/DJ and MC Services/1.jpg',
     'led-screens':    '/IMAGES/LED Screens/1.jpg',
@@ -374,18 +122,17 @@
     'public-address': '/IMAGES/Public Address Systems/1.jpg',
   };
 
-  // Used only when the API is unreachable. These are facts about us, so a
-  // fallback is honest here — unlike reviews, which have none anywhere.
+  // Used only when the API is unreachable.
   const FALLBACK_SERVICES = [
-    { name:'DJ & MC Services',       slug:'dj-mc-services', category:'Audio',    icon:'fa-headphones',  shortDesc:'Professional DJ and Master of Ceremonies who read the room and keep the floor full.' },
-    { name:'Public Address Systems', slug:'public-address', category:'Audio',    icon:'fa-volume-high', shortDesc:'Speeches heard clearly at the back of the room, however big the room is.' },
-    { name:'Power & Lighting',       slug:'power-lighting', category:'Lighting', icon:'fa-lightbulb',   shortDesc:'Lighting design that flatters your photos, plus the power distribution to run it.' },
-    { name:'LED Screens',            slug:'led-screens',    category:'Visual',   icon:'fa-tv',          shortDesc:'High-resolution screens for slideshows, live feeds and branding.' },
-    { name:'Photography',            slug:'photography',    category:'Media',    icon:'fa-camera',      shortDesc:'Event photography that captures the moments you were too busy to see.' },
-    { name:'Live Streaming',         slug:'live-streaming', category:'Media',    icon:'fa-video',       shortDesc:'Broadcast the day to family and colleagues who could not travel.' },
-    { name:'360 Booth',              slug:'360-booth',      category:'Media',    icon:'fa-cube',        shortDesc:'The queue-forming guest experience that fills everyone’s feed by morning.' },
-    { name:'Drone Services',         slug:'drone-services', category:'Media',    icon:'fa-helicopter',  shortDesc:'Aerial cinematography for establishing shots and highlight reels.' },
-    { name:'Pyrotechnics',           slug:'pyrotechnics',   category:'Effects',  icon:'fa-fire',        shortDesc:'Cold sparks, confetti and CO2 for the moment everyone remembers.' },
+    { name:'DJ & MC Services',       slug:'dj-mc-services', shortDesc:'A DJ and MC who read the room and keep everyone dancing.' },
+    { name:'Public Address Systems', slug:'public-address', shortDesc:'Every speech heard clearly, even at the back.' },
+    { name:'Power & Lighting',       slug:'power-lighting', shortDesc:'Beautiful lighting and reliable power for the whole day.' },
+    { name:'LED Screens',            slug:'led-screens',    shortDesc:'Big, bright screens for slideshows and live video.' },
+    { name:'Photography',            slug:'photography',    shortDesc:'Photos of the moments you were too busy to see.' },
+    { name:'Live Streaming',         slug:'live-streaming', shortDesc:'Share the day live with family who cannot attend.' },
+    { name:'360 Booth',              slug:'360-booth',      shortDesc:'A fun video booth your guests will love.' },
+    { name:'Drone Services',         slug:'drone-services', shortDesc:'Aerial photos and video of your event.' },
+    { name:'Pyrotechnics',           slug:'pyrotechnics',   shortDesc:'Cold sparks and confetti for the big moment.' },
   ];
 
   const serviceImage = (s) => {
@@ -393,157 +140,35 @@
     return IMG_FALLBACK[s.slug] || '/IMAGES/LOGO/2.jpg';
   };
 
-  // ── Quote tray ───────────────────────────────────────────────────
-  // Shares its storage key with the homepage, so a selection made there
-  // is still here — and vice versa. Someone who ticks two services on the
-  // homepage and then comes to compare the rest does not start over.
-  const { picker } = window.LS;
-
-  const paintState = (on, card) => {
-    const btn = card.querySelector('.svc-pick');
-    btn.innerHTML = on ? '<i class="fas fa-check" aria-hidden="true"></i>Selected' : '<i class="fas fa-plus" aria-hidden="true"></i>Select';
-    btn.setAttribute('aria-label', `${on ? 'Remove' : 'Select'} ${card.dataset.name}`);
-  };
-
-  // ── Price ────────────────────────────────────────────────────────
-  // A visible entry price is the single biggest driver of enquiries here.
-  // With no figure at all a client with a small event assumes we are out
-  // of reach and leaves without asking — a loss that leaves no trace.
-  // Where the figure is withheld deliberately we say so rather than
-  // leaving a gap for them to interpret.
-  function priceBlock(s) {
-    const note = s.budgetNote ? `<span class="note">${esc(s.budgetNote)}</span>` : '';
-    const sum = s.priceSummary;
-    if (sum && sum.mode === 'on_request') return `<div class="svc-price">Priced per event — <strong style="font-size:14px">tell us the date</strong>${note}</div>`;
-    if (sum && sum.label && sum.fromPrice != null) return `<div class="svc-price">${esc(sum.label)}${note}</div>`;
-    const prices = (s.packages || []).map(p => Number(p.price)).filter(p => Number.isFinite(p) && p > 0);
-    if (prices.length) return `<div class="svc-price">From <strong>KES ${Math.min(...prices).toLocaleString('en-KE')}</strong>${note}</div>`;
-    return `<div class="svc-price">Ask us for a price${note}</div>`;
-  }
-
-  // ── Card ─────────────────────────────────────────────────────────
-  // Features are {icon, title, desc} objects in the database. A few older rows
-  // are plain strings. Rendering the object straight into a template printed
-  // "[object Object]" in three bullets on every card.
-  const featureLabel = (f) => (typeof f === 'string' ? f : (f && (f.title || f.desc)) || '');
-
-  function serviceCard(s) {
-    const slug = esc(s.slug || s.id);
-    const desc = s.shortDesc || s.short_desc || 'Professional event service by Lawie Sounds.';
-    const feats = (s.features || []).map(featureLabel).filter(Boolean).slice(0, 3);
-    const pkgs = (s.packages || []);
-    // A service added in the last fortnight is worth pointing at: it is the
-    // clearest signal on the page that this list is maintained by people.
-    const fresh = isNew(s.createdAt);
-
+  function card(s) {
+    const slug = encodeURIComponent(s.slug || s.id);
+    const desc = s.shortDesc || s.short_desc || '';
     return `
-      <article class="svc reveal" data-slug="${slug}" data-name="${esc(s.name)}" data-cat="${esc(s.category || 'Other')}">
-        <div class="svc-media">
-          <img src="${esc(serviceImage(s))}" alt="${esc(s.name)} by Lawie Sounds" loading="lazy" width="480" height="300"
+      <a class="svc-card" href="/s/${slug}">
+        <span class="svc-card-media">
+          <img src="${esc(serviceImage(s))}" alt="" loading="lazy" width="480" height="300"
                onerror="this.onerror=null;this.src='/IMAGES/LOGO/2.jpg'">
-          <span class="svc-cat">${esc(s.category || 'Service')}</span>
-          ${fresh ? '<span class="stamp-new" style="position:absolute;top:48px;left:12px;z-index:3">New</span>' : ''}
-          <span class="svc-check" aria-hidden="true"><i class="fas fa-check" aria-hidden="true"></i></span>
-        </div>
-        <div class="svc-body">
-          <span class="svc-icon"><i class="fas ${esc(s.icon || 'fa-star')}" aria-hidden="true"></i></span>
-          <h3>${esc(s.name)}</h3>
-          <p class="svc-desc">${esc(desc.length > 118 ? desc.slice(0, 118).trimEnd() + '…' : desc)}</p>
-          ${feats.length ? `<ul class="svc-feats">${feats.map(f => `<li><i class="fas fa-check" aria-hidden="true"></i>${esc(f)}</li>`).join('')}</ul>` : ''}
-          ${pkgs.length ? `<div class="pkg-row" style="display:flex;flex-wrap:wrap;gap:6px">
-              ${pkgs.slice(0, 3).map(p => `<span class="pkg-pill"><i class="fas fa-box" style="font-size:11px" aria-hidden="true"></i>${esc(p.name)}</span>`).join('')}
-              ${pkgs.length > 3 ? `<span class="pkg-pill">+${pkgs.length - 3} more</span>` : ''}
-            </div>` : ''}
-          ${priceBlock(s)}
-        </div>
-        <div class="svc-actions">
-          <button type="button" class="svc-pick" aria-pressed="false"></button>
-          <a class="svc-more" href="/s/${slug}" aria-label="More about ${esc(s.name)}">Details</a>
-        </div>
-      </article>`;
+        </span>
+        <span class="svc-card-body">
+          <h2 class="svc-card-name">${esc(s.name)}</h2>
+          ${desc ? `<p class="svc-card-desc">${esc(desc)}</p>` : ''}
+          <span class="svc-card-go">View service <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
+        </span>
+      </a>`;
   }
 
-  function matches(s) {
-    if (activeFilter !== 'all' && (s.category || 'Other') !== activeFilter) return false;
-    if (!searchQuery) return true;
-    return [s.name, s.shortDesc || s.short_desc, s.category, ...(s.features || []).map(featureLabel)]
-      .filter(Boolean).join(' ').toLowerCase().includes(searchQuery);
-  }
-
-  function renderServices() {
-    const list = SERVICES.filter(matches);
-    const grid = $('servicesGrid'), none = $('noResults');
-
-    $('skeletonLoader').hidden = true;
-    $('resultCount').textContent = list.length
-      ? `Showing ${list.length} of ${SERVICES.length} service${SERVICES.length === 1 ? '' : 's'}` +
-        (activeFilter === 'all' ? '' : ` in ${activeFilter}`) +
-        (searchQuery ? ` matching “${searchQuery}”` : '')
-      : '';
-
-    none.hidden = list.length > 0;
-    grid.hidden = list.length === 0;
-    if (!list.length) return;
-
-    grid.innerHTML = list.map(serviceCard).join('');
-    grid.querySelectorAll('.svc').forEach(card => picker.bind(card, card.dataset.slug, { onChange: paintState }));
-    observeReveals(grid);
-  }
-
-  function renderFilters() {
-    const cats = [...new Set(SERVICES.map(s => s.category || 'Other'))].sort();
-    $('filterContainer').innerHTML = [{ k: 'all', l: 'Everything' }, ...cats.map(c => ({ k: c, l: c }))]
-      .map(f => {
-        const n = f.k === 'all' ? SERVICES.length : SERVICES.filter(s => (s.category || 'Other') === f.k).length;
-        return `<button type="button" class="filter-btn" aria-pressed="${activeFilter === f.k}" data-cat="${esc(f.k)}">${esc(f.l)}<span class="n">${n}</span></button>`;
-      }).join('');
-    $$('#filterContainer .filter-btn').forEach(b => b.addEventListener('click', () => setFilter(b.dataset.cat)));
-  }
-
-  function setFilter(cat) { activeFilter = cat; renderFilters(); renderServices(); }
-
-  window.resetFilters = function resetFilters() {
-    activeFilter = 'all';
-    searchQuery = '';
-    $('searchInput').value = '';
-    $('searchClear').hidden = true;
-    renderFilters();
-    renderServices();
-  };
-
-  // ── Search ───────────────────────────────────────────────────────
-  let searchTimer;
-  $('searchInput').addEventListener('input', (e) => {
-    const v = e.target.value;
-    $('searchClear').hidden = !v;
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => { searchQuery = v.toLowerCase().trim(); renderServices(); }, 240);
-  });
-  $('searchClear').addEventListener('click', () => {
-    $('searchInput').value = '';
-    $('searchClear').hidden = true;
-    searchQuery = '';
-    renderServices();
-    $('searchInput').focus();
-  });
-
-  // ── Schema ───────────────────────────────────────────────────────
-  // The machine-readable catalogue. Without it this page is nine words of
-  // body text to a crawler; with it Google can list the services as
-  // sitelinks and surface them in local results.
-  function writeSchema() {
+  function writeSchema(list) {
     $('ldServices').textContent = JSON.stringify({
       '@context': 'https://schema.org',
       '@type': 'ItemList',
       name: 'Lawie Sounds event services',
-      itemListElement: SERVICES.map((s, i) => ({
+      itemListElement: list.map((s, i) => ({
         '@type': 'ListItem',
         position: i + 1,
         item: {
           '@type': 'Service',
           name: s.name,
           description: s.shortDesc || undefined,
-          serviceType: s.category || undefined,
           url: `${SITE}/s/${s.slug}`,
           areaServed: { '@type': 'Country', name: 'Kenya' },
           provider: { '@type': 'LocalBusiness', name: 'Lawie Sounds' },
@@ -552,95 +177,19 @@
     });
   }
 
-  // ── Moments strip ────────────────────────────────────────────────
-  async function loadMoments() {
-    let items = [];
-    const featured = await api('/api/gallery?featured=true');
-    items = (featured?.data || []).filter(g => g.type !== 'video').slice(0, 12);
-
-    if (items.length < 8) {
-      const all = await api('/api/gallery');
-      const seen = new Set(items.map(i => i.id));
-      items = [...items, ...(all?.data || []).filter(g => g.type !== 'video' && !seen.has(g.id))].slice(0, 12);
-    }
-
-    $('momentsSkel').hidden = true;
-    if (!items.length) { $('moments').hidden = true; return; }
-
-    const grid = $('momentsGrid');
-    grid.innerHTML = items.map(g => {
-      const href = g.serviceSlug ? `/s/${encodeURIComponent(g.serviceSlug)}` : '/gallery';
-      const label = g.serviceSlug
-        ? g.serviceSlug.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
-        : (g.category || '');
-      return `
-        <a href="${esc(href)}" aria-label="${esc(g.title || label || 'Event photograph')}">
-          <img src="${esc(g.imageUrl)}" alt="${esc(g.altText || g.title || 'Lawie Sounds event')}" loading="lazy"
-               onerror="this.closest('a').style.display='none'">
-          ${label ? `<span class="tag">${esc(label)} ↗</span>` : ''}
-        </a>`;
-    }).join('');
-    grid.hidden = false;
-
-    // How recently the library was added to. A gallery with no dates reads
-    // as an archive; one that says "added 6 days ago" reads as a business
-    // that is still working.
-    const newest = items.map(g => g.createdAt).filter(Boolean).sort().pop();
-    if (newest) {
-      const fresh = $('momentsFresh');
-      fresh.innerHTML = `<span class="orb"></span>Newest photograph added ${esc(timeAgo(newest))}`;
-      fresh.hidden = false;
-    }
+  async function load() {
+    const res = await api('/api/services');
+    const live = (res?.data || []).filter(s => s.isActive !== false && s.slug);
+    const list = live.length ? live : FALLBACK_SERVICES;
+    $('servicesGrid').innerHTML = list.map(card).join('');
+    writeSchema(list);
+    return live.length > 0;
   }
 
-  // ── Boot ─────────────────────────────────────────────────────────
-  async function init() {
-    const res = await api('/api/services');
-    const live = (res?.data || []).filter(s => s.isActive !== false);
-    SERVICES = live.length ? live : FALLBACK_SERVICES;
-    picker.setCatalogue(SERVICES);
-
-    renderFilters();
-    renderServices();
-    writeSchema();
-
-    // Was anything added recently? Worth a line in the header — it is the
-    // difference between a list and a list somebody maintains.
-    const newest = SERVICES.map(s => s.createdAt).filter(Boolean).sort().pop();
-    if (newest && isNew(newest, 45)) {
-      const chip = $('freshChip');
-      chip.innerHTML = `<i class="fas fa-sparkles gold" aria-hidden="true"></i>Updated ${esc(timeAgo(newest))}`;
-      chip.hidden = false;
-    }
-
-    // Deep link from the homepage or a campaign: /services?category=Audio
-    const cat = new URLSearchParams(location.search).get('category');
-    if (cat && SERVICES.some(s => (s.category || '') === cat)) setFilter(cat);
-
-    loadMoments();
-  }
-
-  // A price edited in the dashboard reaches this page the next time the
-  // visitor looks at it, without a socket and without a poll.
-  //
-  // Guarded, and it must stay guarded. site.js is cached for a day with a
-  // week of stale-while-revalidate, so a returning visitor runs TODAY's page
-  // against YESTERDAY's shared script. Calling a helper that only exists in
-  // the new one threw at the top level of this block, which killed the whole
-  // script — the grid never rendered and the skeleton span forever. Refreshing
-  // does not fix it, because the stale copy is what the browser keeps serving.
-  // Every use of a newly-added LS.* helper needs this shape.
-  LS.onReturn?.(async () => {
-    const res = await api('/api/services');
-    const live = (res?.data || []).filter(s => s.isActive !== false);
-    if (!live.length) return;
-    SERVICES = live;
-    renderFilters();
-    renderServices();
-    renderTray();
-  }, 60000);
-
-  init();
+  load();
+  // A service edited in the dashboard reaches an open tab when the visitor
+  // comes back to it. Guarded: a cached older site.js may not have onReturn.
+  window.LS.onReturn?.(load, 60000);
 })();
 </script>
 </body>

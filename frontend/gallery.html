@@ -32,852 +32,258 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/css/lightgallery.min.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/css/lg-zoom.min.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/css/lg-thumbnail.min.css">
   <link rel="stylesheet" href="/css/theme.css?v=2026-12-14">
-  <link rel="stylesheet" href="/css/app.css?v=2026-12-12">
+  <link rel="stylesheet" href="/css/app.css?v=2026-12-15">
 
   <style>
     /* ══════════════════════════════════════════════════════════════
-       GALLERY ONLY
-       The masonry grid and its cards. Everything else — header, footer,
-       filter pills, search box, buttons, timestamps — is /css/app.css.
+       GALLERY — every photo, or one service's photos when opened as
+       /s/<service>/gallery. A row of service chips, a grid, a viewer.
        ══════════════════════════════════════════════════════════════ */
-    .filter-bar {
-      position: sticky; top: var(--hdr, var(--header-h)); z-index: 40;
-      background: rgba(11,11,13,.96);
-      backdrop-filter: blur(16px) saturate(140%);
-      -webkit-backdrop-filter: blur(16px) saturate(140%);
-      border-bottom: 1px solid var(--line);
-      padding: 14px 0;
+    .chips { display: flex; gap: 8px; overflow-x: auto; padding: 22px 0 6px; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip-link {
+      flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px;
+      border-radius: 999px; border: 1.5px solid var(--line-hi); color: var(--text-soft);
+      font-size: 15px; font-weight: 700; text-decoration: none; white-space: nowrap;
     }
+    .chip-link:hover { border-color: var(--gold-line); color: var(--text); }
+    .chip-link[aria-current="page"] { background: var(--red); border-color: var(--red); color: #fff; }
 
-    /* Grid rather than CSS columns: columns give the wrong reading order
-       for a keyboard or a screen reader, which is the whole reason this
-       computes row spans by hand instead. */
-    .masonry {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-auto-rows: 8px;
-      gap: 10px;
-    }
-    @media (min-width: 640px)  { .masonry { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; } }
-    @media (min-width: 1024px) { .masonry { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; } }
-    .masonry-item { display: block; min-width: 0; }
+    .photo-grid { display: grid; gap: 10px; grid-template-columns: repeat(2, 1fr); padding: 18px 0 24px; }
+    @media (min-width: 640px)  { .photo-grid { grid-template-columns: repeat(3, 1fr); gap: 12px; } }
+    @media (min-width: 1024px) { .photo-grid { grid-template-columns: repeat(4, 1fr); gap: 14px; } }
+    .photo-grid .gal-card { aspect-ratio: 1 / 1; }
+    .gal-skel { aspect-ratio: 1 / 1; }
 
-    /* The events grid and its skeleton. This lives in a class rather than
-       inline on the elements because both are toggled with el.hidden, and an
-       inline display beats the [hidden] rule that is supposed to hide them. */
-    .events-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 18px; }
-
-    .gallery-card {
-      position: relative; display: block; overflow: hidden;
-      border-radius: var(--r-md); background: #0a0a13;
-      border: 1px solid var(--line); height: 100%;
-      transition: transform .3s cubic-bezier(.2,.8,.3,1), border-color .3s, box-shadow .3s;
-    }
-    .gallery-card:hover { transform: translateY(-4px); border-color: var(--gold-line); box-shadow: var(--sh-3); }
-    .gallery-card img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .6s cubic-bezier(.2,.8,.3,1); }
-    .gallery-card:hover img { transform: scale(1.07); }
-    .gallery-card[data-broken="1"] { display: none; }
-
-    .card-overlay {
-      position: absolute; inset: auto 0 0 0; padding: 26px 12px 11px;
-      background: linear-gradient(to top, rgba(0,0,0,.88), rgba(0,0,0,.35) 60%, transparent);
-      opacity: 0; transition: opacity .28s;
-    }
-    .gallery-card:hover .card-overlay,
-    .gallery-card:focus-visible .card-overlay { opacity: 1; }
-    .card-overlay p { font-size: 15px; font-weight: 700; color: #fff; margin: 0; }
-    .card-overlay .meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 3px; }
-    .card-overlay .meta span { font-size: 13px; color: var(--gold); }
-    /* The stamp inherits from app.css but needs to read on a photograph. */
-    .card-overlay .stamp { color: rgba(255,255,255,.7); }
-
-    .play-badge {
-      position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
-    }
-    .play-badge span {
-      width: 46px; height: 46px; border-radius: 50%; background: rgba(0,0,0,.6);
-      display: grid; place-items: center; backdrop-filter: blur(4px);
-    }
-
-    /* Column flow, so a hidden stat leaves no gap: the rest share the row. */
-    .gallery-stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; max-width: 560px; margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
-    .stat-skel { display: block; width: 2.2em; height: .9em; border-radius: 8px; }
-    .stat-val { font-family: var(--font-display); font-size: clamp(26px, 4vw, 40px); font-weight: 800; color: var(--gold); line-height: 1; }
-    .stat-lab { font-size: 13px; text-transform: uppercase; letter-spacing: .1em; color: var(--text-faint); margin-top: 7px; }
-
-    .section-heading {
-      display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap;
-      font-family: var(--font-display); font-size: clamp(20px, 3vw, 27px); font-weight: 800; margin: 0 0 20px;
-    }
-
-    /* lightGallery sits on a near-black backdrop so a photograph is the
-       only lit thing on the screen. */
-    .lg-backdrop { background: rgba(4,4,10,.97) !important; }
-
-    @media (prefers-reduced-motion: reduce) {
-      .gallery-card img, .card-overlay { transition: none !important; }
-    }
+    .back-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 16px; font-weight: 700; color: var(--gold); text-decoration: none; }
+    .back-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+    .more-row { text-align: center; padding: 8px 0 64px; }
   </style>
 </head>
 <body>
 
-<a href="#main" class="sr-only focus:not-sr-only skip-link">Skip to content</a>
-
-<!-- ══════════════ ANNOUNCEMENT BAR (admin-controlled) ══════════════ -->
-<div id="announce" class="announce" hidden>
-  <div class="wrap" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-block:11px">
-    <span style="font-size:18px" aria-hidden="true">🎉</span>
-    <p id="announceMsg" style="margin:0;flex:1;min-width:200px;font-size:14.5px;font-weight:700;line-height:1.4"></p>
-    <span id="announceEnds" style="font-size:12px;font-weight:800;letter-spacing:.04em;opacity:.75"></span>
-    <a id="announceCta" href="/book" class="btn btn-sm cta">Claim offer <i class="fas fa-arrow-right" style="font-size:11px" aria-hidden="true"></i></a>
-    <button id="announceClose" aria-label="Dismiss this announcement" style="background:none;border:0;font-size:24px;line-height:1;cursor:pointer;color:inherit;opacity:.6;padding:0 4px">&times;</button>
-  </div>
-</div>
-
-<!-- ══════════════ HEADER ══════════════ -->
 <header class="site-header" id="header">
   <div class="wrap bar">
     <a href="/" class="brand" aria-label="Lawie Sounds — home">
-      <img src="/IMAGES/LOGO/2.jpg" width="46" height="46" alt="" fetchpriority="high">
-      <span>
-        <span class="brand-name">LAWIE <span class="gold">SOUNDS</span></span>
-        <span class="brand-sub">Turning moments into memories</span>
-      </span>
+      <img src="/IMAGES/LOGO/2.jpg" width="46" height="46" alt="">
+      <span class="brand-name">LAWIE <span class="gold">SOUNDS</span></span>
     </a>
-
-    <nav class="nav-desktop" aria-label="Main navigation">
+    <nav class="nav-simple" aria-label="Main">
       <a class="nav-link" href="/services">Services</a>
       <a class="nav-link" href="/gallery">Gallery</a>
-      <a class="nav-link" href="/reviews" data-sheet="reviews">Reviews</a>
-      <a class="nav-link" href="/contact" data-sheet="contact">Contact</a>
     </nav>
-
-    <div class="bar-actions">
-      <a href="tel:+254703925826" class="bar-phone"><i class="fas fa-phone-alt" aria-hidden="true"></i>0703 925 826</a>
-      <a href="/book" class="btn btn-primary btn-sm bar-book"><i class="fas fa-calendar-check" aria-hidden="true"></i>Book now</a>
-      <button type="button" id="menuBtn" class="menu-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="siteMenu">
-        <span class="burger" aria-hidden="true"><span></span><span></span><span></span></span>
-        <span class="menu-label">Menu</span>
-      </button>
-    </div>
   </div>
-
-  <!-- Phones and tablets: the four destinations stay visible (NN/g) -->
-  <nav class="tabstrip" aria-label="Quick links">
-    <a href="/services">Services</a>
-    <a href="/gallery">Gallery</a>
-    <a href="/reviews" data-sheet="reviews">Reviews</a>
-    <a href="/contact" data-sheet="contact">Contact</a>
-  </nav>
 </header>
 
 <main id="main">
-
-<!-- ══════════════ PAGE HEAD ══════════════ -->
-<section class="page-head">
   <div class="wrap">
-    <nav class="crumbs" aria-label="Breadcrumb">
-      <a href="/">Home</a><i class="fas fa-chevron-right" aria-hidden="true"></i><span>Gallery</span>
-    </nav>
-    <span class="eyebrow" style="margin-top:18px">Our work</span>
-    <h1>Our <span class="gold">gallery</span></h1>
-    <p class="lead">Real photos from our own events — weddings, ruracio, corporate and more.</p>
-    <p class="freshline" id="galleryFresh" hidden style="margin-top:18px"></p>
+    <section class="page-intro">
+      <a class="back-link" id="backLink" href="/services" hidden><i class="fas fa-arrow-left" aria-hidden="true"></i><span id="backLabel">Back</span></a>
+      <span class="eyebrow" id="eyebrow">From our events</span>
+      <h1 id="galTitle">Our <span class="gold">gallery</span></h1>
+    </section>
 
-    <!-- Loading shows the page's own shimmer, not a dash: "—" reads as "none"
-         or "broken", and it stayed for good if a request failed. A figure
-         that can't be known (request failed, or zero) hides its column
-         instead, and the row hides if nothing is left in it. -->
-    <noscript><style>#galleryStats { display: none !important; }</style></noscript>
-    <div id="galleryStats" class="gallery-stats" aria-busy="true">
-      <div data-stat="statImgCount">
-        <div class="stat-val" id="statImgCount"><span class="skel stat-skel" aria-hidden="true"></span></div>
-        <div class="stat-lab">Photos &amp; videos</div>
-      </div>
-      <div data-stat="statCatCount">
-        <div class="stat-val" id="statCatCount"><span class="skel stat-skel" aria-hidden="true"></span></div>
-        <div class="stat-lab">Categories</div>
-      </div>
-      <div data-stat="statEventsDone">
-        <!-- Served by /api/stats. There is no number in this markup that the
-             database does not own. -->
-        <div class="stat-val" id="statEventsDone"><span class="skel stat-skel" aria-hidden="true"></span></div>
-        <div class="stat-lab">Events delivered</div>
-      </div>
-    </div>
-  </div>
-</section>
+    <nav class="chips" id="chips" aria-label="Show photos for a service" hidden></nav>
 
-<!-- ══════════════ EVENTS — the work, organised ══════════════
-     This section is the point of the rebuild. Before it, the page opened with
-     44 photographs filed under Media, Audio, Visual and Equipment — a parts
-     catalogue that could show a speaker but not a wedding.
-
-     A visitor deciding whether to hire this company is asking "what does one
-     of your events look like, end to end?". That question is answered by an
-     event, so events come first and the loose library sits underneath where it
-     belongs.
-
-     Each card shows the starred highlights only. The full set of a job lives in
-     the client's private album, which is theirs — publishing all 400 frames
-     here would cost the visitor attention and mobile data, and cost the client
-     the thing they paid for. -->
-<section id="events" style="padding:40px 0 8px">
-  <div class="wrap">
-    <div class="section-heading">
-      <span>Recent events</span>
-      <span id="eventsCount" style="font-size:15px;font-weight:600;color:var(--text-faint)"></span>
+    <div class="photo-grid" id="grid" aria-live="polite">
+      <div class="skel gal-skel"></div><div class="skel gal-skel"></div><div class="skel gal-skel"></div><div class="skel gal-skel"></div>
     </div>
 
-    <div id="eventsSkeleton" class="events-grid">
-      <div class="skel" style="height:250px;border-radius:var(--r-md)"></div>
-      <div class="skel" style="height:250px;border-radius:var(--r-md)"></div>
-      <div class="skel" style="height:250px;border-radius:var(--r-md)"></div>
-    </div>
-
-    <div id="eventsGrid" class="events-grid" hidden></div>
-
-    <!-- Shown only when no event has been published yet. It explains the
-         library below rather than leaving the page looking broken. -->
-    <p id="eventsEmpty" hidden style="color:var(--text-muted);font-size:14.5px;max-width:60ch;margin:0">
-      We are still writing up our recent events. In the meantime, here is the
-      full library of photographs from our jobs.
-    </p>
-  </div>
-</section>
-
-<!-- ══════════════ FILTER BAR ══════════════ -->
-<div class="filter-bar" id="filterBar">
-  <div class="wrap" style="display:grid;gap:12px">
-    <label class="searchbox">
-      <span class="sr-only">Search the gallery</span>
-      <i class="fas fa-search" aria-hidden="true"></i>
-      <input id="gallerySearch" type="search" placeholder="Search — wedding, ruracio, LED, decks…" autocomplete="off">
-      <button type="button" class="clear" id="searchClear" hidden aria-label="Clear search"><i class="fas fa-times" aria-hidden="true"></i></button>
-    </label>
-    <nav class="filters" id="filterContainer" aria-label="Filter gallery by category">
-      <div class="skel" style="height:42px;width:80px;border-radius:999px"></div>
-      <div class="skel" style="height:42px;width:110px;border-radius:999px"></div>
-      <div class="skel" style="height:42px;width:96px;border-radius:999px"></div>
-    </nav>
-  </div>
-</div>
-
-<!-- ══════════════ THE LIBRARY ══════════════ -->
-<section style="padding:36px 0 72px">
-  <div class="wrap">
-
-    <div id="loadingSkeleton" class="masonry">
-      <div class="skel" style="grid-row:span 26"></div>
-      <div class="skel" style="grid-row:span 34"></div>
-      <div class="skel" style="grid-row:span 22"></div>
-      <div class="skel" style="grid-row:span 30"></div>
-      <div class="skel" style="grid-row:span 28"></div>
-      <div class="skel" style="grid-row:span 24"></div>
-    </div>
-
-    <div id="galleryContent" hidden></div>
-
-    <div id="emptyState" class="empty" hidden>
+    <div class="empty" id="empty" hidden>
       <i class="fas fa-images" aria-hidden="true"></i>
-      <h3>Nothing here yet</h3>
-      <p>Photographs from our events will appear here as soon as the team uploads them.</p>
-      <a href="/book" class="btn btn-primary btn-sm" style="margin-top:18px"><i class="fas fa-calendar-check" aria-hidden="true"></i>Get a quote</a>
+      <h3>No photos here yet</h3>
+      <p>We are adding photos from recent events. Have a look at the full gallery in the meantime.</p>
+      <a href="/gallery" class="btn btn-primary btn-sm" style="margin-top:18px">See all photos</a>
     </div>
 
-    <div id="noResults" class="empty" hidden>
-      <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
-      <h3>Nothing matches that</h3>
-      <p id="noResultsMsg">No photos in this category yet — the team is working on it.</p>
-      <button type="button" onclick="resetFilters()" class="btn btn-primary btn-sm" style="margin-top:18px">
-        <i class="fas fa-rotate-left" aria-hidden="true"></i>Show everything
-      </button>
-    </div>
-
-    <!-- The old page swapped in 34 hardcoded photos whenever the API
-         failed, which meant an outage looked exactly like a working site
-         and nobody — visitor or manager — ever found out. Failure is
-         visible now, and says what to do about it. -->
-    <div id="errorState" class="empty" hidden>
-      <i class="fas fa-triangle-exclamation" style="color:var(--warn)" aria-hidden="true"></i>
-      <h3>We could not load the gallery</h3>
-      <p>Something went wrong at our end. The photos are fine — try again in a moment.</p>
-      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px">
-        <button type="button" onclick="window.location.reload()" class="btn btn-primary btn-sm"><i class="fas fa-rotate-right" aria-hidden="true"></i>Try again</button>
-        <a href="/wa" class="btn btn-ghost btn-sm"><i class="fab fa-whatsapp" aria-hidden="true"></i>Ask us on WhatsApp</a>
-      </div>
-    </div>
-
-    <div id="loadMoreArea" hidden style="text-align:center;padding-top:44px">
-      <button id="loadMoreBtn" type="button" onclick="loadMore()" class="btn btn-ghost">
-        <i class="fas fa-arrow-down" aria-hidden="true"></i><span id="loadMoreLabel">Load more</span>
-      </button>
-      <p id="loadMoreCount" style="font-size:12.5px;color:var(--text-faint);margin-top:12px"></p>
-    </div>
-
-    <p id="srStatus" class="sr-only" role="status" aria-live="polite"></p>
-  </div>
-</section>
-
-<!-- ══════════════ CTA ══════════════ -->
-<section style="padding:0 0 88px">
-  <div class="wrap">
-    <div class="cta-slab reveal">
-      <h2 style="font-size:clamp(26px,4vw,40px);font-weight:800;margin:0;line-height:1.12;max-width:22ch">Your event could be the next one on this page.</h2>
-      <p style="margin:16px 0 0;max-width:52ch;font-size:16px;line-height:1.65;opacity:.85">
-        Tell us the date and what you have in mind. Free, itemised quote back with you inside two hours
-        during working hours.
-      </p>
-      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:28px">
-        <a href="/book" class="btn btn-dark btn-lg"><i class="fas fa-calendar-check" aria-hidden="true"></i>Get a free quote</a>
-        <a href="/services" class="btn btn-lg" style="background:rgba(0,0,0,.12);color:#17120a;border-color:rgba(0,0,0,.25)"><i class="fas fa-headphones" aria-hidden="true"></i>See what we do</a>
-      </div>
+    <div class="more-row">
+      <button type="button" class="btn btn-ghost" id="moreBtn" hidden>Show more photos</button>
     </div>
   </div>
-</section>
-
 </main>
 
-<footer class="site-footer">
+<footer class="simple-foot">
   <div class="wrap">
-    <div class="foot-grid">
-      <div>
-        <a href="/" class="brand">
-          <img src="/IMAGES/LOGO/2.jpg" width="46" height="46" loading="lazy" alt="">
-          <span><span class="brand-name">LAWIE <span class="gold">SOUNDS</span></span></span>
-        </a>
-        <p class="foot-tagline">Turning moments into memories.</p>
-        <div class="foot-social">
-          <a href="https://instagram.com/lawie_sounds" target="_blank" rel="noopener noreferrer" aria-label="Lawie Sounds on Instagram"><i class="fab fa-instagram" aria-hidden="true"></i></a>
-          <a href="https://facebook.com/lawie.sounds" target="_blank" rel="noopener noreferrer" aria-label="Lawie Sounds on Facebook"><i class="fab fa-facebook" aria-hidden="true"></i></a>
-          <a href="https://www.tiktok.com/@djlawie" target="_blank" rel="noopener noreferrer" aria-label="Lawie Sounds on TikTok"><i class="fab fa-tiktok" aria-hidden="true"></i></a>
-          <a href="/wa" aria-label="Message Lawie Sounds on WhatsApp"><i class="fab fa-whatsapp" aria-hidden="true"></i></a>
-        </div>
-      </div>
-
-      <details class="foot-acc" open>
-        <summary><h4>Explore</h4><i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
-        <div class="foot-links">
-          <a href="/services">Services</a>
-          <a href="/gallery">Gallery</a>
-          <a href="/book">Book now</a>
-          <a href="/review">Leave a review</a>
-        </div>
-      </details>
-
-      <details class="foot-acc" open>
-        <summary><h4>Popular</h4><i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
-        <div class="foot-links" id="footerServices">
-          <a href="/s/dj-mc-services">DJ &amp; MC Services</a>
-          <a href="/s/public-address">Public Address Systems</a>
-          <a href="/s/power-lighting">Power &amp; Lighting</a>
-          <a href="/s/led-screens">LED Screens</a>
-          <a href="/s/photography">Photography</a>
-        </div>
-      </details>
-
-      <div>
-        <h4>Contact</h4>
-        <div class="foot-links">
-          <a href="tel:+254703925826"><i class="fas fa-phone-alt gold" style="width:22px" aria-hidden="true"></i>0703 925 826</a>
-          <a href="tel:+254733925826"><i class="fas fa-mobile-screen gold" style="width:22px" aria-hidden="true"></i>0733 925 826</a>
-          <a href="mailto:Lawiesounds@gmail.com"><i class="fas fa-envelope gold" style="width:22px" aria-hidden="true"></i>Lawiesounds@gmail.com</a>
-          <span style="color:var(--text-muted);font-size:16px"><i class="fas fa-location-dot gold" style="width:22px" aria-hidden="true"></i>Nyeri, Kenya</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="foot-bottom">
-      <p style="margin:0">&copy; <span id="year">2026</span> Lawie Sounds. All rights reserved.</p>
-      <p style="margin:0">Site by <a href="https://www.linkedin.com/in/kelvin-ndegwa-409832289" target="_blank" rel="noopener noreferrer author" class="gold" style="font-size:14px">Kelvin Ndegwa</a></p>
-    </div>
+    &copy; <span id="year">2026</span> Lawie Sounds · <a href="tel:+254703925826">0703 925 826</a>
   </div>
 </footer>
 
-<div class="floating-actions">
-  <a href="/call" aria-label="Call Lawie Sounds"><i class="fas fa-phone-alt" aria-hidden="true"></i></a>
-  <a href="/wa" style="background:var(--wa);color:#04220f" aria-label="Message Lawie Sounds on WhatsApp"><i class="fab fa-whatsapp" style="font-size:22px" aria-hidden="true"></i></a>
-  <button id="toTop" aria-label="Back to top"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
+<!-- ══════════════ VIEWER (behaviour in /js/site.js) ══════════════ -->
+<div id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer">
+  <div class="lb-shell">
+    <div class="lb-head">
+      <div id="lbCaption" style="min-width:0">
+        <p style="margin:0;font-size:12px;letter-spacing:.16em;text-transform:uppercase" class="gold">Gallery</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;flex:none">
+        <span id="lbCount" style="font-size:15px;color:var(--text-muted)"></span>
+        <button id="lbClose" aria-label="Close viewer" style="width:48px;height:48px;border-radius:50%;background:rgba(247,242,232,.08);border:1px solid var(--line-hi);color:#fff;cursor:pointer;font-size:18px"><i class="fas fa-times" aria-hidden="true"></i></button>
+      </div>
+    </div>
+    <div class="lb-frame">
+      <div id="lbStage" class="lb-stage"></div>
+      <div class="lb-nav">
+        <button id="lbPrev" aria-label="Previous photo"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
+        <button id="lbNext" aria-label="Next photo"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+      </div>
+    </div>
+    <div class="lb-thumbs" id="lbThumbs"></div>
+  </div>
 </div>
 
-<div class="mobile-bar">
-  <a href="/call" style="background:rgba(247,242,232,.08);color:#fff;border:1px solid var(--line-hi)"><i class="fas fa-phone-alt" aria-hidden="true"></i>Call</a>
-  <a href="/wa" style="background:var(--wa);color:#04220f"><i class="fab fa-whatsapp" style="font-size:18px" aria-hidden="true"></i>WhatsApp</a>
-  <a href="/book"><i class="fas fa-calendar-check" aria-hidden="true"></i>Book now</a>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/lightgallery.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script>
 <script src="/js/site.js?v=2026-12-14"></script>
 <script>
 (() => {
   'use strict';
 
-  // ══════════════════════════════════════════════════════════════════
-  // GALLERY ENGINE
-  //
-  // Data comes from the paginated /api/gallery endpoint. The category
-  // list comes from /api/gallery/categories — the same table the
-  // dashboard reads, so the two can no longer drift apart.
-  //
-  // Three things this file is careful about:
-  //   1. Every value from the API is escaped before it reaches innerHTML.
-  //   2. Every <img> carries width/height, so nothing shifts as it loads.
-  //   3. Visual order matches DOM order, so tabbing through makes sense.
-  // ══════════════════════════════════════════════════════════════════
-  const { $, esc, api, timeAgo, prettyDate, stamp, observeReveals, hydrateStamps, mediaSrc, mediaSrcset } = window.LS;
+  // /s/... paths are not matched by the shared nav highlighting, so mark
+  // the section this page belongs to. Registered after site.js's own
+  // DOMContentLoaded handler, so it runs after it.
+  document.addEventListener('DOMContentLoaded', () => {
+    if (!location.pathname.startsWith('/s/')) return;
+    const a = document.querySelector('.nav-simple a[href="/gallery"]');
+    if (a) { a.classList.add('active'); a.setAttribute('aria-current', 'page'); }
+  });
 
+  const { $, $$, esc, api, lightbox, mediaSrc, mediaSrcset } = window.LS;
   const PAGE_SIZE = 24;
 
-  const state = {
-    items: [], categories: [], filter: 'all', search: '',
-    offset: 0, total: 0, hasMore: false, loading: false, lastBatch: 0,
+  // Which service, if any. /s/<slug>/gallery is the readable form;
+  // /gallery?service=<slug> is what the rewrite hands over.
+  function serviceFromUrl() {
+    const m = location.pathname.match(/^\/s\/([^/]+)\/gallery\/?$/);
+    if (m) return decodeURIComponent(m[1]);
+    return new URLSearchParams(location.search).get('service') || '';
+  }
+  const SERVICE = serviceFromUrl();
+  const prettySlug = (s) => s.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+
+  // Photos committed to the repo, shown only when the API is unreachable.
+  const local = (dir, n, label) => Array.from({ length: n }, (_, i) => ({ imageUrl: `/IMAGES/${dir}/${i + 1}.jpg`, title: `${label} ${i + 1}`, type: 'image' }));
+  const FALLBACK = {
+    'dj-mc-services': local('DJ%20and%20MC%20Services', 6, 'DJ & MC'),
+    'led-screens':    local('LED%20Screens', 4, 'LED screen'),
+    'power-lighting': local('Power%20%26%20Lighting', 4, 'Lighting'),
+    'pyrotechnics':   local('Pyrotechnics', 2, 'Pyrotechnics'),
+    'photography':    local('Photography', 8, 'Photography'),
+    'live-streaming': local('Live%20Streaming%20%26%20Media', 5, 'Live stream'),
+    '360-booth':      local('360%20Booth', 4, '360 booth'),
+    'drone-services': local('Drone', 2, 'Drone'),
+    'public-address': local('Public%20Address%20Systems', 5, 'PA system'),
   };
 
-  let lgInstance = null;
+  const state = { items: [], offset: 0, hasMore: false, loading: false };
 
-  // For values interpolated into a JS string inside an attribute.
-  const escAttr = (v) => esc(v).replace(/`/g, '&#96;');
-
-  // ── API ───────────────────────────────────────────────────────────
-  async function fetchPage(offset) {
-    const params = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(offset) });
-    if (state.filter !== 'all') params.set('category', state.filter);
-    if (state.search) params.set('q', state.search);
-    const res = await fetch(`/api/gallery?${params}`);
-    if (!res.ok) throw new Error(`gallery ${res.status}`);
-    return res.json();
+  // ── Heading ─────────────────────────────────────────────────────
+  function paintHeading(name) {
+    if (!SERVICE) return;
+    const label = name || prettySlug(SERVICE);
+    $('galTitle').innerHTML = `${esc(label)} <span class="gold">gallery</span>`;
+    $('eyebrow').textContent = 'Photos from our events';
+    $('backLink').href = `/s/${encodeURIComponent(SERVICE)}`;
+    $('backLabel').textContent = `Back to ${label}`;
+    $('backLink').hidden = false;
+    document.title = `${label} Gallery | Lawie Sounds`;
+    if (history.replaceState && !location.pathname.startsWith('/s/')) {
+      history.replaceState(null, '', `/s/${encodeURIComponent(SERVICE)}/gallery`);
+    }
   }
 
-  // ── Filter pills ──────────────────────────────────────────────────
-  function buildFilters() {
-    const pills = [
-      { slug: 'all', label: 'Everything', emoji: '', count: state.categories.reduce((n, c) => n + (c.count || 0), 0) || state.total },
-      ...state.categories,
-    ];
-    $('filterContainer').innerHTML = pills.map((c) => {
-      const on = state.filter === c.slug;
-      return `<button type="button" class="filter-btn" data-cat="${escAttr(c.slug)}" aria-pressed="${on}">` +
-             `${c.emoji ? esc(c.emoji) + ' ' : ''}${esc(c.label)}<span class="n">${c.count ?? ''}</span></button>`;
-    }).join('');
+  // ── Service chips ───────────────────────────────────────────────
+  // One row: All, then each service. This is how a visitor on the main
+  // gallery narrows it to one service without leaving the page.
+  function paintChips(services) {
+    if (!services.length) return;
+    const chip = (href, label, on) =>
+      `<a class="chip-link" href="${href}"${on ? ' aria-current="page"' : ''}>${esc(label)}</a>`;
+    $('chips').innerHTML = [
+      chip('/gallery', 'All', !SERVICE),
+      ...services.map(s => chip(`/s/${encodeURIComponent(s.slug)}/gallery`, s.name, s.slug === SERVICE)),
+    ].join('');
+    $('chips').hidden = false;
+    $('chips').querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
 
-  const prettySlug = (slug) => String(slug).replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-  const catLabel = (slug) => (state.categories.find((x) => x.slug === slug) || {}).label || slug || '';
-
-  // ── Card ──────────────────────────────────────────────────────────
-  function cardHtml(item, index) {
-    const isVideo = item.type === 'video';
-    // A video's grid tile shows its poster, never the video itself —
-    // loading video bytes to paint a thumbnail is the most expensive
-    // mistake a gallery can make.
-    // Renditions when the media worker has produced them, the legacy imageUrl
-    // otherwise — mediaSrc resolves both. The grid asks for the smallest step
-    // and the lightbox for the largest, so a tile no longer downloads a 2048px
-    // photograph to fill 480 pixels of screen.
-    const src    = mediaSrc(item, isVideo ? 'poster' : 'thumb');
-    const full   = isVideo ? mediaSrc(item, 'preview') : mediaSrc(item, 'web');
-    const srcset = isVideo ? '' : mediaSrcset(item);
-    const alt  = item.altText || item.title || item.category || 'Event photo';
-    const w = item.width || 1200;
-    const h = item.height || 1500;
-    // The first screenful must not be lazy — lazy-loading above the fold
-    // delays the Largest Contentful Paint instead of helping it.
-    const eager = index < 4;
-
-    const lgAttrs = isVideo
-      ? `data-video='${escAttr(JSON.stringify({ source: [{ src: full, type: item.mimeType || 'video/mp4' }], attributes: { preload: 'none', controls: true } }))}' data-poster="${escAttr(src)}"`
-      : `href="${escAttr(full)}"`;
-
-    // When the photograph was taken beats when the row was written: a
-    // visitor wants to know how recent the WORK is, and eventDate is the
-    // column that answers that. createdAt is the fallback.
-    const when = item.eventDate || item.createdAt;
-
+  // ── Grid ────────────────────────────────────────────────────────
+  function tile(g, i) {
+    const isVideo = g.type === 'video';
+    const poster = isVideo ? (g.thumbUrl || g.renditions?.poster?.url || '') : mediaSrc(g, 'card');
+    const srcset = isVideo ? '' : mediaSrcset(g);
+    const label = g.alt || g.altText || g.title || 'Lawie Sounds event photo';
     return `
-      <a ${lgAttrs} class="masonry-item gallery-card" data-w="${w}" data-h="${h}"
-         aria-label="${escAttr(alt)}${isVideo ? ' (video)' : ''}${when ? ', ' + escAttr(prettyDate(when)) : ''}">
-        <img src="${escAttr(src)}" alt="${escAttr(alt)}" width="${w}" height="${h}"
-             ${srcset ? `srcset="${escAttr(srcset)}" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"` : ''}
-             loading="${eager ? 'eager' : 'lazy'}" decoding="async" ${eager ? 'fetchpriority="high"' : ''}
-             onerror="this.closest('a').dataset.broken='1'">
-        ${isVideo ? '<span class="play-badge"><span><i class="fas fa-play" style="color:#fff;margin-left:3px" aria-hidden="true"></i></span></span>' : ''}
-        <div class="card-overlay">
-          ${item.serviceSlug ? `<span class="stamp-new" style="background:var(--gold);color:#14110a;margin-bottom:6px">${esc(prettySlug(item.serviceSlug))}</span>` : ''}
-          <p>${esc(item.title || catLabel(item.category))}</p>
-          <span class="meta">
-            <span>${esc(catLabel(item.category))}</span>
-            ${when ? stamp(when, { icon: 'fa-calendar' }) : ''}
-          </span>
-        </div>
-      </a>`;
+      <button type="button" class="gal-card" data-i="${i}" aria-label="Open ${esc(label)}">
+        ${poster
+          ? `<img src="${esc(poster)}" ${srcset ? `srcset="${esc(srcset)}" sizes="(max-width:640px) 50vw, 25vw"` : ''} alt="${esc(label)}" loading="lazy" onerror="this.onerror=null;this.src='/IMAGES/LOGO/2.jpg'">`
+          : `<video src="${esc(g.imageUrl)}" muted playsinline preload="metadata"></video>`}
+        ${isVideo
+          ? '<span class="gal-play" aria-hidden="true"><i class="fas fa-play" aria-hidden="true"></i></span>'
+          : '<span class="gal-zoom" aria-hidden="true"><i class="fas fa-expand" aria-hidden="true"></i></span>'}
+      </button>`;
   }
 
-  // ── Masonry row spans ─────────────────────────────────────────────
-  // Grid gives correct reading order but needs to be told how tall each
-  // tile is. We know the real aspect ratio, so spans are computed without
-  // ever measuring a loaded image — which is exactly why nothing shifts.
-  function layoutMasonry() {
-    const grid = $('masonryGrid');
-    if (!grid) return;
-    const styles = getComputedStyle(grid);
-    const cols = styles.gridTemplateColumns.split(' ').filter(Boolean).length || 1;
-    const gap = parseFloat(styles.gap) || 10;
-    const rowH = parseFloat(styles.gridAutoRows) || 8;
-    const colW = (grid.clientWidth - gap * (cols - 1)) / cols;
-
-    grid.querySelectorAll('.masonry-item').forEach((el) => {
-      const w = +el.dataset.w || 1200;
-      const h = +el.dataset.h || 1500;
-      // Cap extreme ratios: a 571x1280 phone photo would otherwise
-      // produce a tile three screens tall and push everything else out.
-      const ratio = Math.min(Math.max(h / w, 0.6), 1.8);
-      const target = colW * ratio;
-      el.style.gridRowEnd = `span ${Math.max(4, Math.round((target + gap) / (rowH + gap)))}`;
-    });
+  function render() {
+    const grid = $('grid');
+    grid.innerHTML = state.items.map(tile).join('');
+    grid.hidden = !state.items.length;
+    $('empty').hidden = state.items.length > 0;
+    $('moreBtn').hidden = !state.hasMore;
   }
 
-  // ── LightGallery ──────────────────────────────────────────────────
-  function initLightGallery() {
-    const grid = $('masonryGrid');
-    if (!grid || typeof lightGallery === 'undefined') return;
-
-    if (lgInstance) {
-      // Appending pages must refresh the existing instance, not build a
-      // new one — rebuilding leaks listeners and resets the open slide.
-      lgInstance.refresh();
-      return;
-    }
-    lgInstance = lightGallery(grid, {
-      selector: '.gallery-card',
-      plugins: [lgZoom, lgThumbnail],
-      speed: 380, thumbnail: true, zoom: true, download: false, counter: true,
-      mobileSettings: { controls: true, showCloseIcon: true, download: false },
-    });
-
-    // lightGallery builds its own thumbnail strip and slide images with no
-    // alt attribute — 24 of them on this page. A missing alt makes a
-    // screen reader read out the file name; an empty alt correctly marks
-    // them as decorative duplicates of images described in the grid above.
-    //
-    // An observer rather than event hooks: the library injects these nodes
-    // on its own schedule, and hooking lgAfterOpen only fixed them once a
-    // visitor had already opened the lightbox.
-    const markDecorative = (root = document) => {
-      root.querySelectorAll?.('img:not([alt])').forEach((img) => img.setAttribute('alt', ''));
-    };
-    markDecorative();
-    if (!window._lgAltObserver) {
-      window._lgAltObserver = new MutationObserver((muts) => {
-        for (const m of muts) {
-          for (const node of m.addedNodes) {
-            if (node.nodeType !== 1) continue;
-            if (node.tagName === 'IMG' && !node.hasAttribute('alt')) node.setAttribute('alt', '');
-            else markDecorative(node);
-          }
-        }
-      });
-      window._lgAltObserver.observe(document.body, { childList: true, subtree: true });
-    }
+  function openViewer(index, opener) {
+    lightbox.open(state.items.map(g => ({
+      src:    g.type === 'video' ? (mediaSrc(g, 'preview') || g.imageUrl) : (mediaSrc(g, 'web') || g.imageUrl),
+      poster: g.thumbUrl || (g.type === 'video' ? undefined : mediaSrc(g, 'thumb')),
+      type:   g.type === 'video' ? 'video' : 'image',
+      title:  g.title || g.alt || 'Lawie Sounds',
+      alt:    g.alt || g.altText || g.title || 'Lawie Sounds event photo',
+      date:   g.eventDate || g.createdAt,
+    })), index, opener);
   }
 
-  function destroyLightGallery() {
-    try { lgInstance?.destroy(true); } catch {}
-    lgInstance = null;
-  }
+  $('grid').addEventListener('click', (e) => {
+    const b = e.target.closest('.gal-card');
+    if (b) openViewer(Number(b.dataset.i), b);
+  });
 
-  // ── Render ────────────────────────────────────────────────────────
-  function render({ append = false } = {}) {
-    const content = $('galleryContent');
-    $('loadingSkeleton').hidden = true;
-    $('errorState').hidden = true;
+  async function loadPage() {
+    if (state.loading) return;
+    state.loading = true;
+    $('moreBtn').disabled = true;
+    const params = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(state.offset) });
+    if (SERVICE) params.set('service', SERVICE);
+    const res = await api(`/api/gallery?${params}`);
+    state.loading = false;
+    $('moreBtn').disabled = false;
 
-    const filtering = state.filter !== 'all' || Boolean(state.search);
-
-    if (!state.items.length) {
-      content.hidden = true;
-      $('loadMoreArea').hidden = true;
-      // "No photos at all" and "no photos matching this filter" are
-      // different problems with different fixes. One message for both
-      // leaves the visitor unsure whether to change the filter or come
-      // back later.
-      $('emptyState').hidden = filtering;
-      $('noResults').hidden = !filtering;
-      if (filtering) {
-        $('noResultsMsg').textContent = state.search
-          ? `Nothing matches “${state.search}”. Try a different word, or browse all photos.`
-          : 'No photos in this category yet — the team is working on it.';
+    if (!res || !res.success) {
+      // API down on the first page: show the photos we ship with.
+      if (!state.items.length) {
+        state.items = SERVICE ? (FALLBACK[SERVICE] || []) : Object.values(FALLBACK).flat();
+        state.hasMore = false;
+        render();
       }
-      announce('No photos found.');
       return;
     }
-
-    $('emptyState').hidden = true;
-    $('noResults').hidden = true;
-    content.hidden = false;
-
-    const heading = state.search
-      ? `Results for “${esc(state.search)}”`
-      : state.filter === 'all' ? 'All photos' : esc(catLabel(state.filter));
-
-    if (append) {
-      const grid = $('masonryGrid');
-      grid.insertAdjacentHTML('beforeend',
-        state.items.slice(state.items.length - state.lastBatch).map((it) => cardHtml(it, 999)).join(''));
-      $('galleryHeadingCount').textContent = `${state.items.length} of ${state.total}`;
-    } else {
-      content.innerHTML = `
-        <h2 class="section-heading">
-          ${heading}
-          <span id="galleryHeadingCount" style="font-size:15px;font-weight:600;color:var(--text-faint)">${state.items.length} of ${state.total}</span>
-        </h2>
-        <div class="masonry" id="masonryGrid">${state.items.map(cardHtml).join('')}</div>`;
-    }
-
-    layoutMasonry();
-    initLightGallery();
-    hydrateStamps(content);
-
-    $('loadMoreArea').hidden = !state.hasMore;
-    $('loadMoreCount').textContent = state.hasMore ? `Showing ${state.items.length} of ${state.total}` : '';
-    announce(`${state.items.length} of ${state.total} photos shown.`);
+    const batch = (res.data || []).filter(g => g.imageUrl);
+    state.items = state.items.concat(batch);
+    state.offset += (res.data || []).length;
+    state.hasMore = Boolean(res.meta?.hasMore);
+    if (!state.items.length && SERVICE && FALLBACK[SERVICE]) state.items = FALLBACK[SERVICE];
+    render();
   }
 
-  function announce(msg) { const el = $('srStatus'); if (el) el.textContent = msg; }
+  $('moreBtn').addEventListener('click', loadPage);
 
-  // ── Data flow ─────────────────────────────────────────────────────
-  async function loadFirstPage() {
-    state.loading = true;
-    state.offset = 0;
-    try {
-      const json = await fetchPage(0);
-      state.items = json.data || [];
-      state.total = json.meta?.total ?? state.items.length;
-      state.hasMore = json.meta?.hasMore ?? false;
-      state.offset = state.items.length;
-      destroyLightGallery();
-      render();
-      showFreshness();
-    } catch (err) {
-      console.error('[gallery]', err);
-      showError();
-    } finally {
-      state.loading = false;
-    }
-  }
-
-  window.loadMore = async function loadMore() {
-    if (state.loading || !state.hasMore) return;
-    state.loading = true;
-
-    const btn = $('loadMoreBtn'), label = $('loadMoreLabel');
-    btn.disabled = true;
-    label.textContent = 'Loading…';
-
-    try {
-      const json = await fetchPage(state.offset);
-      const batch = json.data || [];
-      state.lastBatch = batch.length;
-      state.items.push(...batch);
-      state.total = json.meta?.total ?? state.total;
-      state.hasMore = json.meta?.hasMore ?? false;
-      state.offset += batch.length;
-      render({ append: true });
-    } catch (err) {
-      console.error('[gallery]', err);
-      label.textContent = 'Try again';
-    } finally {
-      state.loading = false;
-      btn.disabled = false;
-      if (label.textContent === 'Loading…') label.textContent = 'Load more';
-    }
-  };
-
-  function showError() {
-    for (const id of ['galleryContent', 'emptyState', 'noResults', 'loadMoreArea', 'loadingSkeleton']) {
-      const el = $(id); if (el) el.hidden = true;
-    }
-    $('errorState').hidden = false;
-  }
-
-  // How recently anything was added. A gallery with no dates reads as an
-  // archive; one that says "newest added 6 days ago" reads as a business
-  // that is still working — which is the actual question a visitor has.
-  function showFreshness() {
-    const newest = state.items
-      .map((g) => g.createdAt)
-      .filter(Boolean)
-      .sort()
-      .pop();
-    if (!newest) return;
-    const el = $('galleryFresh');
-    el.innerHTML = `<span class="orb"></span>Newest addition ${esc(timeAgo(newest))}`;
-    el.hidden = false;
-  }
-
-  // ── Filters & search ──────────────────────────────────────────────
-  function setFilter(cat) {
-    if (state.filter === cat) return;
-    state.filter = cat;
-    buildFilters();
-    loadFirstPage();
-    const bar = $('filterBar');
-    if (bar) window.scrollTo({ top: bar.offsetTop - 10, behavior: 'smooth' });
-  }
-
-  window.resetFilters = function resetFilters() {
-    state.filter = 'all';
-    state.search = '';
-    $('gallerySearch').value = '';
-    $('searchClear').hidden = true;
-    buildFilters();
-    loadFirstPage();
-  };
-
-  // Delegated: pills are re-rendered on every filter change, so binding to
-  // the container survives that instead of re-attaching handlers.
-  $('filterContainer').addEventListener('click', (e) => {
-    const btn = e.target.closest('.filter-btn');
-    if (btn) setFilter(btn.dataset.cat);
+  // ── Boot ────────────────────────────────────────────────────────
+  paintHeading('');
+  loadPage();
+  api('/api/services').then(res => {
+    const services = (res?.data || []).filter(s => s.isActive !== false && s.slug);
+    const current = services.find(s => s.slug === SERVICE);
+    if (current) paintHeading(current.name);
+    paintChips(services);
   });
-
-  let searchTimer;
-  $('gallerySearch').addEventListener('input', (e) => {
-    const value = e.target.value.trim();
-    $('searchClear').hidden = !value;
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => {
-      if (value === state.search) return;
-      state.search = value;
-      loadFirstPage();
-    }, 300);
-  });
-  $('searchClear').addEventListener('click', () => {
-    $('gallerySearch').value = '';
-    $('searchClear').hidden = true;
-    state.search = '';
-    loadFirstPage();
-    $('gallerySearch').focus();
-  });
-
-  let resizeTimer;
-  window.addEventListener('resize', () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(layoutMasonry, 120);
-  });
-
-  // ── Boot ──────────────────────────────────────────────────────────
-  async function init() {
-    $('errorState').hidden = true;
-    $('loadingSkeleton').hidden = false;
-
-    // Both requests in parallel. They were sequential — categories, then
-    // the first page — so first paint waited on two serial round trips to
-    // Supabase. Neither depends on the other's result.
-    const [cats] = await Promise.all([api('/api/gallery/categories'), loadFirstPage()]);
-    state.categories = cats?.data || [];
-    buildFilters();
-    // loadFirstPage() painted before the taxonomy arrived, so category
-    // labels resolve now that state.categories is populated.
-    if (state.items.length) render();
-
-    setStat('statImgCount', state.total || state.items.length);
-    setStat('statCatCount', state.categories.length);
-
-    loadEvents();
-    loadStats();
-
-    observeReveals();
-  }
-
-  // ── Events ────────────────────────────────────────────────────────
-  // Independent of the library grid on purpose: an event listing that fails
-  // must not stop the photographs rendering, and photographs that fail must
-  // not hide the events. Two sections, two fetches, two failure modes.
-  function eventCardHtml(sc) {
-    const cover = sc.highlights?.[0];
-    const img   = cover ? mediaSrc(cover, 'card') : (sc.coverUrl || '/IMAGES/LOGO/2.jpg');
-    const srcset = cover ? mediaSrcset(cover) : '';
-
-    // Only what the record actually holds. A card that invents "180 guests"
-    // for an event with no guest count is worse than a shorter card.
-    const facts = [];
-    if (sc.eventDate) facts.push(prettyDate(sc.eventDate));
-    if (sc.venue)     facts.push(sc.venue);
-    else if (sc.town) facts.push(sc.town);
-
-    const kit = (sc.services || []).slice(0, 3).map(x => esc(x.name)).join(' · ');
-    const more = Math.max(0, (sc.services || []).length - 3);
-
-    return `
-      <a class="gallery-card reveal" href="/w/${esc(sc.slug)}"
-         style="display:block;text-decoration:none"
-         aria-label="${esc(sc.title)}${sc.eventType ? ', ' + esc(sc.eventType) : ''}">
-        <div style="position:relative;aspect-ratio:4/3;overflow:hidden">
-          <img src="${esc(img)}" ${srcset ? `srcset="${esc(srcset)}" sizes="(max-width:640px) 100vw, 300px"` : ''}
-               alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover">
-          ${sc.boothCount ? `<span style="position:absolute;top:10px;left:10px;background:rgba(11,11,13,.78);backdrop-filter:blur(6px);border:1px solid var(--gold-line);color:var(--gold);font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px">
-            <i class="fas fa-camera-rotate" style="font-size:10px" aria-hidden="true"></i> 360 booth</span>` : ''}
-          ${sc.eventType ? `<span style="position:absolute;top:10px;right:10px;background:rgba(11,11,13,.78);backdrop-filter:blur(6px);color:var(--text-soft);font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px">${esc(sc.eventType)}</span>` : ''}
-        </div>
-        <div style="padding:15px 16px 17px">
-          <p style="font-family:var(--font-display);font-weight:800;font-size:15.5px;color:var(--text);margin:0 0 5px;line-height:1.35">${esc(sc.title)}</p>
-          ${facts.length ? `<p style="font-size:15px;color:var(--text-faint);margin:0 0 10px">${esc(facts.join(' · '))}</p>` : ''}
-          ${kit ? `<p style="font-size:14px;color:var(--gold);margin:0;font-weight:600">${kit}${more ? ` +${more}` : ''}</p>` : ''}
-        </div>
-      </a>`;
-  }
-
-  async function loadEvents() {
-    const res = await api('/api/showcases?limit=9');
-    const list = res?.data || [];
-    $('eventsSkeleton').hidden = true;
-
-    if (!list.length) {
-      // Nothing published yet. Say so once, plainly, and let the library
-      // below carry the page rather than showing an empty grid.
-      // Nothing published yet: the section steps aside entirely rather
-      // than apologising — the photo library below carries the page.
-      $('events').hidden = true;
-      return;
-    }
-
-    $('eventsGrid').innerHTML = list.map(eventCardHtml).join('');
-    $('eventsGrid').hidden = false;
-    $('eventsCount').textContent =
-      `${res.meta?.total ?? list.length} event${(res.meta?.total ?? list.length) === 1 ? '' : 's'}`;
-    observeReveals();
-  }
-
-  async function loadStats() {
-    const res = await api('/api/stats');
-    const n = res?.data?.eventsDelivered;
-    setStat('statEventsDone', Number.isFinite(n) ? n : 0, '+');
-  }
-
-  // A real number replaces the shimmer. Nothing to show (zero, or the
-  // request failed) hides that stat; when all three have settled the row
-  // stops being busy, and disappears if none of them made it.
-  const STAT_IDS = ['statImgCount', 'statCatCount', 'statEventsDone'];
-  const settled = new Set();
-  function setStat(id, value, suffix = '') {
-    const cell = document.querySelector(`[data-stat="${id}"]`);
-    if (value > 0) { $(id).textContent = value.toLocaleString('en-KE') + suffix; cell.hidden = false; }
-    else cell.hidden = true;
-    settled.add(id);
-    if (STAT_IDS.every(s => settled.has(s))) {
-      const row = $('galleryStats');
-      row.removeAttribute('aria-busy');
-      row.hidden = STAT_IDS.every(s => document.querySelector(`[data-stat="${s}"]`).hidden);
-    }
-  }
-
-  init();
 })();
 </script>
 </body>

@@ -35,7 +35,7 @@
       "Cache-Control": "public, s-maxage=300, stale-while-revalidate=86400"
     }},
 
-    { "src": "/(?:book|services|gallery|review|withdraw|s/[^/]+|w/[^/]+)/?", "continue": true, "headers": {
+    { "src": "/(?:book|services|gallery|review|withdraw|s/[^/]+(?:/gallery)?|w/[^/]+)/?", "continue": true, "headers": {
       "Cache-Control": "public, s-maxage=300, stale-while-revalidate=86400"
     }},
 
@@ -53,9 +53,9 @@
       "Cache-Control": "public, max-age=600"
     }},
 
-    { "src": "/latest/?",  "status": 301, "headers": { "Location": "/#latest",   "Cache-Control": "public, max-age=86400" }},
-    { "src": "/work/?",    "status": 301, "headers": { "Location": "/#gallery",     "Cache-Control": "public, max-age=86400" }},
-    { "src": "/how/?",     "status": 301, "headers": { "Location": "/#services",      "Cache-Control": "public, max-age=86400" }},
+    { "src": "/latest/?",  "status": 301, "headers": { "Location": "/",          "Cache-Control": "public, max-age=86400" }},
+    { "src": "/work/?",    "status": 301, "headers": { "Location": "/gallery",   "Cache-Control": "public, max-age=86400" }},
+    { "src": "/how/?",     "status": 301, "headers": { "Location": "/services",   "Cache-Control": "public, max-age=86400" }},
     { "src": "/reviews/?", "status": 301, "headers": { "Location": "/#reviews",  "Cache-Control": "public, max-age=86400" }},
     { "src": "/about/?",   "status": 301, "headers": { "Location": "/#contact",    "Cache-Control": "public, max-age=86400" }},
     { "src": "/faq/?",     "status": 301, "headers": { "Location": "/#contact",      "Cache-Control": "public, max-age=86400" }},
@@ -75,6 +75,7 @@
     { "src": "/gallery/?",  "dest": "/frontend/gallery.html" },
     { "src": "/review/?",   "dest": "/frontend/leave-review.html" },
     { "src": "/withdraw/?", "dest": "/frontend/review-withdraw.html" },
+    { "src": "/s/([^/]+)/gallery/?", "dest": "/frontend/gallery.html?service=$1" },
     { "src": "/s/([^/]+)/?", "dest": "/frontend/service-detail.html?service=$1" },
 
     { "src": "/a/([^/]+)/?", "dest": "/frontend/album.html" },

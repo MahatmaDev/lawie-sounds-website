@@ -3270,9 +3270,12 @@ function workCard(sc) {
           </button>
           ${sc.status === 'published'
             ? `<a href="/w/${escapeHtml(sc.slug)}" target="_blank" rel="noopener" class="text-xs px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 transition">View</a>
-               <button type="button" onclick="setWorkStatus('${sc.id}','draft')" class="text-xs px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 transition">Unpublish</button>`
-            : `<button type="button" onclick="setWorkStatus('${sc.id}','published')" class="text-xs px-3 py-1.5 rounded-lg bg-green-600/15 text-green-300 hover:bg-green-600/25 transition">Publish</button>`}
+               <button type="button" onclick="setShowcaseStatus('${sc.id}','draft')" class="text-xs px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 transition">Unpublish</button>`
+            : `<button type="button" onclick="setShowcaseStatus('${sc.id}','published')" class="text-xs px-3 py-1.5 rounded-lg bg-green-600/15 text-green-300 hover:bg-green-600/25 transition">Publish</button>`}
           <button type="button" onclick="openWorkForm('${sc.id}')" class="text-xs px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 transition ml-auto">Edit</button>
+          ${canManage() ? `<button type="button" onclick="deleteShowcase('${sc.id}')" title="Delete this event" aria-label="Delete this event"
+                  class="text-xs px-2.5 py-1.5 rounded-lg bg-gray-800 text-gray-500 hover:bg-red-600/20 hover:text-red-300 transition">
+            <i class="fas fa-trash" aria-hidden="true"></i></button>` : ''}
         </div>
       </div>
     </div>`;
@@ -3403,7 +3406,30 @@ async function openWorkForm(id = null) {
   if (!existing) curateWork(res.data.id);
 }
 
-async function setWorkStatus(id, status) {
+// Deletes the event page only. Its photographs stay in the gallery: the
+// server's foreign key un-files them (ON DELETE SET NULL) rather than
+// removing them.
+async function deleteShowcase(id) {
+  const ok = await Swal.fire({
+    title: 'Delete this event?',
+    icon: 'warning',
+    html: '<p style="font-size:13px;color:#cbd5e1;text-align:left">The event page is removed permanently. ' +
+          'Its photographs stay in your gallery. If you only want to hide it from the website, use ' +
+          '<strong style="color:#fff">Unpublish</strong> instead.</p>',
+    showCancelButton: true, confirmButtonText: 'Delete permanently', confirmButtonColor: '#7a1616',
+    cancelButtonText: 'Keep it',
+    background: '#18181c', color: '#fff',
+  });
+  if (!ok.isConfirmed) return;
+  const res = await apiRequest('DELETE', `/api/admin/showcases/${encodeURIComponent(id)}`);
+  if (res?._error) {
+    return Swal.fire({ icon: 'error', title: 'Could not delete', text: res.message, background: '#18181c', color: '#fff' });
+  }
+  workUI.loaded = false;
+  renderWork();
+}
+
+async function setShowcaseStatus(id, status) {
   const res = await apiRequest('PUT', `/api/admin/showcases/${id}`, { status });
   if (res?._error) {
     return Swal.fire({
@@ -3705,7 +3731,7 @@ async function openMediaManager(offset = 0) {
   }
 
   const assets = response.data || [];
-  const canDelete = (window._adminRole || sessionStorage.getItem('adminRole') || 'admin') === 'admin';
+  const canDelete = canManage();
   const formatBytes = value => {
     const bytes = Number(value);
     if (!Number.isFinite(bytes) || bytes <= 0) return '—';
@@ -3910,9 +3936,8 @@ function albumCard(al) {
           ? `<button type="button" onclick="setAlbumStatus('${al.id}','revoked')" class="text-xs px-3 py-1.5 rounded-lg bg-red-600/15 text-red-300 hover:bg-red-600/25 transition">Withdraw</button>`
           : `<button type="button" onclick="setAlbumStatus('${al.id}','live')" class="text-xs px-3 py-1.5 rounded-lg bg-green-600/15 text-green-300 hover:bg-green-600/25 transition">Publish${al.mediaType === 'video' ? ' videos' : al.mediaType === 'image' ? ' photos' : ''}</button>`}
         <button type="button" onclick="openAlbumForm('${al.id}')" class="text-xs px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 transition ml-auto">Edit</button>
-        ${/* Deleting is the owner's alone — the server route carries adminOnly,
-             so a manager seeing this button would only ever get a 403. */''}
-        ${isOwner() ? `<button type="button" onclick="deleteAlbum('${al.id}')" title="Delete this album permanently"
+        ${/* The owner and the manager can delete; the server enforces the same rule. */''}
+        ${canManage() ? `<button type="button" onclick="deleteAlbum('${al.id}')" title="Delete this album permanently"
                 class="text-xs px-2.5 py-1.5 rounded-lg bg-gray-800 text-gray-500 hover:bg-red-600/20 hover:text-red-300 transition">
           <i class="fas fa-trash"></i></button>` : ''}
       </div>
@@ -4233,7 +4258,7 @@ function albumItemTile(i, coverAssetId) {
   const isCover = coverAssetId && i.assetId === coverAssetId;
   const src = albumThumb(i.renditions);
   const ready = i.status === 'ready';
-  const canDeleteAssets = (window._adminRole || sessionStorage.getItem('adminRole') || 'admin') === 'admin';
+  const canDeleteAssets = canManage();
 
   return `
     <div class="al-tile" data-item="${escapeHtml(i.id)}" data-asset="${escapeHtml(i.assetId)}"
@@ -4769,7 +4794,7 @@ async function deleteAlbum(id) {
     return Swal.fire({
       icon: 'error',
       title: res.status === 403 ? 'Not your call' : 'Could not delete',
-      text: res.status === 403 ? 'Only the business owner can delete an album.' : res.message,
+      text: res.status === 403 ? 'Only the owner or the manager can delete an album.' : res.message,
       background: '#18181c', color: '#fff',
     });
   }
@@ -4901,8 +4926,7 @@ function galleryCard(item, draggable) {
   const isVideo   = item.type === 'video';
   const selected  = galleryUI.selected.has(item.id);
   const draft     = item.isPublished === false;
-  const canDeleteAsset = !item.assetId ||
-    (window._adminRole || sessionStorage.getItem('adminRole') || 'admin') === 'admin';
+  const canDeleteAsset = !item.assetId || canManage();
   // A video tile shows its poster. Pointing a <video> at the source just to
   // paint a thumbnail downloads the whole file.
   const thumb     = isVideo ? (item.thumbUrl || '') : item.imageUrl;
@@ -8664,7 +8688,7 @@ async function duplicateMarketingBanner(id) {
       return (window._adminRole || sessionStorage.getItem('adminRole') || 'admin') === 'admin';
     }
 
-    function renderEmployees() { if (!isOwner()) return renderNoAccess('Staff records'); const container = document.getElementById('sectionContent'); const leaderboard = calculateLeaderboard('month'); const employeeOfMonth = leaderboard[0]; container.innerHTML = `${employeeOfMonth ? `<div class="bg-gradient-to-r from-yellow-500 to-orange-500 rounded-2xl p-6 mb-8"><div class="flex flex-col md:flex-row items-center justify-between gap-4"><div class="flex items-center gap-4"><div class="w-20 h-20 bg-white rounded-full flex items-center justify-center"><i class="fas fa-crown text-4xl text-yellow-500"></i></div><div><p class="text-black/70 text-sm font-semibold">🏆 EMPLOYEE OF THE MONTH</p><h2 class="text-3xl font-bold text-black">${employeeOfMonth.name}</h2><p class="text-black/70">${employeeOfMonth.role} • ⭐ ${employeeOfMonth.avgRating.toFixed(1)} rating • ${employeeOfMonth.eventCount} events</p></div></div><div class="bg-black/20 rounded-xl px-6 py-3 text-center"><p class="text-2xl font-bold text-black">KES ${(employeeOfMonth.score * 1000).toLocaleString()}</p><p class="text-xs text-black/70">Bonus Reward</p></div></div></div>` : ''}
+    function renderEmployees() { if (!canManage()) return renderNoAccess('Staff records'); const container = document.getElementById('sectionContent'); const leaderboard = calculateLeaderboard('month'); const employeeOfMonth = leaderboard[0]; container.innerHTML = `${employeeOfMonth ? `<div class="bg-gradient-to-r from-yellow-500 to-orange-500 rounded-2xl p-6 mb-8"><div class="flex flex-col md:flex-row items-center justify-between gap-4"><div class="flex items-center gap-4"><div class="w-20 h-20 bg-white rounded-full flex items-center justify-center"><i class="fas fa-crown text-4xl text-yellow-500"></i></div><div><p class="text-black/70 text-sm font-semibold">🏆 EMPLOYEE OF THE MONTH</p><h2 class="text-3xl font-bold text-black">${employeeOfMonth.name}</h2><p class="text-black/70">${employeeOfMonth.role} • ⭐ ${employeeOfMonth.avgRating.toFixed(1)} rating • ${employeeOfMonth.eventCount} events</p></div></div><div class="bg-black/20 rounded-xl px-6 py-3 text-center"><p class="text-2xl font-bold text-black">KES ${(employeeOfMonth.score * 1000).toLocaleString()}</p><p class="text-xs text-black/70">Bonus Reward</p></div></div></div>` : ''}
       <div class="grid md:grid-cols-4 gap-4 mb-8"><div class="bg-gray-900 rounded-xl p-4 border border-gray-800"><div class="flex items-center justify-between"><div><p class="text-gray-400 text-sm">Total Employees</p><p class="text-2xl font-bold text-white">${store.employees.length}</p></div><div class="w-10 h-10 bg-purple-600/20 rounded-lg flex items-center justify-center"><i class="fas fa-users text-purple-400"></i></div></div></div><div class="bg-gray-900 rounded-xl p-4 border border-gray-800"><div class="flex items-center justify-between"><div><p class="text-gray-400 text-sm">Active Technicians</p><p class="text-2xl font-bold text-white">${store.employees.filter(e => e.status === 'active').length}</p></div><div class="w-10 h-10 bg-green-600/20 rounded-lg flex items-center justify-center"><i class="fas fa-check-circle text-green-400"></i></div></div></div><div class="bg-gray-900 rounded-xl p-4 border border-gray-800"><div class="flex items-center justify-between"><div><p class="text-gray-400 text-sm">Total Events</p><p class="text-2xl font-bold text-white">${store.employees.reduce((sum, e) => sum + e.totalEvents, 0)}</p></div><div class="w-10 h-10 bg-blue-600/20 rounded-lg flex items-center justify-center"><i class="fas fa-calendar-check text-blue-400"></i></div></div></div><div class="bg-gray-900 rounded-xl p-4 border border-gray-800"><div class="flex items-center justify-between"><div><p class="text-gray-400 text-sm">Avg Rating</p><p class="text-2xl font-bold text-white">${store.employees.length ? (store.employees.reduce((sum, e) => sum + (e.avgRating || 0), 0) / store.employees.length).toFixed(1) : '—'} ⭐</p></div><div class="w-10 h-10 bg-yellow-600/20 rounded-lg flex items-center justify-center"><i class="fas fa-star text-yellow-400"></i></div></div></div></div>
       <div class="bg-gray-900 rounded-xl border border-gray-800 mb-8"><div class="px-6 py-4 border-b border-gray-800"><h3 class="font-semibold">🏆 Monthly Leaderboard</h3><p class="text-xs text-gray-400 mt-1">Top performers based on ratings and events</p></div><div class="divide-y divide-gray-800">${leaderboard.slice(0, 5).map((emp, idx) => `<div class="leaderboard-item p-4 flex items-center justify-between"><div class="flex items-center gap-4"><div class="w-8 text-center">${idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}th`}</div><div><p class="font-medium">${emp.name}</p><p class="text-xs text-gray-400">${emp.role}</p></div></div><div class="flex items-center gap-6"><div class="text-center"><p class="text-sm font-semibold">${emp.eventCount}</p><p class="text-xs text-gray-400">Events</p></div><div class="text-center"><p class="text-sm font-semibold text-yellow-400">${emp.avgRating.toFixed(1)} ⭐</p><p class="text-xs text-gray-400">Rating</p></div><div class="text-center"><p class="text-sm font-semibold text-green-400">${emp.score.toFixed(0)}</p><p class="text-xs text-gray-400">Score</p></div></div></div>`).join('')}</div></div>
       <div class="flex justify-end mb-4"><button type="button" onclick="openEmployeeForm()" class="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-lg transition"><i class="fas fa-plus mr-2"></i>Add employee</button></div>
@@ -8675,7 +8699,7 @@ async function duplicateMarketingBanner(id) {
     function editEmployee(id) { openEmployeeForm(id); }
 
     // ==================== PAYROLL MANAGEMENT ====================
-    function renderPayroll() { if (!isOwner()) return renderNoAccess('Payroll'); const container = document.getElementById('sectionContent'); const totalPaid = store.payroll.filter(p => p.status === 'paid').reduce((sum, p) => sum + p.amount, 0); const totalPending = store.payroll.filter(p => p.status === 'pending').reduce((sum, p) => sum + p.amount, 0); container.innerHTML = `<div class="grid md:grid-cols-3 gap-4 mb-8"><div class="bg-gray-900 rounded-xl p-4 border border-gray-800"><p class="text-gray-400 text-sm">Total Paid</p><p class="text-2xl font-bold text-green-400">KES ${totalPaid.toLocaleString()}</p></div><div class="bg-gray-900 rounded-xl p-4 border border-gray-800"><p class="text-gray-400 text-sm">Pending Payments</p><p class="text-2xl font-bold text-yellow-400">KES ${totalPending.toLocaleString()}</p></div><div class="bg-gray-900 rounded-xl p-4 border border-gray-800"><p class="text-gray-400 text-sm">Total Transactions</p><p class="text-2xl font-bold text-white">${store.payroll.length}</p></div></div><div class="flex justify-end mb-4"><button type="button" onclick="openPayrollForm()" class="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-lg transition"><i class="fas fa-plus mr-2"></i>Add payment</button></div><div class="bg-gray-900 rounded-xl border border-gray-800 overflow-hidden"><div class="overflow-x-auto table-responsive"><table class="w-full payroll-table"><thead class="bg-gray-800/50"><tr><th class="px-4 py-3 text-left">Employee</th><th class="px-4 py-3 text-left">Event</th><th class="px-4 py-3 text-left">Date</th><th class="px-4 py-3 text-left">Amount</th><th class="px-4 py-3 text-left">Status</th><th class="px-4 py-3 text-left">Rating</th><th class="px-4 py-3 text-left">Actions</th></tr></thead><tbody>${store.payroll.map(p => `<tr class="table-row border-t border-gray-800"><td class="px-4 py-3">${escapeHtml(p.employeeName)}</td><td class="px-4 py-3">${escapeHtml(p.eventName)}</td><td class="px-4 py-3">${new Date(p.eventDate).toLocaleDateString()}</td><td class="px-4 py-3">KES ${p.amount.toLocaleString()}</td><td class="px-4 py-3"><span class="px-2 py-1 rounded-full text-xs ${p.status === 'paid' ? 'bg-green-600/20 text-green-400' : 'bg-yellow-600/20 text-yellow-400'}">${p.status}</span></td><td class="px-4 py-3"><span class="text-yellow-400">${'★'.repeat(p.rating)}${'☆'.repeat(5-p.rating)}</span></td><td class="px-4 py-3"><button type="button" onclick="editPayroll('${p.id}')" class="text-purple-400 mr-2">Edit</button><button type="button" onclick="deletePayroll('${p.id}')" class="text-red-400">Delete</button></td></tr>`).join('')}</tbody></table></div></div>`; }
+    function renderPayroll() { if (!canManage()) return renderNoAccess('Payroll'); const container = document.getElementById('sectionContent'); const totalPaid = store.payroll.filter(p => p.status === 'paid').reduce((sum, p) => sum + p.amount, 0); const totalPending = store.payroll.filter(p => p.status === 'pending').reduce((sum, p) => sum + p.amount, 0); container.innerHTML = `<div class="grid md:grid-cols-3 gap-4 mb-8"><div class="bg-gray-900 rounded-xl p-4 border border-gray-800"><p class="text-gray-400 text-sm">Total Paid</p><p class="text-2xl font-bold text-green-400">KES ${totalPaid.toLocaleString()}</p></div><div class="bg-gray-900 rounded-xl p-4 border border-gray-800"><p class="text-gray-400 text-sm">Pending Payments</p><p class="text-2xl font-bold text-yellow-400">KES ${totalPending.toLocaleString()}</p></div><div class="bg-gray-900 rounded-xl p-4 border border-gray-800"><p class="text-gray-400 text-sm">Total Transactions</p><p class="text-2xl font-bold text-white">${store.payroll.length}</p></div></div><div class="flex justify-end mb-4"><button type="button" onclick="openPayrollForm()" class="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-lg transition"><i class="fas fa-plus mr-2"></i>Add payment</button></div><div class="bg-gray-900 rounded-xl border border-gray-800 overflow-hidden"><div class="overflow-x-auto table-responsive"><table class="w-full payroll-table"><thead class="bg-gray-800/50"><tr><th class="px-4 py-3 text-left">Employee</th><th class="px-4 py-3 text-left">Event</th><th class="px-4 py-3 text-left">Date</th><th class="px-4 py-3 text-left">Amount</th><th class="px-4 py-3 text-left">Status</th><th class="px-4 py-3 text-left">Rating</th><th class="px-4 py-3 text-left">Actions</th></tr></thead><tbody>${store.payroll.map(p => `<tr class="table-row border-t border-gray-800"><td class="px-4 py-3">${escapeHtml(p.employeeName)}</td><td class="px-4 py-3">${escapeHtml(p.eventName)}</td><td class="px-4 py-3">${new Date(p.eventDate).toLocaleDateString()}</td><td class="px-4 py-3">KES ${p.amount.toLocaleString()}</td><td class="px-4 py-3"><span class="px-2 py-1 rounded-full text-xs ${p.status === 'paid' ? 'bg-green-600/20 text-green-400' : 'bg-yellow-600/20 text-yellow-400'}">${p.status}</span></td><td class="px-4 py-3"><span class="text-yellow-400">${'★'.repeat(p.rating)}${'☆'.repeat(5-p.rating)}</span></td><td class="px-4 py-3"><button type="button" onclick="editPayroll('${p.id}')" class="text-purple-400 mr-2">Edit</button><button type="button" onclick="deletePayroll('${p.id}')" class="text-red-400">Delete</button></td></tr>`).join('')}</tbody></table></div></div>`; }
     function openPayrollForm(id = null) { currentEditId = id; const payroll = id ? store.payroll.find(p => p.id === id) : null; document.getElementById('modalTitle').textContent = id ? 'Edit payment' : 'New payment'; document.getElementById('modalForm').innerHTML = `<div><label for="payrollEmployee" class="block text-sm mb-1">Employee *</label><select id="payrollEmployee" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" required><option value="">Select an employee</option>${store.employees.map(emp => `<option value="${emp.id}|${emp.name}" ${payroll?.employeeId === emp.id ? 'selected' : ''}>${emp.name} (${emp.role})</option>`).join('')}</select></div><div><label for="payrollBooking" class="block text-sm mb-1">Which job was this for?</label><select id="payrollBooking" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" onchange="(function(sel){const b=store.bookings.find(x=>x.id===sel.value);if(!b)return;const ev=document.getElementById('payrollEvent');const dt=document.getElementById('payrollDate');if(!ev.value)ev.value=(b.eventType||'Event')+' - '+(b.name||'');if(!dt.value&&b.eventDate)dt.value=b.eventDate;})(this)"><option value="">Not linked to an enquiry</option>${store.bookings.filter(b => ['confirmed','completed'].includes(b.status) || b.id === payroll?.bookingId).sort((a,b)=>(b.eventDate||'').localeCompare(a.eventDate||'')).map(b => `<option value="${b.id}" ${payroll?.bookingId === b.id ? 'selected' : ''}>${escapeHtml(bookingLabel(b))}</option>`).join('')}</select><p class="text-xs text-gray-500 mt-1">Links the crew cost to the job, so Analytics can show what each event really earned.</p></div><div><label for="payrollEvent" class="block text-sm mb-1">Event name *</label><input type="text" id="payrollEvent" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" value="${escapeHtml(payroll?.eventName || '')}" required></div><div><label for="payrollDate" class="block text-sm mb-1">Event date *</label><input type="date" id="payrollDate" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" value="${payroll?.eventDate || ''}" required></div><div><label for="payrollAmount" class="block text-sm mb-1">Amount (KES) *</label><input type="number" id="payrollAmount" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" value="${payroll?.amount || ''}" required></div><div><label for="payrollRating" class="block text-sm mb-1">Rating (1-5)</label><select id="payrollRating" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700"><option ${payroll?.rating === 5 ? 'selected' : ''}>5 - Excellent</option><option ${payroll?.rating === 4 ? 'selected' : ''}>4 - Very Good</option><option ${payroll?.rating === 3 ? 'selected' : ''}>3 - Good</option><option ${payroll?.rating === 2 ? 'selected' : ''}>2 - Fair</option><option ${payroll?.rating === 1 ? 'selected' : ''}>1 - Poor</option></select></div><div><label for="payrollStatus" class="block text-sm mb-1">Status</label><select id="payrollStatus" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700"><option ${payroll?.status === 'paid' ? 'selected' : ''}>paid</option><option ${payroll?.status === 'pending' ? 'selected' : ''}>pending</option></select></div>`; document.getElementById('formModal').classList.remove('hidden'); }
     function savePayroll() { const employeeSelect = document.getElementById('payrollEmployee').value; const [empId, empName] = employeeSelect.split('|'); const ratingMap = { '5 - Excellent': 5, '4 - Very Good': 4, '3 - Good': 3, '2 - Fair': 2, '1 - Poor': 1 }; const ratingValue = ratingMap[document.getElementById('payrollRating').value] || 0; const newPayroll = { id: currentEditId || Date.now().toString(), employeeId: empId, employeeName: empName, eventName: document.getElementById('payrollEvent').value, eventDate: document.getElementById('payrollDate').value, amount: parseInt(document.getElementById('payrollAmount').value), status: document.getElementById('payrollStatus').value, paymentDate: document.getElementById('payrollStatus').value === 'paid' ? new Date().toISOString().split('T')[0] : null, rating: ratingValue, bookingId: document.getElementById('payrollBooking')?.value || null }; if (currentEditId) store.payroll = store.payroll.map(p => p.id === currentEditId ? newPayroll : p); else store.payroll.push(newPayroll); const employeePayments = store.payroll.filter(p => p.employeeId === empId && p.rating > 0); const totalRatings = employeePayments.reduce((sum, p) => sum + p.rating, 0); const avgRating = employeePayments.length > 0 ? totalRatings / employeePayments.length : 0; const totalEvents = employeePayments.length; store.employees = store.employees.map(e => e.id === empId ? { ...e, totalEvents, avgRating: parseFloat(avgRating.toFixed(1)) } : e); const _payPath = currentEditId ? `/api/admin/payroll/${currentEditId}` : '/api/admin/payroll'; apiRequest(currentEditId ? 'PUT' : 'POST', _payPath, newPayroll); closeModal(); renderPayroll(); Swal.fire({ icon: 'success', title: 'Saved!', timer: 1500, showConfirmButton: false, background: '#18181c', color: '#fff' }); }
     async function deletePayroll(id) { const result = await Swal.fire({ title: 'Delete payment record?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#7a1616', confirmButtonText: 'Delete', background: '#18181c', color: '#fff' }); if (result.isConfirmed) { const deleted = store.payroll.find(p => p.id === id); store.payroll = store.payroll.filter(p => p.id !== id); const employeePayments = store.payroll.filter(p => p.employeeId === deleted.employeeId && p.rating > 0); const totalRatings = employeePayments.reduce((sum, p) => sum + p.rating, 0); const avgRating = employeePayments.length > 0 ? totalRatings / employeePayments.length : 0; const totalEvents = employeePayments.length; store.employees = store.employees.map(e => e.id === deleted.employeeId ? { ...e, totalEvents, avgRating: parseFloat(avgRating.toFixed(1)) } : e); await apiRequest('DELETE', `/api/admin/payroll/${id}`); renderPayroll(); Swal.fire({ icon: 'success', title: 'Deleted!', timer: 1500, showConfirmButton: false, background: '#18181c', color: '#fff' }); } }
@@ -9374,6 +9398,9 @@ async function duplicateMarketingBanner(id) {
     const WORK_CATEGORIES = ['feature','fix','security','performance','documentation','infrastructure','other'];
 
     function isOwner()     { return (window._adminRole || sessionStorage.getItem('adminRole')) === 'admin'; }
+    // The owner and the manager have the same create/edit/delete rights, except
+    // money on bookings and incidents, which stays with the owner.
+    function canManage()   { return ['admin', 'manager'].includes(window._adminRole || sessionStorage.getItem('adminRole') || 'admin'); }
     function isDeveloper() { return (window._adminRole || sessionStorage.getItem('adminRole')) === 'developer'; }
 
     function wlKes(n) {
@@ -10871,8 +10898,8 @@ info@lawiesounds.co.ke | WhatsApp: +254 700 000 000</pre>
       // the server, which sends those accounts the operational figures only, so
       // the tab can be open without disclosing revenue.
       const HIDDEN_TABS_BY_ROLE = {
-        // adminOnly on the server: employees, payroll. workLogAccess: the log.
-        manager:   ['tabEmployees', 'tabPayroll', 'tabUpdates'],
+        // The manager has everything except the developer work log.
+        manager:   ['tabUpdates'],
         // The developer keeps the work log — recording deliverables is the point
         // of that account — but staff records and payroll are the owner's alone.
         developer: ['tabEmployees', 'tabPayroll', 'tabIncidents'],

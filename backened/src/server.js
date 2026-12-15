@@ -94,9 +94,11 @@ function adminAuth(req, res, next) {
   }
 }
 
-// Admin-only guard — blocks the manager role from financial/staff data.
-// The dashboard hides these tabs for managers, but that's cosmetic only;
-// this enforces it server-side so a manager token can't reach the data via the API.
+// Owner-only guard. Since Dec 2026 the manager has full create/edit/delete
+// on services, prices, staff, payroll and permanent deletes; what stays the
+// owner's alone is money on bookings (amounts, payments), price history,
+// service performance, marketing guidance and incident costs. Enforced here,
+// not just hidden in the dashboard, so a manager token cannot reach it.
 function adminOnly(req, res, next) {
   if (req.admin?.role !== 'admin') {
     return res.status(403).json({ error: 'Forbidden — administrator access required' });
@@ -110,6 +112,10 @@ function mediaManager(req, res, next) {
   }
   next();
 }
+
+// The owner and the manager. Used for everything the manager may now do in
+// full: staff, payroll, permanent deletes, site settings and training guides.
+const ownerOrManager = mediaManager;
 
 const ALBUM_CONSENT_VERSION = 'public-use-v1';
 
@@ -1817,7 +1823,7 @@ const SERVICE_COMMERCE_FIELDS = ['name', 'slug', 'category', 'isActive', 'displa
 
 const SERVICE_RIGHTS = {
   admin:     { create: true,  delete: true,  packages: true, fields: '*' },
-  manager:   { create: false, delete: false, packages: false, fields: SERVICE_COPY_FIELDS },
+  manager:   { create: true,  delete: true,  packages: true, fields: '*' },
   developer: { create: false, delete: false, packages: false, fields: [] },
 };
 const rightsOf = (role) => SERVICE_RIGHTS[role] || SERVICE_RIGHTS.developer;
@@ -2130,8 +2136,8 @@ app.post('/api/admin/gallery/bulk', adminAuth, async (req, res) => {
     if (readError) return handleError(res, readError);
 
     const assetIds = [...new Set((rows || []).map(row => row.asset_id).filter(Boolean))];
-    if (assetIds.length && req.admin?.role !== 'admin') {
-      return res.status(403).json({ error: 'Administrator access is required to permanently delete AWS media.' });
+    if (assetIds.length && !['admin', 'manager'].includes(req.admin?.role)) {
+      return res.status(403).json({ error: 'Only the owner or the manager can permanently delete cloud media.' });
     }
 
     for (const assetId of assetIds) {
@@ -2237,8 +2243,8 @@ app.delete('/api/admin/gallery/:id', adminAuth, async (req, res) => {
   if (!cur) return res.status(404).json({ error: 'Gallery item not found' });
 
   if (cur.asset_id) {
-    if (req.admin?.role !== 'admin') {
-      return res.status(403).json({ error: 'Administrator access is required to permanently delete AWS media.' });
+    if (!['admin', 'manager'].includes(req.admin?.role)) {
+      return res.status(403).json({ error: 'Only the owner or the manager can permanently delete cloud media.' });
     }
     try {
       await permanentlyDeleteMediaAsset(cur.asset_id);
@@ -2523,7 +2529,7 @@ app.get('/api/admin/media/:id', adminAuth, mediaConfigured, async (req, res) => 
   });
 });
 
-app.delete('/api/admin/media/:id', adminAuth, adminOnly, mediaConfigured, async (req, res) => {
+app.delete('/api/admin/media/:id', adminAuth, ownerOrManager, mediaConfigured, async (req, res) => {
   try {
     const deleted = await permanentlyDeleteMediaAsset(req.params.id);
     if (!deleted) return res.status(404).json({ error: 'Media item not found.' });
@@ -3158,7 +3164,7 @@ app.delete('/api/admin/albums/:id/items/:itemId', adminAuth, async (req, res) =>
   res.json({ success: true });
 });
 
-app.delete('/api/admin/albums/:id', adminAuth, adminOnly, async (req, res) => {
+app.delete('/api/admin/albums/:id', adminAuth, ownerOrManager, async (req, res) => {
   const { error } = await supabase.from('albums').delete().eq('id', req.params.id);
   if (error) return handleError(res, error);
   res.json({ success: true });
@@ -3364,7 +3370,10 @@ app.get('/api/admin/showcases/:id', adminAuth, async (req, res) => {
   const { data: media } = await supabase.from('gallery')
     .select('*').eq('showcase_id', req.params.id)
     .order('is_highlight', { ascending: false }).order('display_order');
-  await attachAssets(media || [], { publicMedia });
+  // Admin view: private signed URLs, like the admin gallery list. This was
+  // `{ publicMedia }` with no such variable in scope, which threw and took
+  // the request (and a long-running server) down whenever an event was opened.
+  await attachAssets(media || []);
 
   res.json({ success: true, data: { ...map.showcase(data), media: (media || []).map(map.gallery) } });
 });
@@ -3442,7 +3451,7 @@ app.put('/api/admin/showcases/:id', adminAuth, async (req, res) => {
   res.json({ success: true, data: map.showcase(view || data) });
 });
 
-app.delete('/api/admin/showcases/:id', adminAuth, adminOnly, async (req, res) => {
+app.delete('/api/admin/showcases/:id', adminAuth, ownerOrManager, async (req, res) => {
   // Photographs survive. gallery.showcase_id is ON DELETE SET NULL, so deleting
   // the event un-files its media rather than destroying it.
   const { error } = await supabase.from('showcases').delete().eq('id', req.params.id);
@@ -3511,7 +3520,7 @@ app.get('/api/admin/site-settings', adminAuth, async (req, res) => {
   });
 });
 
-app.put('/api/admin/site-settings/:key', adminAuth, adminOnly, async (req, res) => {
+app.put('/api/admin/site-settings/:key', adminAuth, ownerOrManager, async (req, res) => {
   const value = Number(req.body?.value);
   if (!Number.isFinite(value) || value < 0) {
     return res.status(400).json({ error: 'That must be a whole number of zero or more.' });
@@ -4509,23 +4518,23 @@ app.delete('/api/admin/bookings/:id', adminAuth, async (req, res) => {
 });
 
 // ==================== ADMIN — EMPLOYEES ====================
-app.get('/api/admin/employees', adminAuth, adminOnly, async (req, res) => {
+app.get('/api/admin/employees', adminAuth, ownerOrManager, async (req, res) => {
   const { data, error } = await supabase.from('employees').select('*').order('name');
   if (error) return handleError(res, error);
   res.json({ success: true, data: data.map(map.employee) });
 });
-app.post('/api/admin/employees', adminAuth, adminOnly, async (req, res) => {
+app.post('/api/admin/employees', adminAuth, ownerOrManager, async (req, res) => {
   const { data, error } = await supabase.from('employees').insert(toEmployeeDB(req.body)).select().single();
   if (error) return handleError(res, error);
   res.status(201).json({ success: true, data: map.employee(data) });
 });
-app.put('/api/admin/employees/:id', adminAuth, adminOnly, async (req, res) => {
+app.put('/api/admin/employees/:id', adminAuth, ownerOrManager, async (req, res) => {
   const { data, error } = await supabase.from('employees').update(toEmployeeDB(req.body)).eq('id', req.params.id).select().maybeSingle();
   if (error) return handleError(res, error);
   if (!data) return res.status(404).json({ error: 'Employee not found' });
   res.json({ success: true, data: map.employee(data) });
 });
-app.delete('/api/admin/employees/:id', adminAuth, adminOnly, async (req, res) => {
+app.delete('/api/admin/employees/:id', adminAuth, ownerOrManager, async (req, res) => {
   await supabase.from('payroll').delete().eq('employee_id', req.params.id);
   const { error } = await supabase.from('employees').delete().eq('id', req.params.id);
   if (error) return handleError(res, error);
@@ -4747,12 +4756,12 @@ app.get('/api/admin/incidents/:id/history', adminAuth, adminOnly, async (req, re
 });
 
 // ==================== ADMIN — PAYROLL ====================
-app.get('/api/admin/payroll', adminAuth, adminOnly, async (req, res) => {
+app.get('/api/admin/payroll', adminAuth, ownerOrManager, async (req, res) => {
   const { data, error } = await supabase.from('payroll').select('*').order('created_at', { ascending: false });
   if (error) return handleError(res, error);
   res.json({ success: true, data: data.map(map.payroll) });
 });
-app.post('/api/admin/payroll', adminAuth, adminOnly, async (req, res) => {
+app.post('/api/admin/payroll', adminAuth, ownerOrManager, async (req, res) => {
   const { data, error } = await supabase.from('payroll').insert(toPayrollDB(req.body)).select().single();
   if (error) return handleError(res, error);
   // The stored row, not the payload — they agree today, but the row is the one
@@ -4760,7 +4769,7 @@ app.post('/api/admin/payroll', adminAuth, adminOnly, async (req, res) => {
   await syncEmployeeStats(data.employee_id);
   res.status(201).json({ success: true, data: map.payroll(data) });
 });
-app.put('/api/admin/payroll/:id', adminAuth, adminOnly, async (req, res) => {
+app.put('/api/admin/payroll/:id', adminAuth, ownerOrManager, async (req, res) => {
   // Read the employee this row pointed at BEFORE the update. Moving a payment
   // from one employee to another has to resync both, or the person it left
   // keeps the event count and rating average of work that is no longer theirs.
@@ -4777,7 +4786,7 @@ app.put('/api/admin/payroll/:id', adminAuth, adminOnly, async (req, res) => {
   }
   res.json({ success: true, data: map.payroll(data) });
 });
-app.delete('/api/admin/payroll/:id', adminAuth, adminOnly, async (req, res) => {
+app.delete('/api/admin/payroll/:id', adminAuth, ownerOrManager, async (req, res) => {
   const { data: rec } = await supabase.from('payroll').select('employee_id').eq('id', req.params.id).single();
   const { error } = await supabase.from('payroll').delete().eq('id', req.params.id);
   if (error) return handleError(res, error);
@@ -5062,7 +5071,7 @@ app.get('/api/admin/training', adminAuth, async (req, res) => {
   res.json({ success: true, data: (data || []).map(map.trainingGuide) });
 });
 
-app.put('/api/admin/training/:id', adminAuth, adminOnly, async (req, res) => {
+app.put('/api/admin/training/:id', adminAuth, ownerOrManager, async (req, res) => {
   const row = {};
   if (req.body.title    !== undefined) row.title = String(req.body.title).trim();
   if (req.body.intro    !== undefined) row.intro = req.body.intro?.trim() || null;

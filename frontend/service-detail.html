@@ -64,6 +64,12 @@
     .pkg-row summary::-webkit-details-marker { display: none; }
     .pkg-row b { font-size: 17px; }
     .pkg-row .price { font-weight: 800; color: var(--gold); white-space: nowrap; }
+    /* The browser's marker is hidden above, so this chevron is what tells
+       a visitor the row opens. Rows with nothing inside get no chevron. */
+    .pkg-end { display: inline-flex; align-items: center; gap: 12px; flex: none; }
+    .pkg-chev { color: var(--text-muted); font-size: 14px; transition: transform var(--t-med) var(--ease); }
+    .pkg-row[open] .pkg-chev { transform: rotate(180deg); }
+    .pkg-row.static summary { cursor: default; }
     .pkg-row ul { margin: 0; padding: 0 18px 16px 38px; color: var(--text-muted); font-size: 15.5px; line-height: 1.6; }
 
     .peek { display: grid; gap: 10px; grid-template-columns: repeat(3, 1fr); }
@@ -100,11 +106,11 @@
 
 <footer class="simple-foot">
   <div class="wrap">
-    &copy; <span id="year">2026</span> Lawie Sounds · <a href="tel:+254703925826">0703 925 826</a>
+    &copy; <span id="year">2026</span> Lawie Sounds · <a href="tel:+254703925826">0703 925 826</a> · <a href="/contact" data-sheet="contact">Contact</a> · <a href="/reviews" data-sheet="reviews">Reviews</a>
   </div>
 </footer>
 
-<script src="/js/site.js?v=2026-12-14"></script>
+<script src="/js/site.js?v=2026-12-16"></script>
 <script>
 (() => {
   'use strict';
@@ -226,11 +232,14 @@
       <section class="block wrap">
         <h2>Packages</h2>
         <div class="pkg-list">
-          ${packages.map(p => `
-            <details class="pkg-row">
-              <summary><b>${esc(p.name)}</b><span class="price">${esc(priceOf(p))}</span></summary>
-              ${(p.features || []).length ? `<ul>${p.features.map(f => `<li>${esc(featureLabel(f))}</li>`).join('')}</ul>` : ''}
-            </details>`).join('')}
+          ${packages.map(p => {
+            const feats = (p.features || []).map(featureLabel).filter(Boolean);
+            return `
+            <details class="pkg-row${feats.length ? '' : ' static'}">
+              <summary${feats.length ? '' : ' onclick="event.preventDefault()"'}><b>${esc(p.name)}</b><span class="pkg-end"><span class="price">${esc(priceOf(p))}</span>${feats.length ? '<i class="fas fa-chevron-down pkg-chev" aria-hidden="true"></i>' : ''}</span></summary>
+              ${feats.length ? `<ul>${feats.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
+            </details>`;
+          }).join('')}
         </div>
       </section>` : '';
 
@@ -249,7 +258,7 @@
     const actions = `
       <div class="actions">
         <a href="${galleryUrl}" class="btn btn-primary btn-lg"><i class="fas fa-images" aria-hidden="true"></i>View gallery</a>
-        <a href="${bookUrl}" class="btn btn-ghost btn-lg"><i class="fas fa-calendar-check" aria-hidden="true"></i>Book this service</a>
+        <a href="${bookUrl}" class="btn btn-ghost btn-lg"><i class="fas fa-calendar-check" aria-hidden="true"></i>Get a quote</a>
       </div>`;
 
     document.getElementById('pageContent').innerHTML = `

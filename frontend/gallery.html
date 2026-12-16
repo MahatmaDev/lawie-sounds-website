@@ -58,7 +58,13 @@
 
     .back-link { display: flex; width: fit-content; margin-bottom: 6px; align-items: center; gap: 8px; min-height: 44px; font-size: 16px; font-weight: 700; color: var(--gold); text-decoration: none; }
     .back-link:hover { text-decoration: underline; text-underline-offset: 4px; }
-    .more-row { text-align: center; padding: 8px 0 64px; }
+    .more-row { text-align: center; padding: 8px 0 24px; }
+
+    /* The way forward from the photos, so the gallery is never a dead end. */
+    .gal-cta { text-align: center; padding: 32px 0 72px; border-top: 1px solid var(--line); }
+    .gal-cta h2 { margin: 0; font-size: clamp(24px, 3.4vw, 32px); font-weight: 800; }
+    .gal-cta p { margin: 10px auto 22px; max-width: 44ch; font-size: 17px; line-height: 1.6; color: var(--text-muted); }
+    .gal-cta p a { color: var(--gold); font-weight: 700; text-decoration: none; }
   </style>
 </head>
 <body>
@@ -100,12 +106,18 @@
     <div class="more-row">
       <button type="button" class="btn btn-ghost" id="moreBtn" hidden>Show more photos</button>
     </div>
+
+    <section class="gal-cta" aria-labelledby="ctaTitle">
+      <h2 id="ctaTitle">Planning an event?</h2>
+      <p>Tell us about it and we'll send a free quote. Prefer to talk? Call <a href="tel:+254703925826">0703 925 826</a>.</p>
+      <a href="/book" id="ctaQuote" class="btn btn-primary btn-lg"><i class="fas fa-calendar-check" aria-hidden="true"></i>Get a quote</a>
+    </section>
   </div>
 </main>
 
 <footer class="simple-foot">
   <div class="wrap">
-    &copy; <span id="year">2026</span> Lawie Sounds · <a href="tel:+254703925826">0703 925 826</a>
+    &copy; <span id="year">2026</span> Lawie Sounds · <a href="tel:+254703925826">0703 925 826</a> · <a href="/contact" data-sheet="contact">Contact</a> · <a href="/reviews" data-sheet="reviews">Reviews</a>
   </div>
 </footer>
 
@@ -132,7 +144,7 @@
   </div>
 </div>
 
-<script src="/js/site.js?v=2026-12-14"></script>
+<script src="/js/site.js?v=2026-12-16"></script>
 <script>
 (() => {
   'use strict';
@@ -184,6 +196,9 @@
     $('backLink').href = `/s/${encodeURIComponent(SERVICE)}`;
     $('backLabel').textContent = `Back to ${label}`;
     $('backLink').hidden = false;
+    // The booking form ticks this service for the visitor.
+    $('ctaQuote').href = `/book?service=${encodeURIComponent(SERVICE)}`;
+    $('ctaTitle').textContent = `Want ${label} at your event?`;
     document.title = `${label} Gallery | Lawie Sounds`;
     if (history.replaceState && !location.pathname.startsWith('/s/')) {
       history.replaceState(null, '', `/s/${encodeURIComponent(SERVICE)}/gallery`);

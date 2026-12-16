@@ -333,7 +333,7 @@
                 ${row('/contact', 'fa-phone-alt', 'Contact us', 'data-sheet="contact"')}
                 ${row('/review', 'fa-pen', 'Leave a review')}
               </nav>
-              <a href="/book" class="btn btn-primary btn-lg dr-book"><i class="fas fa-calendar-check" aria-hidden="true"></i>Book your event</a>
+              <a href="/book" class="btn btn-primary btn-lg dr-book"><i class="fas fa-calendar-check" aria-hidden="true"></i>Get a quote</a>
               <div class="dr-quick">
                 <a href="tel:+254703925826" class="btn btn-ghost"><i class="fas fa-phone-alt" aria-hidden="true"></i>Call</a>
                 <a href="/wa" class="btn btn-wa"><i class="fab fa-whatsapp" aria-hidden="true"></i>WhatsApp</a>
@@ -472,7 +472,7 @@
       ${line('tel:+254733925826', 'fas fa-mobile-screen', '0733 925 826', 'Second line')}
       ${line('mailto:Lawiesounds@gmail.com', 'fas fa-envelope', 'Lawiesounds@gmail.com', 'Email')}
       <div class="ct-row ct-static"><span class="dr-ic"><i class="fas fa-location-dot" aria-hidden="true"></i></span><span><b>Nyeri, Kenya</b><small>We travel countrywide</small></span></div>
-      <a href="/book" class="btn btn-primary btn-lg" style="width:100%;margin-top:18px"><i class="fas fa-calendar-check" aria-hidden="true"></i>Book online instead</a>`;
+      <a href="/book" class="btn btn-primary btn-lg" style="width:100%;margin-top:18px"><i class="fas fa-calendar-check" aria-hidden="true"></i>Get a quote online</a>`;
   }
 
   const starStr = (n) => { const k = Math.max(0, Math.min(5, Math.round(Number(n) || 0))); return '★'.repeat(k) + '☆'.repeat(5 - k); };

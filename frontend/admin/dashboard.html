@@ -9772,45 +9772,80 @@ async function duplicateMarketingBanner(id) {
       const container = document.getElementById('sectionContent');
       if (!container) return;
 
+      // A failed request is not the same fact as "there are no guides". It
+      // used to be cached as an empty list, which told the manager the guides
+      // did not exist and left nothing to do about it. Now a failure is shown
+      // as one, with a retry, and is never cached.
+      let loadError = null;
       if (!trainingGuides) {
         container.innerHTML = `<div class="flex justify-center py-16"><div class="spinner"></div></div>`;
         const res = await apiRequest('GET', '/api/admin/training');
-        trainingGuides = res?._error ? [] : (res.data || []);
+        if (res?._error) loadError = res;
+        else trainingGuides = res?.data || [];
       }
+      const guides = trainingGuides || [];
 
       const today = new Date();
       const staleAfterDays = 120;
 
+      const errorReason = (r) => r.status === 0
+        ? 'The dashboard could not reach the server. Check the phone or computer is online, then try again.'
+        : (r.status === 401 || r.status === 403)
+          ? 'Your sign-in may have expired. Sign out and back in, then try again.'
+          : 'Something went wrong on the server. Try again in a minute; if it keeps happening, use the contacts below.';
+
       container.innerHTML = `
         <div class="mb-5">
           <h2 class="text-xl font-bold text-white">How to use the system</h2>
-          <p class="text-sm text-gray-500 mt-0.5">Step-by-step guides. Open a section to expand it.</p>
+          <p class="text-sm text-gray-500 mt-0.5">Step-by-step guides. Search, or open a section to expand it.</p>
         </div>
 
-        ${!trainingGuides.length ? `
+        ${loadError ? `
+          <div class="bg-gray-900 border border-red-900/40 rounded-2xl p-10 text-center" role="alert">
+            <i class="fas fa-triangle-exclamation text-3xl text-yellow-500 mb-3" aria-hidden="true"></i>
+            <h3 class="font-bold text-white mb-1">The guides could not be loaded</h3>
+            <p class="text-sm text-gray-400 mb-5 max-w-md mx-auto">${escapeHtml(errorReason(loadError))}</p>
+            <button type="button" onclick="renderTraining()" class="px-5 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-sm transition">
+              <i class="fas fa-rotate-right mr-1" aria-hidden="true"></i> Try again
+            </button>
+          </div>`
+        : !guides.length ? `
           <div class="bg-gray-900 border border-gray-800 rounded-2xl p-12 text-center">
-            <i class="fas fa-book text-3xl text-gray-600 mb-3"></i>
+            <i class="fas fa-book text-3xl text-gray-600 mb-3" aria-hidden="true"></i>
             <p class="text-gray-400 text-sm">No guides available for your account yet.</p>
           </div>`
-        : `<div class="space-y-3">${trainingGuides.map(g => {
+        : `
+        <div class="relative mb-2">
+          <label for="trainingSearch" class="sr-only">Search the guides</label>
+          <i class="fas fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 text-sm" aria-hidden="true"></i>
+          <input id="trainingSearch" type="search" autocomplete="off" aria-describedby="trainingSearchStatus"
+                 placeholder="Search the guides, e.g. refund, album, payroll"
+                 class="w-full bg-gray-900 border border-gray-700 focus:border-purple-500 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-gray-500 outline-none">
+        </div>
+        <p id="trainingSearchStatus" class="text-xs text-gray-500 mb-4" role="status" aria-live="polite"></p>
+        <div id="trainingNoMatch" class="bg-gray-900 border border-gray-800 rounded-2xl p-8 text-center mb-3" hidden>
+          <p class="text-sm text-gray-400 mb-4">No guide mentions <strong id="trainingNoMatchTerm" class="text-white"></strong>. Try a different word, or ask using the contacts below.</p>
+          <button type="button" id="trainingClear" class="px-4 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-sm text-gray-200 transition">Clear search</button>
+        </div>
+        <div class="space-y-3" id="trainingList">${guides.map((g, gi) => {
             const reviewed = g.lastReviewedOn ? new Date(g.lastReviewedOn) : null;
             const days = reviewed ? Math.round((today - reviewed) / 86400000) : null;
             // Instructions rot faster than code. If nobody has checked a guide
             // since the screen changed, following it wastes the manager's time.
             const stale = days !== null && days > staleAfterDays;
             return `
-              <details class="bg-gray-900 rounded-2xl border ${stale ? 'border-yellow-700/40' : 'border-gray-800'} overflow-hidden">
+              <details class="bg-gray-900 rounded-2xl border ${stale ? 'border-yellow-700/40' : 'border-gray-800'} overflow-hidden" data-guide="${gi}">
                 <summary class="px-4 py-3.5 cursor-pointer select-none flex items-center gap-3 hover:bg-gray-800/50 transition">
-                  <i class="fas ${escapeHtml(g.icon || 'fa-book')} text-purple-400"></i>
+                  <i class="fas ${escapeHtml(g.icon || 'fa-book')} text-purple-400" aria-hidden="true"></i>
                   <span class="font-semibold text-white flex-1">${escapeHtml(g.title)}</span>
                   ${stale ? `<span class="text-xs text-yellow-500">last checked ${days} days ago</span>` : ''}
-                  <i class="fas fa-chevron-down text-xs text-gray-600"></i>
+                  <i class="fas fa-chevron-down text-xs text-gray-600" aria-hidden="true"></i>
                 </summary>
                 <div class="px-4 pb-4">
                   ${g.intro ? `<p class="text-sm text-gray-400 mb-4">${escapeHtml(g.intro)}</p>` : ''}
                   <ol class="space-y-3">
-                    ${(g.steps || []).map(s => `
-                      <li class="flex gap-3">
+                    ${(g.steps || []).map((s, si) => `
+                      <li class="flex gap-3 rounded-lg transition" data-step="${si}">
                         <span class="flex-none w-6 h-6 rounded-full bg-purple-600/20 text-purple-300 text-xs font-bold flex items-center justify-center">${s.n}</span>
                         <div class="min-w-0">
                           <p class="text-sm font-semibold text-white">${escapeHtml(s.title || '')}</p>
@@ -9862,6 +9897,57 @@ async function duplicateMarketingBanner(id) {
             <p class="text-xs text-gray-600 mt-3">Send a screenshot, the time it happened, and what you expected — that usually settles it without a call back.</p>
           </div>
         </div>`;
+
+      if (guides.length && !loadError) wireTrainingSearch(guides);
+    }
+
+    // Search filters the guides in place, so the box keeps focus while
+    // typing. Every word must appear somewhere in a guide (title, intro or a
+    // step) for it to show; matching guides open, and the steps that mention
+    // a word are tinted so the answer is found without reading the whole guide.
+    function wireTrainingSearch(guides) {
+      const input = document.getElementById('trainingSearch');
+      if (!input) return;
+      const norm = (s) => String(s || '').toLowerCase();
+      const index = guides.map(g => ({
+        all: norm([g.title, g.intro, ...(g.steps || []).flatMap(s => [s.title, s.body])].join(' ')),
+        steps: (g.steps || []).map(s => norm(`${s.title || ''} ${s.body || ''}`)),
+      }));
+      const status = document.getElementById('trainingSearchStatus');
+      const noMatch = document.getElementById('trainingNoMatch');
+      const STEP_HIT = ['bg-purple-600/10', 'ring-1', 'ring-purple-500/30', 'p-2', '-m-2'];
+
+      const apply = () => {
+        const q = norm(input.value).trim();
+        const words = q.split(/\s+/).filter(Boolean);
+        let shown = 0;
+        document.querySelectorAll('#trainingList details[data-guide]').forEach(el => {
+          const ix = index[Number(el.dataset.guide)];
+          const hit = !words.length || words.every(w => ix.all.includes(w));
+          el.hidden = !hit;
+          if (hit) shown++;
+          // Open what matched; put things back as they were when cleared.
+          if (words.length) el.open = hit;
+          else if (el.dataset.searchOpened) el.open = false;
+          if (words.length && hit) el.dataset.searchOpened = '1'; else delete el.dataset.searchOpened;
+          el.querySelectorAll('li[data-step]').forEach(li => {
+            const on = words.length > 0 && hit && words.some(w => ix.steps[Number(li.dataset.step)]?.includes(w));
+            STEP_HIT.forEach(c => li.classList.toggle(c, on));
+          });
+        });
+        noMatch.hidden = !(words.length && shown === 0);
+        document.getElementById('trainingNoMatchTerm').textContent = `"${input.value.trim()}"`;
+        status.textContent = words.length
+          ? (shown ? `${shown} of ${guides.length} guide${guides.length === 1 ? '' : 's'} match` : '')
+          : '';
+      };
+
+      let t = null;
+      input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(apply, 120); });
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && input.value) { e.preventDefault(); input.value = ''; apply(); }
+      });
+      document.getElementById('trainingClear')?.addEventListener('click', () => { input.value = ''; apply(); input.focus(); });
     }
 
     // ==================== ANALYTICS ====================

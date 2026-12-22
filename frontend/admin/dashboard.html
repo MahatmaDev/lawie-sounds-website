@@ -1037,7 +1037,6 @@
       // in the browser would eventually disagree with it, and the owner would
       // have no way to tell which screen was lying.
       const decidedBookings = store.bookings.filter(b => b.status !== 'pending').length;
-      const greeting = sessionStorage.getItem('adminGreeting') || 'Welcome'; const emoji = sessionStorage.getItem('adminEmoji') || '👋'; const adminName = sessionStorage.getItem('adminName') || 'Administrator';
 
       // Build last 6 months chart data from real bookings
       const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1098,13 +1097,10 @@
         </div>`;
 
       // Revenue metrics
-      const thisMonth = new Date(); const tm = thisMonth.getMonth(); const ty = thisMonth.getFullYear();
-      const monthBookings = store.bookings.filter(b => { const d = new Date(b.createdAt || b.eventDate); return d.getMonth() === tm && d.getFullYear() === ty; });
       // monthRevEst removed: it was the same budget-bracket midpoint fabrication
       // as totalEstimatedValue, presented as "This Month Est." revenue. The tile
       // now shows jobs won, which is a fact. Real monthly revenue lives on the
       // Analytics tab, where it is computed from agreed prices and payments.
-      const activeServices = store.services.filter(s => s.isActive).length;
 
       // ── Owner's hero ──────────────────────────────────────────────
       // The three numbers he opens the dashboard to check, and the one action
@@ -1210,9 +1206,6 @@
     function renderManagerDashboard() {
       const container = document.getElementById('sectionContent');
       if (!container) return;
-      const greeting = sessionStorage.getItem('adminGreeting') || 'Welcome';
-      const emoji = sessionStorage.getItem('adminEmoji') || '👋';
-      const adminName = sessionStorage.getItem('adminName') || 'Manager';
       const pendingBookings = store.bookings.filter(b => b.status === 'pending');
       const pendingReviews = store.reviews.filter(r => !r.isApproved);
       const activeBanners = store.marketingBanners.filter(b => b.isActive);
@@ -1480,7 +1473,6 @@
                   <div class="flex flex-wrap gap-2 mt-4 pt-4 border-t border-gray-800">
                     <button type="button" onclick="duplicateEvent('${event.id}')" class="px-3 py-1 bg-gray-800 rounded-lg text-xs hover:bg-gray-700 transition"><i class="fas fa-copy mr-1"></i>Duplicate</button>
                     <button type="button" onclick="exportEventData('${event.id}')" class="px-3 py-1 bg-gray-800 rounded-lg text-xs hover:bg-gray-700 transition"><i class="fas fa-download mr-1"></i>Export Data</button>
-                    <a href="/event-details.html?id=${event.id}" target="_blank" class="px-3 py-1 bg-gray-800 rounded-lg text-xs hover:bg-gray-700 transition"><i class="fas fa-external-link-alt mr-1"></i>View Public Page</a>
                   </div>
                 </div>
               </div>
@@ -2469,7 +2461,33 @@
       showToast('Service deleted', 'success');
     }
 
+    // Which feature / FAQ the open form is editing; null while adding a new one.
+    // These were never declared, so the first "add" of a session threw a
+    // ReferenceError on save, and an add after an edit overwrote the edited item.
+    let editingFeatureIndex = null;
+    let editingFaqIndex = null;
+
+    // Saves one list (features or faqs) and only that field, waits for the
+    // server, and reopens the service on the same tab. The old saves fired the
+    // request without waiting and reported success whatever happened.
+    async function saveServiceList(field, list, message) {
+      const id = currentEditId;
+      const res = await apiRequest('PUT', `/api/admin/services/${id}`, { [field]: list });
+      if (res?._error) {
+        await Swal.fire({ icon: 'error', title: 'Could not save', text: res.message, background: '#18181c', color: '#fff' });
+        openServiceForm(id);
+        window.setServiceModalTab?.(field);
+        return;
+      }
+      store.services = store.services.map(s => s.id === id ? res.data : s);
+      servicePerf = null;   // readiness counts features and FAQs
+      openServiceForm(id);
+      window.setServiceModalTab?.(field);
+      showToast(message, 'success');
+    }
+
     function addFeature() {
+      editingFeatureIndex = null;
       document.getElementById('modalTitle').textContent = 'New feature';
       document.getElementById('modalForm').innerHTML = `
         <div class="space-y-3">
@@ -2513,15 +2531,13 @@
         color: '#fff'
       }).then((result) => {
         if (result.isConfirmed) {
-          service.features.splice(idx, 1);
-          apiRequest('PUT', `/api/admin/services/${currentEditId}`, service);
-          openServiceForm(currentEditId);
-          Swal.fire({ icon: 'success', title: 'Feature deleted!', timer: 1500, showConfirmButton: false, background: '#18181c', color: '#fff' });
+          saveServiceList('features', service.features.filter((_, i) => i !== idx), 'Feature deleted');
         }
       });
     }
 
     function addFaq() {
+      editingFaqIndex = null;
       document.getElementById('modalTitle').textContent = 'New FAQ';
       document.getElementById('modalForm').innerHTML = `
         <div class="space-y-3">
@@ -2563,10 +2579,7 @@
         color: '#fff'
       }).then((result) => {
         if (result.isConfirmed) {
-          service.faqs.splice(idx, 1);
-          apiRequest('PUT', `/api/admin/services/${currentEditId}`, service);
-          openServiceForm(currentEditId);
-          Swal.fire({ icon: 'success', title: 'FAQ deleted!', timer: 1500, showConfirmButton: false, background: '#18181c', color: '#fff' });
+          saveServiceList('faqs', service.faqs.filter((_, i) => i !== idx), 'FAQ deleted');
         }
       });
     }
@@ -2664,7 +2677,7 @@
       // created, with those tabs unlocked, which is where the work continues.
       if (wasNew) {
         openServiceForm(result.data.id);
-        setServiceModalTab('features');
+        window.setServiceModalTab?.('features');
         showToast(`"${name}" created — add its features now`, 'success');
         renderServices();
         return;
@@ -2686,23 +2699,17 @@
       }
 
       const service = store.services.find(s => s.id === currentEditId);
+      if (!service) return;
 
-      if (!service.features) service.features = [];
-
+      // Work on a copy so a failed save leaves the stored list as it was.
+      const list = [...(service.features || [])];
       const feat = { title, icon, desc };
-
-      if (editingFeatureIndex !== null) {
-        service.features[editingFeatureIndex] = feat;
-      } else {
-        service.features.push(feat);
-      }
-
-      const _featSvcId = currentEditId;
-      apiRequest('PUT', `/api/admin/services/${_featSvcId}`, service);
-      closeModal();
-      openServiceForm(_featSvcId);
-      Swal.fire({ icon: 'success', title: editingFeatureIndex !== null ? 'Feature updated!' : 'Feature added!', timer: 1500, showConfirmButton: false, background: '#18181c', color: '#fff' });
+      const wasEdit = editingFeatureIndex !== null;
+      if (wasEdit) list[editingFeatureIndex] = feat;
+      else list.push(feat);
       editingFeatureIndex = null;
+
+      saveServiceList('features', list, wasEdit ? 'Feature updated' : 'Feature added');
     }
 
     function saveFaq() {
@@ -2715,23 +2722,16 @@
       }
 
       const service = store.services.find(s => s.id === currentEditId);
+      if (!service) return;
 
-      if (!service.faqs) service.faqs = [];
-
+      const list = [...(service.faqs || [])];
       const faq = { q, a };
-
-      if (editingFaqIndex !== null) {
-        service.faqs[editingFaqIndex] = faq;
-      } else {
-        service.faqs.push(faq);
-      }
-
-      const _faqSvcId = currentEditId;
-      apiRequest('PUT', `/api/admin/services/${_faqSvcId}`, service);
-      closeModal();
-      openServiceForm(_faqSvcId);
-      Swal.fire({ icon: 'success', title: editingFaqIndex !== null ? 'FAQ updated!' : 'FAQ added!', timer: 1500, showConfirmButton: false, background: '#18181c', color: '#fff' });
+      const wasEdit = editingFaqIndex !== null;
+      if (wasEdit) list[editingFaqIndex] = faq;
+      else list.push(faq);
       editingFaqIndex = null;
+
+      saveServiceList('faqs', list, wasEdit ? 'FAQ updated' : 'FAQ added');
     }
 
     // The second, naive deleteService that used to live here is gone. Two
@@ -5711,7 +5711,6 @@ async function saveGalleryEdit() {
     async function approveReview(id) { return setReviewStatus(id, 'published'); }
 
     async function deleteReview(id) {
-      const r = store.reviews.find(x => x.id === id);
       const result = await Swal.fire({
         title: 'Delete permanently?',
         html: `<p style="color:#9ca3af">This erases the review and its consent record. If you only want it off the website, use <strong>Unpublish</strong> or <strong>Reject</strong> instead — those keep the audit trail.</p>`,
@@ -5789,8 +5788,6 @@ const marketingUI = {
   guidance: null,
   guidanceError: null,
 };
-
-const OFFER_MAX_PERCENT_HINT = 50;
 
 function mktToday() { return new Date().toISOString().split('T')[0]; }
 
@@ -6253,9 +6250,6 @@ async function reloadMarketingGuidance() {
   await loadGuidance();
   renderMarketing();
 }
-
-// Kept for the old call sites that expected the previous filter API.
-function setMarketingView_legacy(mode) { setBannerFilter(mode); }
 
 async function toggleOffer(id) {
   const res = await apiRequest('PATCH', `/api/admin/offers/${id}/toggle`);
@@ -8373,13 +8367,9 @@ async function duplicateMarketingBanner(id) {
         </div>`;
     }
 
-    function isOwner() {
-      return (window._adminRole || sessionStorage.getItem('adminRole') || 'admin') === 'admin';
-    }
-
-    function renderEmployees() { if (!canManage()) return renderNoAccess('Staff records'); const container = document.getElementById('sectionContent'); const leaderboard = calculateLeaderboard('month'); const employeeOfMonth = leaderboard[0]; container.innerHTML = `${employeeOfMonth ? `<div class="bg-gradient-to-r from-yellow-500 to-orange-500 rounded-2xl p-6 mb-8"><div class="flex flex-col md:flex-row items-center justify-between gap-4"><div class="flex items-center gap-4"><div class="w-20 h-20 bg-white rounded-full flex items-center justify-center"><i class="fas fa-crown text-4xl text-yellow-500"></i></div><div><p class="text-black/70 text-sm font-semibold">🏆 EMPLOYEE OF THE MONTH</p><h2 class="text-3xl font-bold text-black">${employeeOfMonth.name}</h2><p class="text-black/70">${employeeOfMonth.role} • ⭐ ${employeeOfMonth.avgRating.toFixed(1)} rating • ${employeeOfMonth.eventCount} events</p></div></div><div class="bg-black/20 rounded-xl px-6 py-3 text-center"><p class="text-2xl font-bold text-black">KES ${(employeeOfMonth.score * 1000).toLocaleString()}</p><p class="text-xs text-black/70">Bonus Reward</p></div></div></div>` : ''}
+    function renderEmployees() { if (!canManage()) return renderNoAccess('Staff records'); const container = document.getElementById('sectionContent'); const leaderboard = calculateLeaderboard('month'); const employeeOfMonth = leaderboard[0]; container.innerHTML = `${employeeOfMonth ? `<div class="bg-gradient-to-r from-yellow-500 to-orange-500 rounded-2xl p-6 mb-8"><div class="flex flex-col md:flex-row items-center justify-between gap-4"><div class="flex items-center gap-4"><div class="w-20 h-20 bg-white rounded-full flex items-center justify-center"><i class="fas fa-crown text-4xl text-yellow-500"></i></div><div><p class="text-black/70 text-sm font-semibold">🏆 EMPLOYEE OF THE MONTH</p><h2 class="text-3xl font-bold text-black">${escapeHtml(employeeOfMonth.name)}</h2><p class="text-black/70">${escapeHtml(employeeOfMonth.role)} • ⭐ ${employeeOfMonth.avgRating.toFixed(1)} rating • ${employeeOfMonth.eventCount} events</p></div></div><div class="bg-black/20 rounded-xl px-6 py-3 text-center"><p class="text-2xl font-bold text-black">KES ${(employeeOfMonth.score * 1000).toLocaleString()}</p><p class="text-xs text-black/70">Bonus Reward</p></div></div></div>` : ''}
       <div class="grid md:grid-cols-4 gap-4 mb-8"><div class="bg-gray-900 rounded-xl p-4 border border-gray-800"><div class="flex items-center justify-between"><div><p class="text-gray-400 text-sm">Total Employees</p><p class="text-2xl font-bold text-white">${store.employees.length}</p></div><div class="w-10 h-10 bg-purple-600/20 rounded-lg flex items-center justify-center"><i class="fas fa-users text-purple-400"></i></div></div></div><div class="bg-gray-900 rounded-xl p-4 border border-gray-800"><div class="flex items-center justify-between"><div><p class="text-gray-400 text-sm">Active Technicians</p><p class="text-2xl font-bold text-white">${store.employees.filter(e => e.status === 'active').length}</p></div><div class="w-10 h-10 bg-green-600/20 rounded-lg flex items-center justify-center"><i class="fas fa-check-circle text-green-400"></i></div></div></div><div class="bg-gray-900 rounded-xl p-4 border border-gray-800"><div class="flex items-center justify-between"><div><p class="text-gray-400 text-sm">Total Events</p><p class="text-2xl font-bold text-white">${store.employees.reduce((sum, e) => sum + e.totalEvents, 0)}</p></div><div class="w-10 h-10 bg-blue-600/20 rounded-lg flex items-center justify-center"><i class="fas fa-calendar-check text-blue-400"></i></div></div></div><div class="bg-gray-900 rounded-xl p-4 border border-gray-800"><div class="flex items-center justify-between"><div><p class="text-gray-400 text-sm">Avg Rating</p><p class="text-2xl font-bold text-white">${store.employees.length ? (store.employees.reduce((sum, e) => sum + (e.avgRating || 0), 0) / store.employees.length).toFixed(1) : '—'} ⭐</p></div><div class="w-10 h-10 bg-yellow-600/20 rounded-lg flex items-center justify-center"><i class="fas fa-star text-yellow-400"></i></div></div></div></div>
-      <div class="bg-gray-900 rounded-xl border border-gray-800 mb-8"><div class="px-6 py-4 border-b border-gray-800"><h3 class="font-semibold">🏆 Monthly Leaderboard</h3><p class="text-xs text-gray-400 mt-1">Top performers based on ratings and events</p></div><div class="divide-y divide-gray-800">${leaderboard.slice(0, 5).map((emp, idx) => `<div class="leaderboard-item p-4 flex items-center justify-between"><div class="flex items-center gap-4"><div class="w-8 text-center">${idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}th`}</div><div><p class="font-medium">${emp.name}</p><p class="text-xs text-gray-400">${emp.role}</p></div></div><div class="flex items-center gap-6"><div class="text-center"><p class="text-sm font-semibold">${emp.eventCount}</p><p class="text-xs text-gray-400">Events</p></div><div class="text-center"><p class="text-sm font-semibold text-yellow-400">${emp.avgRating.toFixed(1)} ⭐</p><p class="text-xs text-gray-400">Rating</p></div><div class="text-center"><p class="text-sm font-semibold text-green-400">${emp.score.toFixed(0)}</p><p class="text-xs text-gray-400">Score</p></div></div></div>`).join('')}</div></div>
+      <div class="bg-gray-900 rounded-xl border border-gray-800 mb-8"><div class="px-6 py-4 border-b border-gray-800"><h3 class="font-semibold">🏆 Monthly Leaderboard</h3><p class="text-xs text-gray-400 mt-1">Top performers based on ratings and events</p></div><div class="divide-y divide-gray-800">${leaderboard.slice(0, 5).map((emp, idx) => `<div class="leaderboard-item p-4 flex items-center justify-between"><div class="flex items-center gap-4"><div class="w-8 text-center">${idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}th`}</div><div><p class="font-medium">${escapeHtml(emp.name)}</p><p class="text-xs text-gray-400">${escapeHtml(emp.role)}</p></div></div><div class="flex items-center gap-6"><div class="text-center"><p class="text-sm font-semibold">${emp.eventCount}</p><p class="text-xs text-gray-400">Events</p></div><div class="text-center"><p class="text-sm font-semibold text-yellow-400">${emp.avgRating.toFixed(1)} ⭐</p><p class="text-xs text-gray-400">Rating</p></div><div class="text-center"><p class="text-sm font-semibold text-green-400">${emp.score.toFixed(0)}</p><p class="text-xs text-gray-400">Score</p></div></div></div>`).join('')}</div></div>
       <div class="flex justify-end mb-4"><button type="button" onclick="openEmployeeForm()" class="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-lg transition"><i class="fas fa-plus mr-2"></i>Add employee</button></div>
       <div class="bg-gray-900 rounded-xl border border-gray-800 overflow-hidden"><div class="overflow-x-auto table-responsive"><table class="w-full"><thead class="bg-gray-800/50"><tr><th class="px-4 py-3 text-left">Name</th><th class="px-4 py-3 text-left">Role</th><th class="px-4 py-3 text-left">Phone</th><th class="px-4 py-3 text-left">Events</th><th class="px-4 py-3 text-left">Rating</th><th class="px-4 py-3 text-left">Status</th><th class="px-4 py-3 text-left">Actions</th></tr></thead><tbody>${store.employees.map(emp => `<tr class="table-row border-t border-gray-800"><td class="px-4 py-3">${escapeHtml(emp.name)}</td><td class="px-4 py-3">${escapeHtml(emp.role)}</td><td class="px-4 py-3">${escapeHtml(emp.phone)}</td><td class="px-4 py-3">${emp.totalEvents}</td><td class="px-4 py-3"><span class="text-yellow-400">${emp.avgRating} ⭐</span></td><td class="px-4 py-3"><span class="px-2 py-1 rounded-full text-xs ${emp.status === 'active' ? 'bg-green-600/20 text-green-400' : 'bg-red-600/20 text-red-400'}">${emp.status}</span></td><td class="px-4 py-3"><button type="button" onclick="editEmployee('${emp.id}')" class="text-purple-400 mr-2">Edit</button><button type="button" onclick="deleteEmployee('${emp.id}')" class="text-red-400">Delete</button></td></tr>`).join('')}</tbody></table></div></div>`; }
     function openEmployeeForm(id = null) { currentEditId = id; const emp = id ? store.employees.find(e => e.id === id) : null; document.getElementById('modalTitle').textContent = id ? 'Edit employee' : 'New employee'; document.getElementById('modalForm').innerHTML = `<div><label for="empName" class="block text-sm mb-1">Full name *</label><input type="text" id="empName" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" value="${escapeHtml(emp?.name || '')}" required></div><div><label for="empRole" class="block text-sm mb-1">Role *</label><input type="text" id="empRole" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" value="${escapeHtml(emp?.role || '')}" placeholder="e.g., Senior DJ, Sound Engineer" required></div><div><label for="empPhone" class="block text-sm mb-1">Phone</label><input type="tel" id="empPhone" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" value="${escapeHtml(emp?.phone || '')}"></div><div><label for="empEmail" class="block text-sm mb-1">Email</label><input type="email" id="empEmail" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" value="${escapeHtml(emp?.email || '')}"></div><div><label for="empHireDate" class="block text-sm mb-1">Hire date</label><input type="date" id="empHireDate" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" value="${emp?.hireDate || ''}"></div><div><label for="empStatus" class="block text-sm mb-1">Status</label><select id="empStatus" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700"><option ${emp?.status === 'active' ? 'selected' : ''}>active</option><option ${emp?.status === 'inactive' ? 'selected' : ''}>inactive</option></select></div>`; document.getElementById('formModal').classList.remove('hidden'); }
@@ -8393,11 +8383,6 @@ async function duplicateMarketingBanner(id) {
     function savePayroll() { const employeeSelect = document.getElementById('payrollEmployee').value; const [empId, empName] = employeeSelect.split('|'); const ratingMap = { '5 - Excellent': 5, '4 - Very Good': 4, '3 - Good': 3, '2 - Fair': 2, '1 - Poor': 1 }; const ratingValue = ratingMap[document.getElementById('payrollRating').value] || 0; const newPayroll = { id: currentEditId || Date.now().toString(), employeeId: empId, employeeName: empName, eventName: document.getElementById('payrollEvent').value, eventDate: document.getElementById('payrollDate').value, amount: parseInt(document.getElementById('payrollAmount').value), status: document.getElementById('payrollStatus').value, paymentDate: document.getElementById('payrollStatus').value === 'paid' ? new Date().toISOString().split('T')[0] : null, rating: ratingValue, bookingId: document.getElementById('payrollBooking')?.value || null }; if (currentEditId) store.payroll = store.payroll.map(p => p.id === currentEditId ? newPayroll : p); else store.payroll.push(newPayroll); const employeePayments = store.payroll.filter(p => p.employeeId === empId && p.rating > 0); const totalRatings = employeePayments.reduce((sum, p) => sum + p.rating, 0); const avgRating = employeePayments.length > 0 ? totalRatings / employeePayments.length : 0; const totalEvents = employeePayments.length; store.employees = store.employees.map(e => e.id === empId ? { ...e, totalEvents, avgRating: parseFloat(avgRating.toFixed(1)) } : e); const _payPath = currentEditId ? `/api/admin/payroll/${currentEditId}` : '/api/admin/payroll'; apiRequest(currentEditId ? 'PUT' : 'POST', _payPath, newPayroll); closeModal(); renderPayroll(); Swal.fire({ icon: 'success', title: 'Saved!', timer: 1500, showConfirmButton: false, background: '#18181c', color: '#fff' }); }
     async function deletePayroll(id) { const result = await Swal.fire({ title: 'Delete payment record?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#7a1616', confirmButtonText: 'Delete', background: '#18181c', color: '#fff' }); if (result.isConfirmed) { const deleted = store.payroll.find(p => p.id === id); store.payroll = store.payroll.filter(p => p.id !== id); const employeePayments = store.payroll.filter(p => p.employeeId === deleted.employeeId && p.rating > 0); const totalRatings = employeePayments.reduce((sum, p) => sum + p.rating, 0); const avgRating = employeePayments.length > 0 ? totalRatings / employeePayments.length : 0; const totalEvents = employeePayments.length; store.employees = store.employees.map(e => e.id === deleted.employeeId ? { ...e, totalEvents, avgRating: parseFloat(avgRating.toFixed(1)) } : e); await apiRequest('DELETE', `/api/admin/payroll/${id}`); renderPayroll(); Swal.fire({ icon: 'success', title: 'Deleted!', timer: 1500, showConfirmButton: false, background: '#18181c', color: '#fff' }); } }
     function editPayroll(id) { openPayrollForm(id); }
-
-    // ==================== MODAL DRAGGABLE/RESIZABLE ====================
-    let isDragging = false; let dragStartX, dragStartY; let modalStartX, modalStartY;
-    function makeModalDraggable() { const modal = document.getElementById('formModal'); const modalHeader = modal?.querySelector('.modal-header'); if (!modalHeader) return; modalHeader.style.cursor = 'move'; modalHeader.style.userSelect = 'none'; modalHeader.addEventListener('mousedown', startDrag); document.addEventListener('mousemove', drag); document.addEventListener('mouseup', stopDrag); function startDrag(e) { if (e.target.closest('.modal-resize-handle')) return; isDragging = true; dragStartX = e.clientX - modal.offsetLeft; dragStartY = e.clientY - modal.offsetTop; modal.style.transition = 'none'; } function drag(e) { if (!isDragging) return; e.preventDefault(); let newLeft = e.clientX - dragStartX; let newTop = e.clientY - dragStartY; newLeft = Math.max(0, Math.min(newLeft, window.innerWidth - modal.offsetWidth)); newTop = Math.max(0, Math.min(newTop, window.innerHeight - modal.offsetHeight)); modal.style.left = newLeft + 'px'; modal.style.top = newTop + 'px'; modal.style.right = 'auto'; modal.style.bottom = 'auto'; } function stopDrag() { isDragging = false; modal.style.transition = ''; } }
-    function makeModalResizable() { const modal = document.getElementById('formModal'); const modalContent = modal?.querySelector('.bg-gray-900'); if (!modalContent) return; const resizeHandle = document.createElement('div'); resizeHandle.className = 'modal-resize-handle absolute bottom-0 right-0 w-4 h-4 cursor-se-resize bg-purple-500 rounded-bl-lg'; modalContent.style.position = 'relative'; modalContent.appendChild(resizeHandle); let isResizing = false; let startX, startY, startWidth, startHeight; resizeHandle.addEventListener('mousedown', (e) => { isResizing = true; startX = e.clientX; startY = e.clientY; startWidth = modalContent.offsetWidth; startHeight = modalContent.offsetHeight; e.preventDefault(); }); document.addEventListener('mousemove', (e) => { if (!isResizing) return; const newWidth = Math.max(400, Math.min(startWidth + (e.clientX - startX), window.innerWidth - 100)); const newHeight = Math.max(500, Math.min(startHeight + (e.clientY - startY), window.innerHeight - 100)); modalContent.style.width = newWidth + 'px'; modalContent.style.height = newHeight + 'px'; }); document.addEventListener('mouseup', () => { isResizing = false; }); }
 
     // ==================== POSTERS MANAGEMENT ====================
     // Posters are now a sub-view of the Marketing tab, so this delegates rather

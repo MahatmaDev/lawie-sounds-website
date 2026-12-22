@@ -224,9 +224,11 @@
   // The standing catalogue, so the menu can show pictures instantly on
   // every page. Replaced by the live list the first time the menu opens.
   let MENU_SERVICES = [
-    { slug: 'dj-mc-services', name: 'DJ & MC',           img: '/IMAGES/DJ and MC Services/1.jpg' },
+    { slug: 'dj-services',    name: 'DJ',                img: '/IMAGES/DJ and MC Services/1.jpg' },
+    { slug: 'mc-services',    name: 'MC',                img: '/IMAGES/DJ and MC Services/2.jpg' },
     { slug: 'public-address', name: 'Sound (PA) Systems', img: '/IMAGES/Public Address Systems/1.jpg' },
-    { slug: 'power-lighting', name: 'Power & Lighting',  img: '/IMAGES/Power & Lighting/1.jpg' },
+    { slug: 'lighting',       name: 'Lighting',          img: '/IMAGES/Power & Lighting/3.jpg' },
+    { slug: 'power-supply',   name: 'Power Supply',      img: '/IMAGES/Power & Lighting/4.jpg' },
     { slug: 'led-screens',    name: 'LED Screens',       img: '/IMAGES/LED Screens/1.jpg' },
     { slug: 'photography',    name: 'Photography',       img: '/IMAGES/Photography/1.jpg' },
     { slug: 'live-streaming', name: 'Live Streaming',    img: '/IMAGES/Live Streaming & Media/1.jpg' },
@@ -357,7 +359,7 @@
               <button type="button" class="dr-close" data-close aria-label="Close menu"><i class="fas fa-xmark" aria-hidden="true"></i></button>
             </header>
             <div class="dr-body">
-              <p class="dr-note">Tap a service to see photos, packages and prices.</p>
+              <p class="dr-note">Tap a service to see photos and what is included.</p>
               <div class="dr-tiles" id="drTiles">${serviceTiles()}</div>
               <a href="/services" class="btn btn-primary dr-all"><i class="fas fa-hand-pointer" aria-hidden="true"></i>Choose several services</a>
             </div>

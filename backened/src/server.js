@@ -122,7 +122,7 @@ const ALBUM_CONSENT_VERSION = 'public-use-v1';
 // ==================== MAPPING (DB snake_case → API camelCase) ====================
 const map = {
   event: (r) => r && ({ id: r.id, title: r.title, date: r.date, venue: r.venue, price: r.price, totalSeats: r.total_seats, seatsLeft: r.seats_left, description: r.description, image: r.image, status: r.status, isActive: r.is_active, bookingCount: r.booking_count, createdAt: r.created_at }),
-  service: (r) => r && ({ id: r.id, name: r.name, slug: r.slug, category: r.category, icon: r.icon, shortDesc: r.short_desc, longDesc: r.long_desc, mainImage: r.image, isActive: r.is_active, displayOrder: r.display_order, priceDisplay: r.price_display || 'from', budgetNote: r.budget_note, packages: r.packages || [], features: r.features || [], faqs: r.faqs || [], createdAt: r.created_at }),
+  service: (r) => r && ({ id: r.id, name: r.name, slug: r.slug, category: r.category, icon: r.icon, shortDesc: r.short_desc, longDesc: r.long_desc, mainImage: r.image, isActive: r.is_active, displayOrder: r.display_order, budgetNote: r.budget_note, features: r.features || [], faqs: r.faqs || [], createdAt: r.created_at }),
   // One delivered event. `highlights` is attached by attachShowcaseCovers()
   // for listings; the detail route sends the full `media` array instead.
   showcase: (r) => r && ({ id: r.id, slug: r.slug, title: r.title, eventType: r.event_type, eventDate: r.event_date, venue: r.venue, town: r.town, summary: r.summary, clientDisplay: r.client_display, guestCount: r.guest_count, status: r.status, isFeatured: r.is_featured, displayOrder: r.display_order, viewCount: r.view_count, services: r.services || [], highlightCount: Number(r.highlight_count ?? 0), mediaCount: Number(r.media_count ?? 0), boothCount: Number(r.booth_count ?? 0), coverUrl: r.cover_url || null, coverAssetId: r.cover_asset_id || null, coverGalleryId: r.cover_gallery_id || null, bookingId: r.booking_id, albumId: r.album_id, highlights: r.highlights || undefined, createdAt: r.created_at }),
@@ -156,14 +156,9 @@ const map = {
   // added later is not exposed by default.
   publicBanner: (r) => r && ({ id: r.id, type: r.type, message: r.message, ctaText: r.cta_text, ctaLink: r.cta_link, style: r.style, priority: r.priority, endDate: r.end_date, createdAt: r.created_at }),
 
-  // Packages are real rows now, not JSONB array entries addressed by index.
-  // `id` is the point: editing and deleting no longer depend on array position,
-  // which is what made concurrent edits hit the wrong package.
   workItem: (r) => r && ({ id: r.id, reference: r.reference, title: r.title, summary: r.summary, category: r.category, deliveredOn: r.delivered_on, fee: r.fee === null || r.fee === undefined ? null : Number(r.fee), hours: r.hours === null || r.hours === undefined ? null : Number(r.hours), evidence: r.evidence, status: r.status, createdBy: r.created_by, acceptedBy: r.accepted_by, acceptedAt: r.accepted_at, rejectedReason: r.rejected_reason, invoiceRef: r.invoice_ref, invoicedAt: r.invoiced_at, paidAt: r.paid_at, notes: r.notes, locked: r.locked, createdAt: r.created_at }),
 
   trainingGuide: (r) => r && ({ id: r.id, slug: r.slug, title: r.title, intro: r.intro, icon: r.icon, audience: r.audience, steps: r.steps || [], displayOrder: r.display_order, isPublished: r.is_published, lastReviewedOn: r.last_reviewed_on, updatedBy: r.updated_by }),
-
-  servicePackage: (r) => r && ({ id: r.id, serviceId: r.service_id, name: r.name, price: r.price === null || r.price === undefined ? null : Number(r.price), duration: r.duration, features: r.features || [], displayOrder: r.display_order, isActive: r.is_active, isPopular: r.is_popular, createdAt: r.created_at }),
 
   offer: (r) => r && ({ id: r.id, code: r.code, label: r.label, description: r.description, discountType: r.discount_type, discountValue: Number(r.discount_value), minAmount: r.min_amount === null ? null : Number(r.min_amount), appliesTo: r.applies_to || [], startsOn: r.starts_on, endsOn: r.ends_on, maxRedemptions: r.max_redemptions, timesRedeemed: r.times_redeemed, isActive: r.is_active, notes: r.notes, createdBy: r.created_by, createdAt: r.created_at }),
   booking: (r) => r && ({ id: r.id, bookingReference: r.booking_reference, name: r.name, email: r.email, phone: r.phone, eventDate: r.event_date, eventType: r.event_type, eventId: r.event_id, guestCount: r.guest_count, budget: r.budget, venue: r.venue, services: r.services, selectedPackage: r.selected_package, ticketQuantity: r.ticket_quantity, totalAmount: r.total_amount, status: r.status, notes: r.notes, specialRequests: r.event_details, source: r.source, channel: r.channel, respondedAt: r.responded_at, handledBy: r.handled_by, agreedAmount: r.agreed_amount === null || r.agreed_amount === undefined ? null : Number(r.agreed_amount), agreedAt: r.agreed_at, agreedBy: r.agreed_by,
@@ -249,12 +244,6 @@ function toServiceDB(b, isUpdate = false) {
   put('features', b.features || [], b.features !== undefined);
   put('faqs', b.faqs || [], b.faqs !== undefined);
 
-  // Packages live in service_packages now. Writing the JSONB column here would
-  // resurrect the old copy every time a service was saved and give two
-  // conflicting sources of truth for the same prices.
-  if (b.priceDisplay !== undefined) {
-    row.price_display = ['from', 'range', 'on_request'].includes(b.priceDisplay) ? b.priceDisplay : 'from';
-  }
   if (b.budgetNote !== undefined) row.budget_note = b.budgetNote?.trim() || null;
 
   return row;
@@ -925,24 +914,7 @@ app.get('/api/services', publicCache(30, 60), async (req, res) => {
   const { data, error } = await supabase.from('services').select('*').eq('is_active', true).order('display_order');
   if (error) return handleError(res, error);
 
-  // One query for every service's packages rather than one per service — the
-  // services list page needs the cheapest package to show "Starting from KES X",
-  // and that price is the single most important thing missing from the site.
-  const { data: pkgs } = await supabase.from('service_packages')
-    .select('*').eq('is_active', true).order('display_order');
-
-  const byService = (pkgs || []).reduce((acc, p) => {
-    (acc[p.service_id] ||= []).push(p);
-    return acc;
-  }, {});
-
-  res.json({
-    success: true,
-    // applyPriceDisplay decides what actually leaves the server. Under
-    // 'on_request' the numbers are stripped from the payload rather than hidden
-    // by the page.
-    data: data.map(s => ({ ...map.service(s), ...applyPriceDisplay(s, byService[s.id] || []) })),
-  });
+  res.json({ success: true, data: data.map(map.service) });
 });
 
 // Single service by slug or UUID (for service-detail.html)
@@ -975,18 +947,10 @@ app.get('/api/services/:slug', publicCache(30, 60), async (req, res) => {
   // can do the job, so it gets renditions too rather than falling back to the
   // full-size image_url the way it did before the media pipeline.
   await attachAssets(gallery || [], { publicMedia: true });
-  // Packages come from service_packages now. Served under the same `packages`
-  // key and the same shape the pages already read, so the public frontend needs
-  // no change and the JSONB column can be retired without a flag day.
-  const { data: pkgs } = await supabase.from('service_packages')
-    .select('*').eq('service_id', data.id).eq('is_active', true)
-    .order('display_order').order('price', { ascending: true, nullsFirst: false });
-
   res.json({
     success: true,
     data: {
       ...map.service(data),
-      ...applyPriceDisplay(data, pkgs || []),
       reviews: (reviews || []).map(map.publicReview),
       gallery: (gallery || []).map(map.gallery),
     },
@@ -1404,7 +1368,6 @@ app.post('/api/bookings', bookingLimiter, async (req, res) => {
     // services is text[] in Postgres. The form used to send a comma-joined
     // string, which Postgres rejected as a malformed array literal.
     services:         toTextArray(req.body.services),
-    selected_package: req.body.selectedPackage || null,
     ticket_quantity:  req.body.ticketQuantity  || 1,
     total_amount:     req.body.totalAmount     || null,
     // The client's own special requests. Distinct from `notes`, which is the
@@ -1810,8 +1773,8 @@ app.delete('/api/admin/events/:id', adminAuth, async (req, res) => {
 //
 //   COPY      what the service is called on the page, how it is described, the
 //             features listed, the questions answered. Marketing work.
-//   COMMERCE  the price display mode, whether the service is on the website at
-//             all, its packages and their prices, and deletion. Owner's call.
+//   COMMERCE  the name and address, whether the service is on the website at
+//             all, and deletion. Owner's call.
 //
 // Gating the whole route by role cannot express that, so the split is by FIELD
 // and it lives here — one table, read by the update route and echoed to the
@@ -1819,27 +1782,18 @@ app.delete('/api/admin/events/:id', adminAuth, async (req, res) => {
 // the server would refuse. A UI that hides a button the server still allows is
 // theatre; a UI that offers one the server refuses is worse.
 const SERVICE_COPY_FIELDS = ['shortDesc', 'longDesc', 'icon', 'mainImage', 'image', 'features', 'faqs', 'budgetNote'];
-const SERVICE_COMMERCE_FIELDS = ['name', 'slug', 'category', 'isActive', 'displayOrder', 'priceDisplay'];
+const SERVICE_COMMERCE_FIELDS = ['name', 'slug', 'category', 'isActive', 'displayOrder'];
 
 const SERVICE_RIGHTS = {
-  admin:     { create: true,  delete: true,  packages: true, fields: '*' },
-  manager:   { create: true,  delete: true,  packages: true, fields: '*' },
-  developer: { create: false, delete: false, packages: false, fields: [] },
+  admin:     { create: true,  delete: true,  fields: '*' },
+  manager:   { create: true,  delete: true,  fields: '*' },
+  developer: { create: false, delete: false, fields: [] },
 };
 const rightsOf = (role) => SERVICE_RIGHTS[role] || SERVICE_RIGHTS.developer;
 
-// Packages, prices and price history are commerce, so they answer to the same
-// rule as the commerce fields rather than to a second, drifting one.
 function requireServiceDelete(req, res, next) {
   if (!rightsOf(req.admin?.role).delete) {
     return res.status(403).json({ error: 'Removing a service from the website is the business owner\'s decision. You can ask them to hide it instead.' });
-  }
-  next();
-}
-
-function servicePackageWrite(req, res, next) {
-  if (!rightsOf(req.admin?.role).packages) {
-    return res.status(403).json({ error: 'Packages and prices are the business owner\'s to change.' });
   }
   next();
 }
@@ -1875,9 +1829,6 @@ async function validateService(body, { isUpdate = false, id = null } = {}) {
   if (body.icon !== undefined && body.icon && !/^fa-[a-z0-9-]+$/.test(String(body.icon).trim())) {
     errors.icon = 'Icons are Font Awesome names, like fa-headphones.';
   }
-  if (body.priceDisplay !== undefined && !PRICE_DISPLAY_MODES.includes(body.priceDisplay)) {
-    errors.priceDisplay = 'Choose how prices are shown: from, range, or on request.';
-  }
   const img = body.mainImage ?? body.image;
   if (img !== undefined && img && !isSafeCtaLink(String(img))) {
     errors.mainImage = 'Use an uploaded image or a full https:// address.';
@@ -1911,7 +1862,7 @@ app.get('/api/admin/services/rights', adminAuth, (req, res) => {
     success: true,
     data: {
       role: req.admin?.role || 'unknown',
-      create: r.create, delete: r.delete, packages: r.packages,
+      create: r.create, delete: r.delete,
       fields: r.fields === '*' ? [...SERVICE_COPY_FIELDS, ...SERVICE_COMMERCE_FIELDS] : r.fields,
       all: r.fields === '*',
     },
@@ -3679,229 +3630,6 @@ app.delete('/api/admin/reviews/:id', adminAuth, async (req, res) => {
   const { error } = await supabase.from('reviews').delete().eq('id', req.params.id);
   if (error) return handleError(res, error);
   res.json({ success: true });
-});
-
-// ==================== PRICE DISPLAY POLICY ====================
-//
-// How much pricing a visitor sees, decided per service.
-//
-// The concern behind this: a client with a small event sees a large package
-// price and leaves. Deleting packages would have "fixed" that by returning the
-// site to showing no price at all — which loses the customers who compare
-// suppliers and choose whoever published one, a loss that leaves no trace.
-//
-// So packages stay as data and the display becomes policy. Crucially the
-// suppression happens HERE, not in the page: a price hidden with CSS is still
-// in the network response for anyone who opens developer tools, and "we do not
-// publish prices" has to actually mean it.
-
-const PRICE_DISPLAY_MODES = ['from', 'range', 'on_request'];
-
-function applyPriceDisplay(service, packages) {
-  const mode = PRICE_DISPLAY_MODES.includes(service.price_display) ? service.price_display : 'from';
-  const active = (packages || []).filter(p => p.is_active !== false);
-  const prices = active.map(p => p.price).filter(p => p !== null && p !== undefined).map(Number);
-
-  if (mode === 'on_request') {
-    return {
-      priceDisplay: mode,
-      // Package names and contents still ship — a client should be able to see
-      // WHAT is offered even when the figure is quote-only. Only the numbers go.
-      packages: active.map(p => ({ ...map.servicePackage(p), price: null })),
-      priceSummary: { mode, fromPrice: null, topPrice: null, label: 'Price on request' },
-    };
-  }
-
-  const from = prices.length ? Math.min(...prices) : null;
-  const top  = prices.length ? Math.max(...prices) : null;
-
-  return {
-    priceDisplay: mode,
-    packages: active.map(map.servicePackage),
-    priceSummary: {
-      mode,
-      fromPrice: from,
-      topPrice: mode === 'range' ? top : null,
-      label: from === null
-        ? 'Price on request'
-        : mode === 'range' && top !== null && top !== from
-          ? `KES ${from.toLocaleString('en-KE')} – ${top.toLocaleString('en-KE')}`
-          : `From KES ${from.toLocaleString('en-KE')}`,
-    },
-  };
-}
-
-// ==================== ADMIN — SERVICE PACKAGES ====================
-//
-// Packages used to live in a JSONB array on the service and were addressed by
-// array index, so editPackage(2) meant "whatever is third right now". Reordering
-// or a concurrent edit hit the wrong one, and saving a package rewrote the whole
-// service — last write wins, and the other person's package vanished silently.
-//
-// These are rows with stable ids. Editing one package touches one row.
-
-function validatePackage(body, { isUpdate = false } = {}) {
-  const errors = {};
-  const name = String(body.name ?? '').trim();
-
-  if (!isUpdate || body.name !== undefined) {
-    if (name.length < 2)  errors.name = 'Give the package a name clients will understand.';
-    if (name.length > 80) errors.name = 'That name is too long for a package card.';
-  }
-  // Blank price is legitimate — bespoke work is quoted, not listed. It is
-  // distinct from a price of zero, which would read as free.
-  if (body.price !== undefined && body.price !== null && body.price !== '') {
-    const p = Number(body.price);
-    if (!Number.isFinite(p) || p < 0)   errors.price = 'Enter a price in KES, or leave it blank for "contact us".';
-    else if (p > 100000000)             errors.price = 'That price looks wrong — check for an extra digit.';
-  }
-  if (body.features !== undefined && !Array.isArray(body.features) && typeof body.features !== 'string') {
-    errors.features = 'Features must be a list.';
-  }
-  return errors;
-}
-
-function toPackageDB(b) {
-  const row = {};
-  if (b.name !== undefined)     row.name = String(b.name).trim();
-  if (b.duration !== undefined) row.duration = b.duration?.trim() || null;
-  if (b.price !== undefined) {
-    row.price = (b.price === null || b.price === '') ? null : Number(b.price);
-  }
-  if (b.features !== undefined) {
-    const list = Array.isArray(b.features) ? b.features : String(b.features).split('\n');
-    row.features = list.map(f => String(f).trim()).filter(Boolean).slice(0, 40);
-  }
-  if (b.displayOrder !== undefined) row.display_order = Number(b.displayOrder) || 0;
-  if (b.isActive  !== undefined) row.is_active  = b.isActive !== false;
-  if (b.isPopular !== undefined) row.is_popular = b.isPopular === true;
-  return row;
-}
-
-// Who is making the change, carried as a column so it lands in the same
-// statement as the price and the history trigger can read it. A session setting
-// would not survive: PostgREST runs each request in its own transaction.
-function actorOf(req) {
-  return req.admin?.username || req.admin?.role || 'unknown';
-}
-
-app.get('/api/admin/services/:id/packages', adminAuth, async (req, res) => {
-  const { data, error } = await supabase.from('service_packages')
-    .select('*').eq('service_id', req.params.id).order('display_order');
-  if (error) return handleError(res, error);
-  res.json({ success: true, data: data.map(map.servicePackage) });
-});
-
-app.post('/api/admin/services/:id/packages', adminAuth, servicePackageWrite, async (req, res) => {
-  const errors = validatePackage(req.body);
-  if (Object.keys(errors).length) {
-    return res.status(400).json({ error: 'Please correct the highlighted fields.', fields: errors });
-  }
-  const { data: svc } = await supabase.from('services').select('id').eq('id', req.params.id).maybeSingle();
-  if (!svc) return res.status(404).json({ error: 'Service not found' });
-
-  const row = toPackageDB(req.body);
-  row.service_id = req.params.id;
-  if (row.display_order === undefined) {
-    const { data: last } = await supabase.from('service_packages')
-      .select('display_order').eq('service_id', req.params.id)
-      .order('display_order', { ascending: false }).limit(1).maybeSingle();
-    row.display_order = (last?.display_order || 0) + 10;
-  }
-
-  // Only one package per service may be flagged popular; a partial unique index
-  // enforces it, so clear the previous one rather than letting the insert fail.
-  if (row.is_popular) {
-    await supabase.from('service_packages').update({ is_popular: false }).eq('service_id', req.params.id);
-  }
-
-  row.updated_by = actorOf(req);
-  const { data, error } = await supabase.from('service_packages').insert(row).select().single();
-  if (error) {
-    if (error.code === '23505') {
-      return res.status(409).json({ error: 'This service already has a package with that name.', fields: { name: 'Already used.' } });
-    }
-    return handleError(res, error);
-  }
-  res.status(201).json({ success: true, data: map.servicePackage(data) });
-});
-
-app.put('/api/admin/packages/:pkgId', adminAuth, servicePackageWrite, async (req, res) => {
-  const errors = validatePackage(req.body, { isUpdate: true });
-  if (Object.keys(errors).length) {
-    return res.status(400).json({ error: 'Please correct the highlighted fields.', fields: errors });
-  }
-  const { data: cur } = await supabase.from('service_packages')
-    .select('id, service_id').eq('id', req.params.pkgId).maybeSingle();
-  if (!cur) return res.status(404).json({ error: 'Package not found' });
-
-  const row = toPackageDB(req.body);
-  if (row.is_popular) {
-    await supabase.from('service_packages').update({ is_popular: false })
-      .eq('service_id', cur.service_id).neq('id', cur.id);
-  }
-
-  row.updated_by = actorOf(req);
-  const { data, error } = await supabase.from('service_packages')
-    .update(row).eq('id', req.params.pkgId).select().single();
-  if (error) {
-    if (error.code === '23505') {
-      return res.status(409).json({ error: 'This service already has a package with that name.', fields: { name: 'Already used.' } });
-    }
-    return handleError(res, error);
-  }
-  res.json({ success: true, data: map.servicePackage(data) });
-});
-
-app.delete('/api/admin/packages/:pkgId', adminAuth, servicePackageWrite, async (req, res) => {
-  const { data: cur } = await supabase.from('service_packages')
-    .select('id').eq('id', req.params.pkgId).maybeSingle();
-  if (!cur) return res.status(404).json({ error: 'Package not found' });
-
-  // A package a client actually chose is part of the revenue record. Deactivate
-  // keeps it out of the website while preserving what was sold.
-  const { count } = await supabase.from('booking_services')
-    .select('id', { count: 'exact', head: true }).eq('package_id', req.params.pkgId);
-
-  if ((count || 0) > 0 && req.query.force !== 'true') {
-    return res.status(409).json({
-      error: `${count} booking${count === 1 ? '' : 's'} chose this package. Deactivate it instead so the sales record stays intact.`,
-    });
-  }
-  const { error } = await supabase.from('service_packages').delete().eq('id', req.params.pkgId);
-  if (error) return handleError(res, error);
-  res.json({ success: true });
-});
-
-app.patch('/api/admin/services/:id/packages/reorder', adminAuth, servicePackageWrite, async (req, res) => {
-  const items = Array.isArray(req.body.items) ? req.body.items : null;
-  if (!items?.length) return res.status(400).json({ error: 'items array is required' });
-
-  const results = await Promise.allSettled(items.map(it =>
-    supabase.from('service_packages')
-      .update({ display_order: Number(it.displayOrder) || 0 })
-      .eq('id', it.id).eq('service_id', req.params.id)
-  ));
-  const failed = results.filter(r => r.status === 'rejected' || r.value?.error).length;
-  if (failed) return res.status(500).json({ error: `${failed} of ${items.length} packages could not be reordered.` });
-  res.json({ success: true, data: { reordered: items.length } });
-});
-
-// Price history. The reason the trigger exists: "we raised the price in March,
-// did enquiries fall?" is otherwise a matter of memory.
-app.get('/api/admin/packages/:pkgId/price-history', adminAuth, adminOnly, async (req, res) => {
-  const { data, error } = await supabase.from('package_price_history')
-    .select('*').eq('package_id', req.params.pkgId).order('changed_at', { ascending: false });
-  if (error) return handleError(res, error);
-  res.json({
-    success: true,
-    data: (data || []).map(r => ({
-      id: r.id,
-      oldPrice: r.old_price === null ? null : Number(r.old_price),
-      newPrice: r.new_price === null ? null : Number(r.new_price),
-      changedBy: r.changed_by, changedAt: r.changed_at,
-    })),
-  });
 });
 
 // Per-service revenue and demand. adminOnly for the same reason analytics is:

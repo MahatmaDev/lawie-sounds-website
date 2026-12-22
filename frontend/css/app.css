@@ -943,8 +943,8 @@ input.accent-yellow-400 { width: 24px; height: 24px; accent-color: var(--red); f
   .trust-cell > span > span { display: none; }
 
   /* Service cards on /services: picture, name, two lines, price, select.
-     Features and packages live on the service's own page. */
-  .svc .svc-feats, .svc .pkg-row, .svc .svc-price .note { display: none !important; }
+     Features live on the service's own page. */
+  .svc .svc-feats, .svc .svc-price .note { display: none !important; }
   /* Search + filters scroll with the page on phones: header, tab strip
      and a sticky filter bar together took ~40% of the screen. */
   .filter-bar { position: static !important; }

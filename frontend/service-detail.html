@@ -58,20 +58,6 @@
     .included li { display: flex; gap: 12px; align-items: flex-start; font-size: 17px; line-height: 1.5; color: var(--text-soft); }
     .included i { color: var(--gold); margin-top: 4px; flex: none; }
 
-    .pkg-list { display: grid; gap: 10px; max-width: 760px; }
-    .pkg-row { border: 1.5px solid var(--line); border-radius: var(--r-md); background: var(--card); }
-    .pkg-row summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 18px; min-height: 56px; }
-    .pkg-row summary::-webkit-details-marker { display: none; }
-    .pkg-row b { font-size: 17px; }
-    .pkg-row .price { font-weight: 800; color: var(--gold); white-space: nowrap; }
-    /* The browser's marker is hidden above, so this chevron is what tells
-       a visitor the row opens. Rows with nothing inside get no chevron. */
-    .pkg-end { display: inline-flex; align-items: center; gap: 12px; flex: none; }
-    .pkg-chev { color: var(--text-muted); font-size: 14px; transition: transform var(--t-med) var(--ease); }
-    .pkg-row[open] .pkg-chev { transform: rotate(180deg); }
-    .pkg-row.static summary { cursor: default; }
-    .pkg-row ul { margin: 0; padding: 0 18px 16px 38px; color: var(--text-muted); font-size: 15.5px; line-height: 1.6; }
-
     .peek { display: grid; gap: 10px; grid-template-columns: repeat(3, 1fr); }
     @media (min-width: 1024px) { .peek { grid-template-columns: repeat(6, 1fr); } }
     .peek a { display: block; aspect-ratio: 1 / 1; overflow: hidden; border-radius: var(--r-md); background: #111; }
@@ -127,9 +113,11 @@
   // Images are files committed to the repo, so a slug-to-file map is the
   // source of truth for services the dashboard has no photograph for yet.
   const IMG_FALLBACK = {
-    'dj-mc-services':  '/IMAGES/DJ%20and%20MC%20Services/1.jpg',
+    'dj-services':     '/IMAGES/DJ%20and%20MC%20Services/1.jpg',
+    'mc-services':     '/IMAGES/DJ%20and%20MC%20Services/2.jpg',
     'led-screens':     '/IMAGES/LED%20Screens/1.jpg',
-    'power-lighting':  '/IMAGES/Power%20%26%20Lighting/1.jpg',
+    'lighting':        '/IMAGES/Power%20%26%20Lighting/3.jpg',
+    'power-supply':    '/IMAGES/Power%20%26%20Lighting/4.jpg',
     'pyrotechnics':    '/IMAGES/Pyrotechnics/1.jpg',
     'photography':     '/IMAGES/Photography/1.jpg',
     'live-streaming':  '/IMAGES/Live%20Streaming%20%26%20Media/1.jpg',
@@ -137,7 +125,7 @@
     'drone-services':  '/IMAGES/Drone/1.jpg',
     'public-address':  '/IMAGES/Public%20Address%20Systems/1.jpg',
   };
-  const GALLERY_COUNT = { 'dj-mc-services':6, 'led-screens':4, 'power-lighting':4, 'pyrotechnics':2, 'photography':8, 'live-streaming':5, '360-booth':4, 'drone-services':2, 'public-address':5 };
+  const GALLERY_COUNT = { 'dj-services':7, 'mc-services':7, 'led-screens':4, 'lighting':4, 'power-supply':4, 'pyrotechnics':2, 'photography':8, 'live-streaming':5, '360-booth':4, 'drone-services':2, 'public-address':5 };
   const localPhotos = (slug) => {
     const first = IMG_FALLBACK[slug];
     if (!first) return [];
@@ -146,7 +134,9 @@
   };
 
   const { esc, mediaSrc } = window.LS;
-  const fmtKES = (n) => Number(n).toLocaleString('en-KE');
+
+  // Past livestreams live on YouTube; the page points visitors there.
+  const YOUTUBE = { 'live-streaming': 'https://www.youtube.com/@Lawie.Events' };
 
   // /s/<slug> is a rewrite, so the slug is read from the path first;
   // ?service= stays supported for older links.
@@ -191,8 +181,6 @@
     const shortDesc = service.shortDesc || service.short_desc || '';
     const longDesc  = service.longDesc  || service.long_desc  || '';
     const features  = (service.features || []).map(featureLabel).filter(Boolean);
-    const packages  = [...(service.packages || [])].sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity));
-    const priceMode = service.priceDisplay || 'from';
     const mainImage = (service.mainImage && !service.mainImage.includes('placehold')) ? service.mainImage : (IMG_FALLBACK[slug] || '/IMAGES/LOGO/2.jpg');
     const galleryUrl = `/s/${encodeURIComponent(slug)}/gallery`;
     const bookUrl    = `/book?service=${encodeURIComponent(slug)}`;
@@ -226,21 +214,12 @@
         </ul>
       </section>` : '';
 
-    // ── Packages ── one compact row each; tap to see what is in it.
-    const priceOf = (p) => (priceMode === 'on_request' || p.price == null) ? 'Ask for price' : `KES ${fmtKES(p.price)}`;
-    const packagesHtml = packages.length ? `
-      <section class="block wrap">
-        <h2>Packages</h2>
-        <div class="pkg-list">
-          ${packages.map(p => {
-            const feats = (p.features || []).map(featureLabel).filter(Boolean);
-            return `
-            <details class="pkg-row${feats.length ? '' : ' static'}">
-              <summary${feats.length ? '' : ' onclick="event.preventDefault()"'}><b>${esc(p.name)}</b><span class="pkg-end"><span class="price">${esc(priceOf(p))}</span>${feats.length ? '<i class="fas fa-chevron-down pkg-chev" aria-hidden="true"></i>' : ''}</span></summary>
-              ${feats.length ? `<ul>${feats.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
-            </details>`;
-          }).join('')}
-        </div>
+    // ── Past livestreams ── a link out to the YouTube channel.
+    const youtubeHtml = YOUTUBE[slug] ? `
+      <section class="block about wrap">
+        <h2>Watch our livestreams</h2>
+        <p>See past events we have streamed on our YouTube channel.</p>
+        <a href="${YOUTUBE[slug]}" class="btn btn-ghost" target="_blank" rel="noopener noreferrer"><i class="fab fa-youtube" aria-hidden="true"></i>Lawie Events on YouTube</a>
       </section>` : '';
 
     // ── A few photos ── each one opens this service's gallery.
@@ -273,7 +252,7 @@
       </section>
       ${aboutHtml}
       ${includedHtml}
-      ${packagesHtml}
+      ${youtubeHtml}
       ${peekHtml}
       <section class="closing wrap">${actions}</section>
     `;

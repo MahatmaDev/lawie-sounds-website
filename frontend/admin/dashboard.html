@@ -1786,7 +1786,7 @@
     // reads to the person as the system breaking rather than as a boundary.
     // Until it loads, assume the least — an enabled button that turns out to be
     // forbidden is a worse first impression than one that arrives enabled.
-    let serviceRights = { role: '', create: false, delete: false, packages: false, fields: [], all: false, loaded: false };
+    let serviceRights = { role: '', create: false, delete: false, fields: [], all: false, loaded: false };
 
     async function loadServiceRights() {
       const res = await apiRequest('GET', '/api/admin/services/rights');
@@ -1794,7 +1794,7 @@
       // dashboard, so a failure falls back to full rights and lets the server
       // remain the authority.
       serviceRights = res?._error
-        ? { role: 'unknown', create: true, delete: true, packages: true, fields: [], all: true, loaded: true }
+        ? { role: 'unknown', create: true, delete: true, fields: [], all: true, loaded: true }
         : Object.assign({ loaded: true }, res.data);
     }
 
@@ -1848,7 +1848,6 @@
     // what to do next; "no price, no full description" does.
     function missingBits(c) {
       const gaps = [];
-      if (!c.pricedPackages) gaps.push(c.packages ? 'no price on any package' : 'no packages');
       if (!c.shortDesc)      gaps.push('no summary');
       if (!c.longDesc)       gaps.push('no full description');
       if (!c.photos)         gaps.push('no photos');
@@ -1882,7 +1881,7 @@
           <div>
             <h2 class="text-xl font-bold text-white">Services</h2>
             <p class="text-sm text-gray-500 mt-0.5">
-              ${t ? `${t.activeServices} of ${t.services} active · ${t.pricedPackages} priced package${t.pricedPackages === 1 ? '' : 's'} · ${t.enquiries} enquir${t.enquiries === 1 ? 'y' : 'ies'} in this period`
+              ${t ? `${t.activeServices} of ${t.services} active · ${t.enquiries} enquir${t.enquiries === 1 ? 'y' : 'ies'} in this period`
                   : `${services.length} services`}
             </p>
           </div>
@@ -1912,7 +1911,7 @@
             <i class="fas fa-circle-info text-purple-400 mt-0.5"></i>
             <span>${readOnlyServices()
               ? 'Your account can read the services but not change them.'
-              : 'Your account edits the wording, features and questions on a service. Prices, packages, and whether a service is on the website belong to the business owner.'}</span>
+              : 'Your account edits the wording, features and questions on a service. The name, address, and whether a service is on the website belong to the business owner.'}</span>
           </div>`}`;
 
       if (servicePerfError === 'admin-only') {
@@ -1976,9 +1975,6 @@
                   <i class="fas ${escapeHtml(s.icon || 'fa-star')} text-purple-400"></i>
                   <h3 class="font-bold text-white">${escapeHtml(s.name)}</h3>
                   ${!s.isActive ? '<span class="text-xs px-2 py-0.5 rounded-full bg-gray-700/50 text-gray-400">Hidden from site</span>' : ''}
-                  ${p?.fromPrice != null
-                    ? `<span class="text-xs px-2 py-0.5 rounded-full bg-green-600/15 text-green-400">from ${svcKes(p.fromPrice)}</span>`
-                    : `<span class="text-xs px-2 py-0.5 rounded-full bg-red-600/15 text-red-400">no price</span>`}
                 </div>
                 <p class="text-xs text-gray-500">${escapeHtml(s.shortDesc || 'No summary written yet.')}</p>
 
@@ -2019,7 +2015,6 @@
                   <div>
                     <p class="text-xs text-gray-500">Ready</p>
                     <p class="text-lg font-bold ${readinessColour(c.readiness)}">${c.readiness}%</p>
-                    <span class="text-xs text-gray-600">${c.packages} pkg</span>
                   </div>
                 </div>` : ''}
 
@@ -2088,7 +2083,6 @@
                   <div class="h-1.5 rounded-full ${c.readiness >= 80 ? 'bg-green-500' : c.readiness >= 50 ? 'bg-yellow-500' : 'bg-red-500'}" style="width:${c.readiness}%"></div>
                 </div>
                 <div class="flex gap-1.5 flex-wrap">
-                  ${chip(c.pricedPackages > 0, c.pricedPackages ? `${c.pricedPackages} priced` : 'no price')}
                   ${chip(c.shortDesc, 'summary')}
                   ${chip(c.longDesc, 'full description')}
                   ${chip(c.photos >= 3, c.photos ? `${c.photos} photos` : 'no photos')}
@@ -2106,22 +2100,6 @@
       servicePerfRange = k;
       servicePerf = null; servicePerfError = null;
       await renderServices();
-    }
-
-    // Spells out the consequence of each mode as it is chosen, including the
-    // cost of hiding prices — which is easy to underweight because the customers
-    // it loses never appear as an enquiry.
-    function updatePriceDisplayHint() {
-      const sel = document.getElementById('svcPriceDisplay');
-      const out = document.getElementById('svcPriceHint');
-      if (!sel || !out) return;
-      const hints = {
-        from:       'Recommended. A visible entry price tells someone with a small event that they can afford you.',
-        range:      'Shows both ends. Useful when the cheapest option is genuinely small — less so if the top figure is far above it.',
-        on_request: 'No figures are sent to the browser at all. Be aware this also loses visitors who compare suppliers and pick whoever published a price — they never enquire, so you will not see them.',
-      };
-      out.textContent = hints[sel.value] || '';
-      out.className = 'text-xs mt-1.5 ' + (sel.value === 'on_request' ? 'text-yellow-500/90' : 'text-gray-500');
     }
 
     // Hiding a service is the safe alternative to deleting one: the website
@@ -2147,43 +2125,9 @@
       currentEditId = id;
       const service = id ? store.services.find(s => s.id === id) : null;
 
-      const pkgCount  = (service?.packages  || []).length;
       const featCount = (service?.features  || []).length;
       const faqCount  = (service?.faqs      || []).length;
       const countBadge = n => n ? `<span class="ml-1 text-xs bg-purple-800/60 text-purple-300 rounded-full px-1.5 py-0.5 font-bold">${n}</span>` : '';
-
-      // Addressed by pkg.id, not by array index. The buttons used to pass the
-      // position in the array, so a reorder or a concurrent edit acted on
-      // whichever package happened to occupy that slot.
-      const pkgListHtml = (service?.packages || []).map(pkg => `
-        <div class="bg-gray-800/70 border ${pkg.isPopular ? 'border-yellow-600/50' : 'border-gray-700/50'} rounded-xl p-3 flex justify-between items-start gap-3">
-          <div class="flex-1 min-w-0">
-            <div class="flex flex-wrap items-center gap-2 mb-1">
-              <span class="font-semibold text-white text-sm">${escapeHtml(pkg.name)}</span>
-              ${pkg.price != null
-                ? `<span class="text-yellow-400 text-xs font-bold">KES ${Number(pkg.price).toLocaleString('en-KE')}</span>`
-                : '<span class="text-gray-500 text-xs">Contact for a quote</span>'}
-              ${pkg.duration ? `<span class="text-gray-500 text-xs">· ${escapeHtml(pkg.duration)}</span>` : ''}
-              ${pkg.isPopular ? '<span class="text-xs bg-yellow-500/90 text-black px-1.5 py-0.5 rounded-full font-bold">Most popular</span>' : ''}
-              ${pkg.isActive === false ? '<span class="text-xs bg-gray-700/60 text-gray-400 px-1.5 py-0.5 rounded-full">Hidden</span>' : ''}
-            </div>
-            ${(pkg.features||[]).length ? `<p class="text-xs text-gray-500 line-clamp-1">${(pkg.features).slice(0,3).map(f=>escapeHtml(f)).join(' · ')}${pkg.features.length>3?' …':''}</p>` : ''}
-          </div>
-          <div class="flex gap-1 shrink-0">
-            ${serviceRights.packages ? `
-            <button type="button" onclick="movePackage('${pkg.id}', -1)" title="Move up"
-              class="px-2 py-1 bg-gray-700/60 hover:bg-gray-600 text-gray-300 rounded-lg text-xs transition"><i class="fas fa-arrow-up"></i></button>
-            <button type="button" onclick="movePackage('${pkg.id}', 1)" title="Move down"
-              class="px-2 py-1 bg-gray-700/60 hover:bg-gray-600 text-gray-300 rounded-lg text-xs transition"><i class="fas fa-arrow-down"></i></button>
-            <button type="button" onclick="togglePackageActive('${pkg.id}')" title="${pkg.isActive === false ? 'Show on the website' : 'Hide from the website'}"
-              class="px-2.5 py-1 rounded-lg text-xs transition ${pkg.isActive === false ? 'bg-green-600/20 text-green-400 hover:bg-green-600/40' : 'bg-yellow-600/20 text-yellow-400 hover:bg-yellow-600/40'}">
-              ${pkg.isActive === false ? 'Show' : 'Hide'}
-            </button>
-            <button type="button" onclick="editPackage('${pkg.id}')" class="px-2.5 py-1 bg-purple-600/20 hover:bg-purple-600/40 text-purple-400 rounded-lg text-xs transition">Edit</button>
-            <button type="button" onclick="deletePackage('${pkg.id}')" class="px-2.5 py-1 bg-red-600/10 hover:bg-red-600/30 text-red-400 rounded-lg text-xs transition">Delete</button>
-            ` : '<span class="text-xs text-gray-600 px-2">Owner only</span>'}
-          </div>
-        </div>`).join('') || '<p class="text-gray-500 text-center py-6 text-sm">No packages yet. A visitor comparing suppliers leaves when they cannot find a price — this is the highest-value thing to add.</p>';
 
       const featListHtml = (service?.features || []).map((feat, idx) => `
         <div class="bg-gray-800/70 border border-gray-700/50 rounded-xl p-3 flex justify-between items-start gap-3">
@@ -2225,9 +2169,6 @@
             📝 Info
           </button>
           ${id ? `
-          <button type="button" class="tab-service shrink-0 px-4 py-2 text-sm font-medium rounded-t-lg border-b-2 border-transparent hover:text-purple-300 transition" data-tab="packages">
-            💰 Packages${countBadge(pkgCount)}
-          </button>
           <button type="button" class="tab-service shrink-0 px-4 py-2 text-sm font-medium rounded-t-lg border-b-2 border-transparent hover:text-purple-300 transition" data-tab="features">
             ✨ Features${countBadge(featCount)}
           </button>
@@ -2235,7 +2176,7 @@
             ❓ FAQs${countBadge(faqCount)}
           </button>
           ` : `
-          <span class="px-3 py-2 text-xs text-gray-600 self-center italic">Save service first to add packages, features &amp; FAQs</span>
+          <span class="px-3 py-2 text-xs text-gray-600 self-center italic">Save service first to add features &amp; FAQs</span>
           `}
         </div>
 
@@ -2251,7 +2192,7 @@
           <!-- Name + slug preview -->
           <div>
             <label for="serviceName" class="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1.5">Service Name <span class="text-red-400">*</span></label>
-            <input type="text" id="serviceName" class="w-full px-4 py-2.5 bg-gray-800 rounded-xl border border-gray-700 focus:border-purple-500 outline-none text-sm transition" value="${escapeHtml(service?.name || '')}" placeholder="e.g. DJ & MC Services" required>
+            <input type="text" id="serviceName" class="w-full px-4 py-2.5 bg-gray-800 rounded-xl border border-gray-700 focus:border-purple-500 outline-none text-sm transition" value="${escapeHtml(service?.name || '')}" placeholder="e.g. DJ Services" required>
             <div class="flex items-center gap-2 mt-1.5">
               <span class="text-xs text-gray-600">URL slug:</span>
               <code class="text-xs text-purple-400 font-mono" id="svcSlugPreview">${escapeHtml(service?.slug || '')}</code>
@@ -2260,43 +2201,12 @@
             <p class="field-err text-xs text-red-400 mt-1 hidden" data-for="slug"></p>
           </div>
 
-          <!-- How much pricing the public sees, per service.
-               "on_request" strips the figures from the API response rather than
-               hiding them in the page — a price hidden with CSS is still sitting
-               in the network response. -->
-          <div>
-            <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1.5" for="svcPriceDisplay">
-              What visitors see about price
-            </label>
-            <select id="svcPriceDisplay" onchange="updatePriceDisplayHint()"
-              class="w-full px-4 py-2.5 bg-gray-800 rounded-xl border border-gray-700 focus:border-purple-500 outline-none text-sm transition">
-              <option value="from"       ${(service?.priceDisplay || 'from') === 'from'       ? 'selected' : ''}>From the lowest package — "From KES 15,000"</option>
-              <option value="range"      ${service?.priceDisplay === 'range'      ? 'selected' : ''}>A range — "KES 15,000 – 60,000"</option>
-              <option value="on_request" ${service?.priceDisplay === 'on_request' ? 'selected' : ''}>No prices — "Price on request"</option>
-            </select>
-            <p id="svcPriceHint" class="text-xs text-gray-500 mt-1.5"></p>
-            <p class="field-err text-xs text-red-400 mt-1 hidden" data-for="priceDisplay"></p>
-          </div>
-
-          <div>
-            <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1.5" for="svcBudgetNote">
-              Note beside the price
-            </label>
-            <input type="text" id="svcBudgetNote" maxlength="160"
-              class="w-full px-4 py-2.5 bg-gray-800 rounded-xl border border-gray-700 focus:border-purple-500 outline-none text-sm transition"
-              value="${escapeHtml(service?.budgetNote || '')}"
-              placeholder="Smaller event? Tell us your budget and we will build something that fits.">
-            <p class="text-xs text-gray-500 mt-1.5">
-              Shown above the packages, so someone with a smaller budget reads it before deciding they cannot afford you.
-            </p>
-          </div>
-
           <!-- Category + Icon row -->
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label for="serviceCategory" class="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1.5">Category</label>
               <select id="serviceCategory" class="w-full px-4 py-2.5 bg-gray-800 rounded-xl border border-gray-700 focus:border-purple-500 outline-none text-sm transition">
-                ${['Audio','Visual','Lighting','Effects','Media','Drone','Photography','Streaming','General'].map(c =>
+                ${['Audio','Visual','Lighting','Power','Effects','Media','Drone','Photography','Streaming','General'].map(c =>
                   `<option ${service?.category === c ? 'selected' : ''}>${c}</option>`).join('')}
               </select>
             </div>
@@ -2372,17 +2282,6 @@
           </div>
         </div>
 
-        <!-- ── PACKAGES TAB ── -->
-        <div id="tabPackages" class="tab-service-content hidden space-y-3">
-          <div id="packagesList" class="space-y-2">${pkgListHtml}</div>
-          ${!serviceRights.packages ? '' : `
-          <button type="button" onclick="addPackage()" class="w-full bg-gray-800 hover:bg-gray-700 border border-dashed border-gray-600 hover:border-purple-500 py-2.5 rounded-xl text-sm transition flex items-center justify-center gap-2 text-gray-400 hover:text-white">
-            <i class="fas fa-plus text-xs"></i> Add Package
-          </button>
-          <p class="text-xs text-gray-600 text-center">Add Basic, Standard &amp; Premium tiers — clients convert better with choice.</p>
-          `}
-        </div>
-
         <!-- ── FEATURES TAB ── -->
         <div id="tabFeatures" class="tab-service-content hidden space-y-3">
           <div id="featuresList" class="space-y-2">${featListHtml}</div>
@@ -2425,7 +2324,7 @@
       if (firstTab) _activateServiceTab(firstTab);
 
       // Exposed so a caller can land the owner on a specific tab — saving a new
-      // service opens its Packages tab, because pricing is what they came for.
+      // service opens its Features tab, where the work continues.
       window.setServiceModalTab = (key) => {
         const btn = document.querySelector(`.tab-service[data-tab="${key}"]`);
         if (btn) _activateServiceTab(btn);
@@ -2469,7 +2368,6 @@
       const COMMERCE_INPUTS = {
         serviceName:      'name',
         serviceCategory:  'category',
-        svcPriceDisplay:  'priceDisplay',
         serviceActive:    'isActive',
       };
       Object.entries(COMMERCE_INPUTS).forEach(([elId, field]) => {
@@ -2545,209 +2443,11 @@
       }
     }
 
-    // ── Packages ───────────────────────────────────────────────
-    //
-    // Packages are rows with stable ids now. Everything below addresses a
-    // package by id rather than by array position, which is what made
-    // editPackage(2) mean "whatever happens to be third right now" and let a
-    // reorder or a concurrent edit modify the wrong one.
-    //
-    // Every save is AWAITED and its result checked before the UI claims success.
-    // The previous savePackage fired the request without awaiting, mutated the
-    // local store, then re-rendered from that mutated copy and showed
-    // "Package added!" — so a failed save was indistinguishable from a good one
-    // until the page was reloaded.
-
-    let editingPackageId = null;
-
-    function packageFormHtml(pkg) {
-      const featureText = (pkg && pkg.features ? pkg.features : []).join('\n');
-      return '<div class="space-y-3">'
-        + '<div><label class="block text-sm mb-1" for="packageName">Package name *</label>'
-        + '<input type="text" id="packageName" value="' + escapeHtml(pkg && pkg.name || '') + '" maxlength="80"'
-        + ' class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" placeholder="e.g. Standard, Premium, VIP">'
-        + '<p class="pkg-err text-xs text-red-400 mt-1 hidden" data-for="name"></p></div>'
-        + '<div class="grid grid-cols-2 gap-3">'
-        + '<div><label class="block text-sm mb-1" for="packagePrice">Price (KES)</label>'
-        + '<input type="number" id="packagePrice" min="0" step="500" value="' + (pkg && pkg.price != null ? pkg.price : '') + '"'
-        + ' class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" placeholder="Leave blank to quote">'
-        + '<p class="text-xs text-gray-600 mt-1">Blank shows "contact us for a quote".</p>'
-        + '<p class="pkg-err text-xs text-red-400 mt-1 hidden" data-for="price"></p></div>'
-        + '<div><label class="block text-sm mb-1" for="packageDuration">Duration</label>'
-        + '<input type="text" id="packageDuration" value="' + escapeHtml(pkg && pkg.duration || '') + '" maxlength="60"'
-        + ' class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700" placeholder="e.g. 4 hours, Full day"></div>'
-        + '</div>'
-        + '<div><label class="block text-sm mb-1" for="packageFeatures">What is included — one per line</label>'
-        + '<textarea id="packageFeatures" rows="5" class="w-full px-4 py-2 bg-gray-800 rounded-lg border border-gray-700">'
-        + escapeHtml(featureText) + '</textarea></div>'
-        + '<label class="flex items-center gap-2 cursor-pointer">'
-        + '<input type="checkbox" id="packagePopular" class="accent-yellow-400" ' + (pkg && pkg.isPopular ? 'checked' : '') + '>'
-        + '<span class="text-sm">Highlight as "most popular" <span class="text-gray-600 text-xs">(only one per service)</span></span></label>'
-        + '<p class="text-xs text-gray-500 bg-gray-800/50 rounded-lg px-3 py-2">'
-        + '<i class="fas fa-lightbulb text-yellow-400 mr-1"></i>Three tiers works well — a cheap entry point, the one you want them to pick, and a premium option.</p>'
-        + '</div>';
-    }
-
-    function addPackage() {
-      if (!currentEditId) {
-        Swal.fire({ icon: 'info', title: 'Save the service first', text: 'A package has to belong to a saved service.', background: '#18181c', color: '#fff' });
-        return;
-      }
-      editingPackageId = null;
-      document.getElementById('modalTitle').textContent = 'New package';
-      document.getElementById('modalForm').innerHTML = packageFormHtml(null);
-      document.getElementById('formModal').classList.remove('hidden');
-    }
-
-    function editPackage(pkgId) {
-      const service = store.services.find(s => s.id === currentEditId);
-      const pkg = ((service && service.packages) || []).find(p => p.id === pkgId);
-      if (!pkg) return;
-      editingPackageId = pkgId;
-      document.getElementById('modalTitle').textContent = 'Edit package';
-      document.getElementById('modalForm').innerHTML = packageFormHtml(pkg);
-      document.getElementById('formModal').classList.remove('hidden');
-    }
-
-    async function deletePackage(pkgId) {
-      const service = store.services.find(s => s.id === currentEditId);
-      const pkg = ((service && service.packages) || []).find(p => p.id === pkgId);
-      if (!pkg) return;
-
-      const ok = await Swal.fire({
-        title: 'Delete this package?',
-        html: '<p style="color:#9ca3af">"' + escapeHtml(pkg.name) + '" will be removed from the website.</p>',
-        icon: 'warning', showCancelButton: true, confirmButtonColor: '#7a1616',
-        confirmButtonText: 'Delete', background: '#18181c', color: '#fff',
-      });
-      if (!ok.isConfirmed) return;
-
-      const res = await apiRequest('DELETE', '/api/admin/packages/' + pkgId);
-      if (res && res._error) {
-        // 409 means a client actually chose this package. Offer the action that
-        // keeps the sales record rather than pushing them to force it.
-        const wantHide = await Swal.fire({
-          icon: 'warning', title: 'Cannot delete', text: res.message,
-          showCancelButton: true, confirmButtonText: 'Deactivate instead',
-          background: '#18181c', color: '#fff',
-        });
-        if (wantHide.isConfirmed) {
-          await apiRequest('PUT', '/api/admin/packages/' + pkgId, { isActive: false });
-          await refreshServicePackages(currentEditId);
-          openServiceForm(currentEditId);
-          showToast('Package deactivated', 'success');
-        }
-        return;
-      }
-      await refreshServicePackages(currentEditId);
-      openServiceForm(currentEditId);
-      showToast('Package deleted', 'success');
-    }
-
-    async function savePackage() {
-      document.querySelectorAll('#modalForm .pkg-err').forEach(e => { e.textContent = ''; e.classList.add('hidden'); });
-
-      const priceRaw = document.getElementById('packagePrice').value.trim();
-      const payload = {
-        name:      document.getElementById('packageName').value.trim(),
-        price:     priceRaw === '' ? null : Number(priceRaw),
-        duration:  document.getElementById('packageDuration').value.trim() || null,
-        features:  document.getElementById('packageFeatures').value.split('\n').map(f => f.trim()).filter(Boolean),
-        isPopular: document.getElementById('packagePopular').checked,
-      };
-
-      const btn = document.getElementById('saveModalBtn');
-      btn.disabled = true; btn.textContent = 'Saving…';
-
-      const res = editingPackageId
-        ? await apiRequest('PUT',  '/api/admin/packages/' + editingPackageId, payload)
-        : await apiRequest('POST', '/api/admin/services/' + currentEditId + '/packages', payload);
-
-      btn.disabled = false; btn.textContent = 'Save';
-
-      // Check the result before claiming it worked.
-      if (res && res._error) {
-        if (res.fields) {
-          Object.entries(res.fields).forEach(([f, m]) => {
-            const el = document.querySelector('#modalForm .pkg-err[data-for="' + f + '"]');
-            if (el) { el.textContent = m; el.classList.remove('hidden'); }
-          });
-          return;
-        }
-        Swal.fire({ icon: 'error', title: 'Could not save', text: res.message, background: '#18181c', color: '#fff' });
-        return;
-      }
-
-      const wasEdit = !!editingPackageId;
-      editingPackageId = null;
-      closeModal();
-      await refreshServicePackages(currentEditId);
-      openServiceForm(currentEditId);
-      showToast(wasEdit ? 'Package updated' : 'Package added', 'success');
-    }
-
-    // A hidden package stays priced and stays in the sales record, but leaves
-    // the website. It is the answer to "we are not offering that this season",
-    // and the API has supported it from the start — the form showed a "Hidden"
-    // badge with no way to set or clear it, so a package could only be hidden
-    // by the 409 path when someone tried to delete one a client had bought.
-    async function togglePackageActive(pkgId) {
-      const service = store.services.find(s => s.id === currentEditId);
-      const pkg = ((service && service.packages) || []).find(p => p.id === pkgId);
-      if (!pkg) return;
-
-      const res = await apiRequest('PUT', '/api/admin/packages/' + pkgId, { isActive: pkg.isActive === false });
-      if (res?._error) {
-        Swal.fire({ icon: 'error', title: 'Could not change', text: res.message, background: '#18181c', color: '#fff' });
-        return;
-      }
-      await refreshServicePackages(currentEditId);
-      openServiceForm(currentEditId);
-      setServiceModalTab('packages');
-      showToast(res.data.isActive ? 'Package is on the website' : 'Package hidden from the website', 'success');
-    }
-
-    // Order is what a visitor reads top to bottom, and the cheapest tier first
-    // is a different sales pitch from the most popular tier first. Swaps with
-    // the neighbour and sends both, so two packages can never end up sharing a
-    // position.
-    async function movePackage(pkgId, direction) {
-      const service = store.services.find(s => s.id === currentEditId);
-      const list = [...((service && service.packages) || [])]
-        .sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
-
-      const i = list.findIndex(p => p.id === pkgId);
-      const j = i + direction;
-      if (i === -1 || j < 0 || j >= list.length) return;
-
-      [list[i], list[j]] = [list[j], list[i]];
-      const items = list.map((p, idx) => ({ id: p.id, displayOrder: (idx + 1) * 10 }));
-
-      const res = await apiRequest('PATCH', `/api/admin/services/${currentEditId}/packages/reorder`, { items });
-      if (res?._error) {
-        Swal.fire({ icon: 'error', title: 'Could not reorder', text: res.message, background: '#18181c', color: '#fff' });
-        return;
-      }
-      await refreshServicePackages(currentEditId);
-      openServiceForm(currentEditId);
-      setServiceModalTab('packages');
-    }
-
-    // Re-reads packages for one service from the server rather than trusting the
-    // local copy, so what the form shows is what was actually stored.
-    async function refreshServicePackages(serviceId) {
-      const res = await apiRequest('GET', '/api/admin/services/' + serviceId + '/packages');
-      if (res && res._error) return;
-      store.services = store.services.map(s =>
-        s.id === serviceId ? Object.assign({}, s, { packages: res.data }) : s);
-      servicePerf = null;   // readiness and "from price" have changed
-    }
-
     async function deleteService(id) {
       const s = store.services.find(x => x.id === id);
       const ok = await Swal.fire({
         title: 'Delete this service?',
-        html: '<p style="color:#9ca3af">"' + escapeHtml((s && s.name) || '') + '" and its packages would be removed.</p>',
+        html: '<p style="color:#9ca3af">"' + escapeHtml((s && s.name) || '') + '" would be removed.</p>',
         icon: 'warning', showCancelButton: true, confirmButtonColor: '#7a1616',
         confirmButtonText: 'Delete', background: '#18181c', color: '#fff',
       });
@@ -2905,11 +2605,6 @@
         mainImage: finalImageUrl,
         isActive,
         displayOrder: currentEditId ? service?.displayOrder : store.services.length + 1,
-        priceDisplay: document.getElementById('svcPriceDisplay')?.value || 'from',
-        budgetNote:   document.getElementById('svcBudgetNote')?.value.trim() || null,
-        // packages deliberately omitted: they are rows in service_packages now,
-        // and sending the old JSONB array here would give two conflicting
-        // sources of truth for the same prices.
         features: service?.features || [],
         faqs: service?.faqs || []
       };
@@ -2959,18 +2654,18 @@
       } else {
         store.services.push(result.data);
       }
-      servicePerf = null;           // readiness, "from" price and the gap list all move
+      servicePerf = null;           // readiness and the gap list move
       updateStats();
 
-      // A new service used to close the form here, and its packages, features
+      // A new service used to close the form here, and its features
       // and FAQs tabs are only offered on a saved service — so the one thing
       // the owner opened the form to do was two navigations away, with no sign
       // of where to go. Now the form stays open on the service that was just
       // created, with those tabs unlocked, which is where the work continues.
       if (wasNew) {
         openServiceForm(result.data.id);
-        setServiceModalTab('packages');
-        showToast(`"${name}" created — add its packages now`, 'success');
+        setServiceModalTab('features');
+        showToast(`"${name}" created — add its features now`, 'success');
         renderServices();
         return;
       }
@@ -2979,12 +2674,6 @@
       renderServices();
       showToast(isActive ? `"${name}" updated — live within a minute` : `"${name}" updated (hidden from the site)`, 'success');
     }
-
-    // The original index-addressed savePackage lived here. Replaced by the
-    // id-based version further up, which awaits the request and checks its
-    // result before reporting success. The old one fired an un-awaited PUT of
-    // the whole service, mutated the local store, then re-rendered from that
-    // mutated copy and showed "Package added!" regardless of the outcome.
 
     function saveFeature() {
       const title = document.getElementById('featureTitle').value;
@@ -8336,7 +8025,7 @@ async function duplicateMarketingBanner(id) {
     const INC_RECOVERY = { insurance: 'Insurance', client: 'Client', venue: 'Venue', staff: 'Staff member', other: 'Other' };
     // Which service's gear each kind of equipment usually is. Only a
     // suggestion: the owner can always pick another.
-    const INC_ITEM_SERVICE = { camera: ['photography', 'live-streaming'], lens: ['photography', 'live-streaming'], drone: ['drone-services'], led_screen: ['led-screens'], lighting: ['power-lighting'], power: ['power-lighting'], audio: ['dj-mc-services', 'public-address'], booth: ['360-booth'] };
+    const INC_ITEM_SERVICE = { camera: ['photography', 'live-streaming'], lens: ['photography', 'live-streaming'], drone: ['drone-services'], led_screen: ['led-screens'], lighting: ['lighting'], power: ['power-supply'], audio: ['dj-services', 'mc-services', 'public-address'], booth: ['360-booth'] };
 
     let incidentsUI = { filter: 'open' };
     const myRole = () => window._adminRole || sessionStorage.getItem('adminRole') || 'admin';
@@ -10798,7 +10487,7 @@ admin dashboard.
 RESPONSIBILITIES:
 • Upload new gallery photos and videos after each event
 • Write and publish promotional banners and posters
-• Add and update service descriptions and pricing packages
+• Add and update service descriptions, features and FAQs
 • Monitor and respond to client reviews (with owner approval)
 • Manage the events calendar — add upcoming shows and bookings
 • Create engaging posts for Instagram, Facebook, and TikTok
@@ -10881,7 +10570,7 @@ info@lawiesounds.co.ke | WhatsApp: +254 700 000 000</pre>
               <div>
                 <p class="text-xs font-semibold text-green-400 uppercase tracking-wide mb-2">✅ Can Access</p>
                 <ul class="space-y-1.5 text-sm text-gray-300">
-                  ${['Dashboard overview &amp; stats','Events — add, edit, publish','Services — add, edit, manage packages','Gallery — upload photos &amp; videos','Reviews — approve &amp; reply','Marketing banners','Promotional posters','Enquiries — view &amp; update status','Analytics — enquiries, conversion and reply times only'].map(i => `<li class="flex items-start gap-2"><i class="fas fa-check text-green-500 text-xs mt-1 flex-shrink-0"></i>${i}</li>`).join('')}
+                  ${['Dashboard overview &amp; stats','Events — add, edit, publish','Services — add, edit, features &amp; FAQs','Gallery — upload photos &amp; videos','Reviews — approve &amp; reply','Marketing banners','Promotional posters','Enquiries — view &amp; update status','Analytics — enquiries, conversion and reply times only'].map(i => `<li class="flex items-start gap-2"><i class="fas fa-check text-green-500 text-xs mt-1 flex-shrink-0"></i>${i}</li>`).join('')}
                 </ul>
               </div>
               <div>
@@ -11056,7 +10745,6 @@ info@lawiesounds.co.ke | WhatsApp: +254 700 000 000</pre>
           else if (document.getElementById('bannerMessage')) saveMarketingBanner();
           else if (document.getElementById('empName')) saveEmployee();
           else if (document.getElementById('payrollEmployee')) savePayroll();
-          else if (document.getElementById('packageName')) savePackage();
           else if (document.getElementById('featureTitle')) saveFeature();
           else if (document.getElementById('faqQuestion')) saveFaq();
           else if (document.getElementById('serviceName')) saveService();
@@ -11068,7 +10756,7 @@ info@lawiesounds.co.ke | WhatsApp: +254 700 000 000</pre>
     }
     init();
 
-    window.switchTab = switchTab; window.renderBeta = renderBeta; window.renderUpdates = renderUpdates; window.toggleBetaFeature = toggleBetaFeature; window.markUpdateRead = markUpdateRead; window.markAllUpdatesRead = markAllUpdatesRead; window.setWorkFilter = setWorkFilter; window.reloadWorkLog = reloadWorkLog; window.setWorkStatus = setWorkStatus; window.rejectWorkItem = rejectWorkItem; window.invoiceWorkItem = invoiceWorkItem; window.viewWorkHistory = viewWorkHistory; window.deleteWorkItem = deleteWorkItem; window.openWorkItemForm = openWorkItemForm; window.saveWorkItem = saveWorkItem; window.exportWorkLogCsv = exportWorkLogCsv; window.renderTraining = renderTraining; window.openEventForm = openEventForm; window.saveEvent = saveEvent; window.editEvent = editEvent; window.deleteEvent = deleteEvent; window.duplicateEvent = duplicateEvent; window.exportEventData = exportEventData; window.setEventView = setEventView; window.editService = editService; window.deleteService = deleteService; window.duplicateService = duplicateService; window.openServiceForm = openServiceForm; window.togglePackageActive = togglePackageActive; window.movePackage = movePackage; window.setServiceView = setServiceView; window.setServicePerfRange = setServicePerfRange; window.renderServices = renderServices; window.refreshServicePackages = refreshServicePackages; window.updatePriceDisplayHint = updatePriceDisplayHint; window.deleteService = deleteService; window.toggleServiceActive = toggleServiceActive; window.addPackage = addPackage; window.editPackage = editPackage; window.deletePackage = deletePackage; window.savePackage = savePackage; window.addFeature = addFeature; window.editFeature = editFeature; window.deleteFeature = deleteFeature; window.saveFeature = saveFeature; window.addFaq = addFaq; window.editFaq = editFaq; window.deleteFaq = deleteFaq; window.saveFaq = saveFaq; window.openGalleryForm = openGalleryForm; window.openGalleryEditForm = openGalleryEditForm; window.saveGalleryEdit = saveGalleryEdit; window.saveGalleryItem = saveGalleryItem; window.toggleGalleryFeatured = toggleGalleryFeatured; window.toggleGalleryPublish = toggleGalleryPublish; window.deleteGalleryItem = deleteGalleryItem; window.setGalleryFilter = setGalleryFilter; window.onGallerySearch = onGallerySearch; window.toggleGallerySelect = toggleGallerySelect; window.clearGallerySelection = clearGallerySelection; window.bulkGallery = bulkGallery; window.removeGalleryFile = removeGalleryFile; window.galleryUI = galleryUI; window.approveReview = approveReview; window.deleteReview = deleteReview; window.setReviewFilter = setReviewFilter; window.toggleReviewSelect = toggleReviewSelect; window.clearReviewSelection = clearReviewSelection; window.setReviewStatus = setReviewStatus; window.rejectReview = rejectReview; window.toggleReviewFeatured = toggleReviewFeatured; window.replyToReview = replyToReview; window.bulkReviews = bulkReviews; window.renderReviews = renderReviews; window.openMarketingForm = openMarketingForm; window.saveMarketingBanner = saveMarketingBanner; window.createBannerForOffer = createBannerForOffer; window.toggleMarketingBanner = toggleMarketingBanner; window.duplicateMarketingBanner = duplicateMarketingBanner; window.deleteMarketingBanner = deleteMarketingBanner; window.setMarketingView = setMarketingView; window.setBannerFilter = setBannerFilter; window.renderMarketing = renderMarketing; window.reloadMarketingGuidance = reloadMarketingGuidance; window.openOfferForm = openOfferForm; window.saveOffer = saveOffer; window.toggleOffer = toggleOffer; window.deleteOffer = deleteOffer; window.viewOfferRedemptions = viewOfferRedemptions; window.createOfferForQuietWeeks = createOfferForQuietWeeks; window.marketingUI = marketingUI; window.updateBookingStatus = updateBookingStatus; window.viewBookingDetails = viewBookingDetails; window.deleteBooking = deleteBooking; window.setBookingView = setBookingView; window.openEmployeeForm = openEmployeeForm; window.editEmployee = editEmployee; window.deleteEmployee = deleteEmployee; window.openPayrollForm = openPayrollForm; window.editPayroll = editPayroll; window.deletePayroll = deletePayroll; window.openPosterForm = openPosterForm; window.togglePoster = togglePoster; window.deletePoster = deletePoster; window.savePoster = savePoster; window.setPosterSource = setPosterSource; window.clearPosterMedia = clearPosterMedia; window.updatePosterPreview = updatePosterPreview; window._posterLinkChanged = _posterLinkChanged; window.handlePosterFile = handlePosterFile; window.clearSvcImg = clearSvcImg; window._svcUrlInput = _svcUrlInput; window.renderAnalytics = renderAnalytics; window.destroyAnalyticsCharts = destroyAnalyticsCharts; window.setAnalyticsRange = setAnalyticsRange; window.exportAnalyticsCsv = exportAnalyticsCsv; window.renderEnquiryMoney = renderEnquiryMoney; window.saveAgreedAmount = saveAgreedAmount; window.addPayment = addPayment; window.deletePayment = deletePayment;
+    window.switchTab = switchTab; window.renderBeta = renderBeta; window.renderUpdates = renderUpdates; window.toggleBetaFeature = toggleBetaFeature; window.markUpdateRead = markUpdateRead; window.markAllUpdatesRead = markAllUpdatesRead; window.setWorkFilter = setWorkFilter; window.reloadWorkLog = reloadWorkLog; window.setWorkStatus = setWorkStatus; window.rejectWorkItem = rejectWorkItem; window.invoiceWorkItem = invoiceWorkItem; window.viewWorkHistory = viewWorkHistory; window.deleteWorkItem = deleteWorkItem; window.openWorkItemForm = openWorkItemForm; window.saveWorkItem = saveWorkItem; window.exportWorkLogCsv = exportWorkLogCsv; window.renderTraining = renderTraining; window.openEventForm = openEventForm; window.saveEvent = saveEvent; window.editEvent = editEvent; window.deleteEvent = deleteEvent; window.duplicateEvent = duplicateEvent; window.exportEventData = exportEventData; window.setEventView = setEventView; window.editService = editService; window.deleteService = deleteService; window.duplicateService = duplicateService; window.openServiceForm = openServiceForm; window.setServiceView = setServiceView; window.setServicePerfRange = setServicePerfRange; window.renderServices = renderServices; window.deleteService = deleteService; window.toggleServiceActive = toggleServiceActive; window.addFeature = addFeature; window.editFeature = editFeature; window.deleteFeature = deleteFeature; window.saveFeature = saveFeature; window.addFaq = addFaq; window.editFaq = editFaq; window.deleteFaq = deleteFaq; window.saveFaq = saveFaq; window.openGalleryForm = openGalleryForm; window.openGalleryEditForm = openGalleryEditForm; window.saveGalleryEdit = saveGalleryEdit; window.saveGalleryItem = saveGalleryItem; window.toggleGalleryFeatured = toggleGalleryFeatured; window.toggleGalleryPublish = toggleGalleryPublish; window.deleteGalleryItem = deleteGalleryItem; window.setGalleryFilter = setGalleryFilter; window.onGallerySearch = onGallerySearch; window.toggleGallerySelect = toggleGallerySelect; window.clearGallerySelection = clearGallerySelection; window.bulkGallery = bulkGallery; window.removeGalleryFile = removeGalleryFile; window.galleryUI = galleryUI; window.approveReview = approveReview; window.deleteReview = deleteReview; window.setReviewFilter = setReviewFilter; window.toggleReviewSelect = toggleReviewSelect; window.clearReviewSelection = clearReviewSelection; window.setReviewStatus = setReviewStatus; window.rejectReview = rejectReview; window.toggleReviewFeatured = toggleReviewFeatured; window.replyToReview = replyToReview; window.bulkReviews = bulkReviews; window.renderReviews = renderReviews; window.openMarketingForm = openMarketingForm; window.saveMarketingBanner = saveMarketingBanner; window.createBannerForOffer = createBannerForOffer; window.toggleMarketingBanner = toggleMarketingBanner; window.duplicateMarketingBanner = duplicateMarketingBanner; window.deleteMarketingBanner = deleteMarketingBanner; window.setMarketingView = setMarketingView; window.setBannerFilter = setBannerFilter; window.renderMarketing = renderMarketing; window.reloadMarketingGuidance = reloadMarketingGuidance; window.openOfferForm = openOfferForm; window.saveOffer = saveOffer; window.toggleOffer = toggleOffer; window.deleteOffer = deleteOffer; window.viewOfferRedemptions = viewOfferRedemptions; window.createOfferForQuietWeeks = createOfferForQuietWeeks; window.marketingUI = marketingUI; window.updateBookingStatus = updateBookingStatus; window.viewBookingDetails = viewBookingDetails; window.deleteBooking = deleteBooking; window.setBookingView = setBookingView; window.openEmployeeForm = openEmployeeForm; window.editEmployee = editEmployee; window.deleteEmployee = deleteEmployee; window.openPayrollForm = openPayrollForm; window.editPayroll = editPayroll; window.deletePayroll = deletePayroll; window.openPosterForm = openPosterForm; window.togglePoster = togglePoster; window.deletePoster = deletePoster; window.savePoster = savePoster; window.setPosterSource = setPosterSource; window.clearPosterMedia = clearPosterMedia; window.updatePosterPreview = updatePosterPreview; window._posterLinkChanged = _posterLinkChanged; window.handlePosterFile = handlePosterFile; window.clearSvcImg = clearSvcImg; window._svcUrlInput = _svcUrlInput; window.renderAnalytics = renderAnalytics; window.destroyAnalyticsCharts = destroyAnalyticsCharts; window.setAnalyticsRange = setAnalyticsRange; window.exportAnalyticsCsv = exportAnalyticsCsv; window.renderEnquiryMoney = renderEnquiryMoney; window.saveAgreedAmount = saveAgreedAmount; window.addPayment = addPayment; window.deletePayment = deletePayment;
   </script>
 </body>
 </html>

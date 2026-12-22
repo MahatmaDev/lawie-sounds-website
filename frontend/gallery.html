@@ -88,6 +88,7 @@
       <a class="back-link" id="backLink" href="/services" hidden><i class="fas fa-arrow-left" aria-hidden="true"></i><span id="backLabel">Back</span></a>
       <span class="eyebrow" id="eyebrow">From our events</span>
       <h1 id="galTitle">Our <span class="gold">gallery</span></h1>
+      <a class="btn btn-ghost btn-sm" id="ytLink" href="https://www.youtube.com/@Lawie.Events" target="_blank" rel="noopener noreferrer" style="margin-top:16px" hidden><i class="fab fa-youtube" aria-hidden="true"></i>Watch our livestreams on YouTube</a>
     </section>
 
     <nav class="chips" id="chips" aria-label="Show photos for a service" hidden></nav>
@@ -174,9 +175,11 @@
   // Photos committed to the repo, shown only when the API is unreachable.
   const local = (dir, n, label) => Array.from({ length: n }, (_, i) => ({ imageUrl: `/IMAGES/${dir}/${i + 1}.jpg`, title: `${label} ${i + 1}`, type: 'image' }));
   const FALLBACK = {
-    'dj-mc-services': local('DJ%20and%20MC%20Services', 6, 'DJ & MC'),
+    'dj-services':    local('DJ%20and%20MC%20Services', 7, 'DJ'),
+    'mc-services':    local('DJ%20and%20MC%20Services', 7, 'MC'),
     'led-screens':    local('LED%20Screens', 4, 'LED screen'),
-    'power-lighting': local('Power%20%26%20Lighting', 4, 'Lighting'),
+    'lighting':       local('Power%20%26%20Lighting', 4, 'Lighting'),
+    'power-supply':   local('Power%20%26%20Lighting', 4, 'Power'),
     'pyrotechnics':   local('Pyrotechnics', 2, 'Pyrotechnics'),
     'photography':    local('Photography', 8, 'Photography'),
     'live-streaming': local('Live%20Streaming%20%26%20Media', 5, 'Live stream'),
@@ -196,6 +199,8 @@
     $('backLink').href = `/s/${encodeURIComponent(SERVICE)}`;
     $('backLabel').textContent = `Back to ${label}`;
     $('backLink').hidden = false;
+    // Livestreams are videos on YouTube, not photos, so that gallery links out to them.
+    $('ytLink').hidden = SERVICE !== 'live-streaming';
     // The booking form ticks this service for the visitor.
     $('ctaQuote').href = `/book?service=${encodeURIComponent(SERVICE)}`;
     $('ctaTitle').textContent = `Want ${label} at your event?`;

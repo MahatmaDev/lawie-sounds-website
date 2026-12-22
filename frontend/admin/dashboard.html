@@ -106,6 +106,91 @@
     @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
     
     .tab-active { border-bottom-color: var(--red) !important; color: var(--ivory) !important; }
+
+    /* ── Booking form (add / edit a booking that came in by phone, WhatsApp…)
+       Its own panel rather than a popup: it is filled in while on the phone,
+       so it needs room, large type and fields that read at a glance.
+       Text is ivory on ink at 16px; labels 14px; hints 13px, all ≥ 4.5:1. */
+    .bkf { position: fixed; inset: 0; z-index: 60; display: none; }
+    .bkf.is-open { display: block; }
+    .bkf-backdrop { position: absolute; inset: 0; background: rgba(5, 5, 7, .72); }
+    .bkf-panel {
+      position: absolute; top: 0; right: 0; height: 100%; width: 100%; max-width: 640px;
+      background: #141417; border-left: 1px solid #2c2a28; box-shadow: -24px 0 60px rgba(0,0,0,.5);
+      display: flex; flex-direction: column; color: #f7f2e8;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .bkf.is-open .bkf-panel { animation: bkfIn .22s ease-out; }
+      @keyframes bkfIn { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+    }
+    .bkf-head { padding: 20px 24px 16px; border-bottom: 1px solid #2c2a28; display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; }
+    .bkf-head h2 { font-size: 22px; font-weight: 700; line-height: 1.25; margin: 0; color: #f7f2e8; }
+    .bkf-head p { font-size: 14px; color: #bdb6aa; margin: 4px 0 0; line-height: 1.5; }
+    .bkf-close { width: 40px; height: 40px; border-radius: 10px; color: #bdb6aa; font-size: 22px; flex: none; display: grid; place-items: center; }
+    .bkf-close:hover { background: #1f1f24; color: #f7f2e8; }
+    .bkf-body { flex: 1; overflow-y: auto; padding: 8px 24px 24px; }
+    .bkf-section { padding: 20px 0 4px; border-bottom: 1px solid #222126; display: grid; gap: 16px; }
+    .bkf-section:last-child { border-bottom: 0; }
+    .bkf-section > h3 { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #e8cc72; margin: 0; display: flex; align-items: center; gap: 8px; }
+    .bkf-section > h3 i { font-size: 13px; }
+    .bkf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 560px) { .bkf-grid { grid-template-columns: 1fr; } .bkf-head, .bkf-body, .bkf-foot { padding-left: 16px; padding-right: 16px; } }
+    .bkf-field { display: grid; gap: 6px; min-width: 0; align-content: start; }
+    .bkf-label { font-size: 14px; font-weight: 600; color: #efe9de; }
+    .bkf-label .req { color: #e8cc72; margin-left: 2px; }
+    .bkf-label .opt { color: #a39c91; font-weight: 400; font-size: 13px; }
+    .bkf-input {
+      width: 100%; min-height: 46px; padding: 10px 14px; border-radius: 10px;
+      background: #0b0b0d; border: 1.5px solid #3a3733; color: #f7f2e8;
+      font-size: 16px; line-height: 1.4; color-scheme: dark; transition: border-color .15s, box-shadow .15s;
+    }
+    .bkf-input::placeholder { color: #8f897f; }
+    .bkf-input:hover { border-color: #4f4a44; }
+    .bkf-input:focus { outline: none; border-color: #d4af37; box-shadow: 0 0 0 3px rgba(212,175,55,.22); }
+    .bkf-input[aria-invalid="true"] { border-color: #ff6b5e; box-shadow: 0 0 0 3px rgba(255,107,94,.16); }
+    textarea.bkf-input { min-height: 96px; resize: vertical; }
+    .bkf-hint { font-size: 13px; color: #a39c91; line-height: 1.5; margin: 0; }
+    .bkf-err { font-size: 13px; color: #ff8a80; font-weight: 500; margin: 0; }
+    .bkf-err:empty { display: none; }
+    .bkf-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .bkf-chip { position: relative; }
+    .bkf-chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+    .bkf-chip span {
+      display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 8px 14px; border-radius: 999px;
+      border: 1.5px solid #3a3733; background: #1a1a1e; color: #e6e0d4; font-size: 15px; font-weight: 500; cursor: pointer;
+      transition: border-color .15s, background .15s, color .15s;
+    }
+    .bkf-chip span i { color: #a39c91; font-size: 14px; }
+    .bkf-chip:hover span { border-color: #6b6358; }
+    .bkf-chip input:checked + span { border-color: #d4af37; background: rgba(212,175,55,.14); color: #f7f2e8; }
+    .bkf-chip input:checked + span i { color: #e8cc72; }
+    .bkf-chip input:focus-visible + span { outline: 2px solid #e8cc72; outline-offset: 2px; }
+    .bkf-chip.is-old span { border-style: dashed; }
+    .bkf-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+    .bkf-quick button { font-size: 13px; font-weight: 600; color: #e8cc72; padding: 4px 10px; border-radius: 8px; background: rgba(212,175,55,.08); border: 1px solid rgba(212,175,55,.25); }
+    .bkf-quick button:hover { background: rgba(212,175,55,.16); }
+    .bkf-status { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; }
+    @media (max-width: 560px) { .bkf-status { grid-template-columns: 1fr 1fr; } }
+    .bkf-status .bkf-chip span { width: 100%; justify-content: center; border-radius: 10px; flex-direction: column; gap: 2px; padding: 10px 8px; text-align: center; }
+    .bkf-status .bkf-chip small { font-size: 12px; color: #a39c91; font-weight: 400; }
+    .bkf-alert { border-radius: 12px; padding: 14px 16px; font-size: 14.5px; line-height: 1.5; display: grid; gap: 10px; }
+    .bkf-alert.err { background: rgba(255,107,94,.08); border: 1px solid rgba(255,107,94,.35); color: #ffd2cd; }
+    .bkf-alert.dup { background: rgba(212,175,55,.08); border: 1px solid rgba(212,175,55,.4); color: #f5ecc9; }
+    .bkf-alert strong { color: #f7f2e8; }
+    .bkf-dup-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 10px; background: #0b0b0d; border: 1px solid #2c2a28; }
+    .bkf-dup-row span { color: #bdb6aa; font-size: 13.5px; }
+    .bkf-foot { padding: 14px 24px max(14px, env(safe-area-inset-bottom)); border-top: 1px solid #2c2a28; background: #141417; display: flex; gap: 10px; align-items: center; }
+    .bkf-foot .kbd { font-size: 12.5px; color: #8f897f; margin-right: auto; }
+    @media (max-width: 560px) { .bkf-foot .kbd { display: none; } .bkf-foot .bkf-btn { flex: 1; justify-content: center; } }
+    .bkf-btn { min-height: 46px; padding: 0 20px; border-radius: 10px; font-size: 15.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; transition: background .15s, opacity .15s; }
+    .bkf-btn-ghost { color: #e6e0d4; background: transparent; border: 1.5px solid #3a3733; }
+    .bkf-btn-ghost:hover { background: #1f1f24; }
+    .bkf-btn-primary { color: #fff; background: #d6121a; }
+    .bkf-btn-primary:hover { background: #ef2b32; }
+    .bkf-btn-primary[disabled] { opacity: .6; cursor: progress; }
+    .bkf-btn-gold { color: #14110a; background: #d4af37; }
+    .bkf-btn-gold:hover { background: #e8cc72; }
+    .bkf-btn:focus-visible, .bkf-close:focus-visible, .bkf-quick button:focus-visible { outline: 2px solid #e8cc72; outline-offset: 2px; }
     .swal2-popup select.swal2-input {
       color-scheme: dark;
       background-color: #0b0b0d !important;
@@ -7014,7 +7099,7 @@ async function duplicateMarketingBanner(id) {
             ${coverageLine(all)}
           </div>
           <div class="flex gap-2">
-            <button type="button" onclick="quickAddBooking()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-yellow-500 hover:bg-yellow-400 text-black transition" title="Record a booking that came in by phone, WhatsApp or in person">
+            <button type="button" onclick="quickAddBooking()" class="px-4 py-2 rounded-lg text-sm font-bold bg-yellow-500 hover:bg-yellow-400 text-black transition" title="Record a booking that came in by phone, WhatsApp or in person">
               <i class="fas fa-plus mr-1"></i> Add booking
             </button>
             <button type="button" onclick="exportEnquiriesCsv()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-800 text-gray-300 hover:bg-gray-700 transition" title="Download the filtered list as a spreadsheet">
@@ -7102,148 +7187,306 @@ async function duplicateMarketingBanner(id) {
               </p>`;
     }
 
-    // ── Quick Add ─────────────────────────────────────────────────────
-    // Four fields. Everything else is fillable later from the enquiry itself.
-    // Coverage only climbs if entering a booking is easier than not entering
-    // it, and every extra required field here is a reason to do it after the
-    // event — which means never.
-    async function quickAddBooking(prefill = {}) {
-      const today = new Date().toISOString().split('T')[0];
-      const channelOptions = Object.entries(CHANNEL_LABEL)
-        .filter(([k]) => k !== 'web-form')   // the form fills that one in itself
-        .map(([k, label]) => `<option value="${k}" ${prefill.entryChannel === k ? 'selected' : ''}>${label}</option>`)
-        .join('');
+    // ── Booking form: add, or edit, a booking that came in by hand ─────
+    // Phone calls, WhatsApp, walk-ins and referrals never reach the website
+    // form, so they are typed in here, usually while still on the call. Only
+    // name, phone and how they got in touch are required; everything else can
+    // be filled in now or later from the same form (Edit details in the
+    // enquiry panel). A booking from the website form keeps the client's own
+    // details and is not editable here.
+    const BKF_EVENT_TYPES = ['Wedding', 'Ruracio', 'Corporate', 'Birthday', 'Graduation', 'Church event', 'Funeral', 'Concert'];
+    const BKF_STATUSES = [
+      ['pending',   'Still deciding', 'needs a reply'],
+      ['confirmed', 'Confirmed',      'already won'],
+      ['completed', 'Done',           'event delivered'],
+      ['cancelled', 'Fell through',   'not going ahead'],
+    ];
+    const bkfState = { booking: null, lastFocus: null, saving: false };
 
-      const html = `
-        <div class="text-left space-y-3">
-          <div>
-            <label class="block text-xs font-semibold text-gray-400 mb-1" for="qaName">Client name <span class="text-yellow-500">*</span></label>
-            <input id="qaName" class="swal2-input !mt-0 !w-full" placeholder="Jane Wanjiru" value="${escapeHtml(prefill.name || '')}">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-gray-400 mb-1" for="qaPhone">Phone <span class="text-yellow-500">*</span></label>
-            <input id="qaPhone" class="swal2-input !mt-0 !w-full" placeholder="0712 345 678" inputmode="tel" value="${escapeHtml(prefill.phone || '')}">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-gray-400 mb-1" for="qaChannel">How did they reach us? <span class="text-yellow-500">*</span></label>
-            <select id="qaChannel" class="swal2-select !mt-0 !w-full">${channelOptions}</select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-gray-400 mb-1" for="qaEventDate">Event date</label>
-            <input id="qaEventDate" type="date" class="swal2-input !mt-0 !w-full" value="${escapeHtml(prefill.eventDate || '')}">
-          </div>
-          <details class="text-xs text-gray-400">
-            <summary class="cursor-pointer py-1 select-none">More detail (optional)</summary>
-            <div class="space-y-3 pt-2">
-              <div>
-                <label class="block text-xs font-semibold text-gray-400 mb-1" for="qaEnquiredAt">When did they get in touch?</label>
-                <input id="qaEnquiredAt" type="date" max="${today}" value="${today}" class="swal2-input !mt-0 !w-full">
-                <p class="text-[11px] text-gray-500 mt-1">
-                  Set this to the day they actually called or messaged, not today — it is what the arrival-rate
-                  and response-time figures are built on.
-                </p>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-gray-400 mb-1" for="qaEventType">Event type</label>
-                <input id="qaEventType" class="swal2-input !mt-0 !w-full" placeholder="Wedding, Ruracio, Corporate…">
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-gray-400 mb-1" for="qaVenue">Venue</label>
-                <input id="qaVenue" class="swal2-input !mt-0 !w-full" placeholder="Where is it?">
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-gray-400 mb-1" for="qaStatus">Status</label>
-                <select id="qaStatus" class="swal2-select !mt-0 !w-full">
-                  <option value="confirmed" selected>Confirmed — already won</option>
-                  <option value="pending">Still deciding</option>
-                  <option value="completed">Done and delivered</option>
-                  <option value="cancelled">Fell through</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-gray-400 mb-1" for="qaNotes">Internal note</label>
-                <textarea id="qaNotes" class="swal2-textarea !mt-0 !w-full" rows="2" placeholder="Anything worth remembering"></textarea>
-              </div>
-            </div>
-          </details>
-        </div>`;
+    const bkfLocalDate = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const bkfPhoneLocal = (p) => {
+      const d = String(p || '').replace(/\D/g, '');
+      return d.startsWith('254') && d.length === 12 ? '0' + d.slice(3, 6) + ' ' + d.slice(6, 9) + ' ' + d.slice(9) : (p || '');
+    };
 
-      const { value: form } = await Swal.fire({
-        title: 'Add a booking',
-        html,
-        width: 520,
-        background: '#18181c', color: '#fff',
-        showCancelButton: true,
-        confirmButtonText: 'Save booking',
-        confirmButtonColor: '#b8932a',
-        focusConfirm: false,
-        didOpen: () => document.getElementById('qaName')?.focus(),
-        preConfirm: () => {
-          const v = (id) => (document.getElementById(id)?.value || '').trim();
-          const payload = {
-            name: v('qaName'), phone: v('qaPhone'), entryChannel: v('qaChannel'),
-            eventDate: v('qaEventDate') || null, eventType: v('qaEventType') || null,
-            venue: v('qaVenue') || null, notes: v('qaNotes') || null,
-            status: v('qaStatus') || 'confirmed',
-          };
-          const when = v('qaEnquiredAt');
-          // Sent as a full instant, not a bare date: midnight local is what
-          // the person meant by "that day", and the server stores UTC.
-          if (when) payload.enquiredAt = new Date(when + 'T12:00:00').toISOString();
-          if (!payload.name)    { Swal.showValidationMessage('Who is the client?'); return false; }
-          if (!payload.phone)   { Swal.showValidationMessage('A phone number is what makes this findable later.'); return false; }
-          if (!payload.entryChannel) { Swal.showValidationMessage('How did they reach us?'); return false; }
-          return payload;
-        },
-      });
-      if (!form) return;
+    // Called by the "Add booking" buttons.
+    function quickAddBooking(prefill = {}) { openBookingForm({ prefill }); }
 
-      await submitQuickAdd(form);
+    // Called from the enquiry panel.
+    function editBookingDetails(id) {
+      const b = store.bookings.find(x => x.id === id);
+      if (!b) return;
+      closeEnquiry();
+      openBookingForm({ booking: b });
     }
 
-    async function submitQuickAdd(payload) {
-      const res = await apiRequest('POST', '/api/admin/bookings', payload);
+    function ensureBookingForm() {
+      let el = document.getElementById('bookingForm');
+      if (el) return el;
+      el = document.createElement('div');
+      el.id = 'bookingForm';
+      el.className = 'bkf';
+      el.innerHTML = `
+        <div class="bkf-backdrop" data-bkf-close></div>
+        <section class="bkf-panel" role="dialog" aria-modal="true" aria-labelledby="bkfTitle" aria-describedby="bkfSub">
+          <header class="bkf-head">
+            <div><h2 id="bkfTitle"></h2><p id="bkfSub"></p></div>
+            <button type="button" class="bkf-close" data-bkf-close aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+          </header>
+          <form id="bkfForm" class="bkf-body" novalidate></form>
+          <footer class="bkf-foot">
+            <span class="kbd">Ctrl + Enter to save · Esc to close</span>
+            <button type="button" class="bkf-btn bkf-btn-ghost" data-bkf-close>Cancel</button>
+            <button type="submit" form="bkfForm" id="bkfSave" class="bkf-btn bkf-btn-primary"></button>
+          </footer>
+        </section>`;
+      document.body.appendChild(el);
+      el.querySelectorAll('[data-bkf-close]').forEach(b => b.addEventListener('click', closeBookingForm));
+      el.querySelector('#bkfForm').addEventListener('submit', (e) => { e.preventDefault(); saveBookingForm(); });
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); closeBookingForm(); }
+        else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveBookingForm(); }
+        else if (e.key === 'Tab') {
+          // Keep keyboard focus inside the open panel.
+          const f = [...el.querySelectorAll('button, input, select, textarea, a[href]')].filter(x => !x.disabled && x.offsetParent !== null);
+          if (!f.length) return;
+          if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+          else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+        }
+      });
+      return el;
+    }
 
-      // 409 — a recent enquiry already exists on this number. Not an error:
-      // a repeat client genuinely does book twice. Show what it clashed with
-      // and let the person looking at both rows decide.
-      if (res?._error && res.status === 409 && res.duplicates?.length) {
-        const rows = res.duplicates.map(d => `
-          <li class="text-left text-sm border border-gray-700 rounded-lg px-3 py-2 mb-2">
-            <strong>${escapeHtml(d.name)}</strong>
-            <span class="text-gray-400">— ${escapeHtml(d.eventDate || 'no date')} · ${escapeHtml(d.status)}</span><br>
-            <span class="text-xs text-gray-500">added ${humanAge(Date.now() - new Date(d.createdAt || 0).getTime())}</span>
-          </li>`).join('');
-        const again = await Swal.fire({
-          icon: 'warning',
-          title: 'Already have this number',
-          html: `<p class="text-sm text-gray-300 mb-3">There ${res.duplicates.length === 1 ? 'is' : 'are'}
-                   already ${res.duplicates.length} recent enquir${res.duplicates.length === 1 ? 'y' : 'ies'} from this phone:</p>
-                 <ul class="list-none p-0 m-0">${rows}</ul>
-                 <p class="text-xs text-gray-500 mt-2">Add it anyway only if this is a genuinely separate job.</p>`,
-          background: '#18181c', color: '#fff',
-          showCancelButton: true,
-          confirmButtonText: 'Add it anyway',
-          confirmButtonColor: '#b8932a',
-          cancelButtonText: 'Never mind',
-        });
-        if (!again.isConfirmed) return;
-        return submitQuickAdd({ ...payload, confirmDuplicate: true });
+    function openBookingForm({ prefill = {}, booking = null } = {}) {
+      const el = ensureBookingForm();
+      const edit = !!booking;
+      const b = booking || {};
+      bkfState.booking = booking;
+      bkfState.lastFocus = document.activeElement;
+      const val = (k) => escapeHtml(b[k] ?? prefill[k] ?? '');
+      const today = bkfLocalDate();
+      const yesterday = bkfLocalDate(new Date(Date.now() - 864e5));
+      const enquired = b.enquiredAt ? bkfLocalDate(new Date(b.enquiredAt)) : today;
+      const channel = b.entryChannel || prefill.entryChannel || '';
+      const chosenSvcs = (b.services || prefill.services || []).map(String);
+      const live = (store.services || []).filter(s => s.isActive !== false)
+        .sort((a, c) => (a.displayOrder || 0) - (c.displayOrder || 0));
+      // A booking may name a service that has since been renamed or removed.
+      // Keep it ticked and visible so saving does not silently drop it.
+      const norm = (s) => String(s).trim().toLowerCase().replace(/s$/, '');
+      const extra = chosenSvcs.filter(n => !live.some(s => norm(s.name) === norm(n)));
+      const isChosen = (name) => chosenSvcs.some(n => norm(n) === norm(name));
+
+      document.getElementById('bkfTitle').textContent = edit ? `Edit ${b.name || 'booking'}` : 'Add a booking';
+      document.getElementById('bkfSub').textContent = edit
+        ? `${b.bookingReference || ''}${b.bookingReference ? ' · ' : ''}Added by hand. Change any detail and save. The status and internal notes are changed in the enquiry panel.`
+        : 'For a job that came by phone, WhatsApp, a walk-in or a referral. Only the three starred fields are needed now.';
+      document.getElementById('bkfSave').innerHTML = `<i class="fas fa-check" aria-hidden="true"></i>${edit ? 'Save changes' : 'Save booking'}`;
+
+      const field = (id, label, input, { req = false, opt = false, hint = '', err = id } = {}) => `
+        <div class="bkf-field">
+          <label class="bkf-label" for="${id}">${label}${req ? '<span class="req" aria-hidden="true">*</span>' : ''}${opt ? ' <span class="opt">(optional)</span>' : ''}</label>
+          ${input}
+          ${hint ? `<p class="bkf-hint" id="${id}Hint">${hint}</p>` : ''}
+          <p class="bkf-err" id="bkfErr-${err}" role="alert"></p>
+        </div>`;
+      const chip = (name, value, label, { type = 'radio', checked = false, icon = '', cls = '' } = {}) => `
+        <label class="bkf-chip ${cls}"><input type="${type}" name="${name}" value="${escapeHtml(value)}" ${checked ? 'checked' : ''}>
+          <span>${icon ? `<i class="${icon}" aria-hidden="true"></i>` : ''}${label}</span></label>`;
+
+      document.getElementById('bkfForm').innerHTML = `
+        <div id="bkfAlert" aria-live="polite"></div>
+
+        <fieldset class="bkf-section">
+          <h3><i class="fas fa-user" aria-hidden="true"></i>The client</h3>
+          ${field('bkfName', 'Full name', `<input id="bkfName" class="bkf-input" autocomplete="off" maxlength="120" placeholder="e.g. Jane Wanjiru" value="${val('name')}" required aria-required="true">`, { req: true, err: 'name' })}
+          <div class="bkf-grid">
+            ${field('bkfPhone', 'Phone number', `<input id="bkfPhone" class="bkf-input" inputmode="tel" autocomplete="off" placeholder="0712 345 678" value="${escapeHtml(bkfPhoneLocal(b.phone ?? prefill.phone))}" required aria-required="true">`, { req: true, err: 'phone', hint: 'Used to find repeat clients and to WhatsApp them.' })}
+            ${field('bkfEmail', 'Email', `<input id="bkfEmail" type="email" class="bkf-input" autocomplete="off" placeholder="name@example.com" value="${val('email')}">`, { opt: true, err: 'email' })}
+          </div>
+        </fieldset>
+
+        <fieldset class="bkf-section">
+          <h3><i class="fas fa-route" aria-hidden="true"></i>How they reached us</h3>
+          <div class="bkf-field" role="radiogroup" aria-labelledby="bkfChannelLbl" aria-required="true">
+            <span class="bkf-label" id="bkfChannelLbl">Channel<span class="req" aria-hidden="true">*</span></span>
+            <div class="bkf-chips">
+              ${Object.entries(CHANNEL_LABEL).filter(([k]) => k !== 'web-form').map(([k, label]) =>
+                chip('bkfChannel', k, escapeHtml(label), { checked: k === channel, icon: `${k === 'whatsapp' || k === 'instagram' ? 'fab' : 'fas'} ${CHANNEL_ICON[k] || 'fa-circle'}` })).join('')}
+            </div>
+            <p class="bkf-err" id="bkfErr-entryChannel" role="alert"></p>
+          </div>
+          <div class="bkf-field">
+            <label class="bkf-label" for="bkfEnquired">When did they first get in touch?</label>
+            <div class="bkf-grid" style="align-items:center">
+              <input id="bkfEnquired" type="date" class="bkf-input" max="${today}" value="${enquired}" data-original="${enquired}">
+              <div class="bkf-quick">
+                <button type="button" data-date="${today}">Today</button>
+                <button type="button" data-date="${yesterday}">Yesterday</button>
+              </div>
+            </div>
+            <p class="bkf-hint">The day they called or messaged, not the day you are typing it in. Reply times and enquiry counts are built on it.</p>
+            <p class="bkf-err" id="bkfErr-enquiredAt" role="alert"></p>
+          </div>
+        </fieldset>
+
+        <fieldset class="bkf-section">
+          <h3><i class="fas fa-calendar-day" aria-hidden="true"></i>The event</h3>
+          <div class="bkf-field">
+            <label class="bkf-label" for="bkfType">Type of event <span class="opt">(optional)</span></label>
+            <input id="bkfType" class="bkf-input" maxlength="80" list="bkfTypeList" placeholder="Choose below or type your own" value="${val('eventType')}">
+            <datalist id="bkfTypeList">${BKF_EVENT_TYPES.map(t => `<option value="${t}">`).join('')}</datalist>
+            <div class="bkf-quick" aria-label="Common event types">${BKF_EVENT_TYPES.map(t => `<button type="button" data-type="${t}">${t}</button>`).join('')}</div>
+          </div>
+          <div class="bkf-grid">
+            ${field('bkfDate', 'Event date', `<input id="bkfDate" type="date" class="bkf-input" value="${val('eventDate')}">`, { opt: true, err: 'eventDate', hint: 'Leave empty if the date is not fixed yet.' })}
+            ${field('bkfGuests', 'Number of guests', `<input id="bkfGuests" type="number" min="0" max="999999" step="1" inputmode="numeric" class="bkf-input" placeholder="e.g. 150" value="${val('guestCount')}">`, { opt: true, err: 'guestCount' })}
+          </div>
+          ${field('bkfVenue', 'Venue', `<input id="bkfVenue" class="bkf-input" maxlength="200" placeholder="e.g. Green Hills Hotel, Nyeri" value="${val('venue')}">`, { opt: true, err: 'venue' })}
+          <div class="bkf-field">
+            <span class="bkf-label" id="bkfSvcLbl">Services they want <span class="opt">(optional, tick all that apply)</span></span>
+            <div class="bkf-chips" role="group" aria-labelledby="bkfSvcLbl">
+              ${live.map(s => chip('bkfSvc', s.name, escapeHtml(s.name), { type: 'checkbox', checked: isChosen(s.name), icon: `fas ${s.icon || 'fa-star'}` })).join('')}
+              ${extra.map(n => chip('bkfSvc', n, `${escapeHtml(n)} (old name)`, { type: 'checkbox', checked: true, icon: 'fas fa-clock-rotate-left', cls: 'is-old' })).join('')}
+            </div>
+            <p class="bkf-hint">Ticked services count towards each service's enquiries in the Services and Analytics sections.</p>
+          </div>
+        </fieldset>
+
+        ${edit ? '' : `
+        <fieldset class="bkf-section">
+          <h3><i class="fas fa-flag" aria-hidden="true"></i>Where it stands</h3>
+          <div class="bkf-status" role="radiogroup" aria-label="Status">
+            ${BKF_STATUSES.map(([k, label, sub]) => chip('bkfStatus', k, `${label}<small>${sub}</small>`, { checked: k === (prefill.status || 'confirmed') })).join('')}
+          </div>
+          <p class="bkf-hint">Anything other than "Still deciding" is recorded as already replied to.</p>
+          ${field('bkfNotes', 'Internal note', `<textarea id="bkfNotes" class="bkf-input" maxlength="5000" placeholder="e.g. Quoted KES 65,000 on the phone. Wants the MC to speak Kikuyu and English.">${escapeHtml(prefill.notes || '')}</textarea>`, { opt: true, err: 'notes', hint: 'Only your team sees this.' })}
+        </fieldset>`}
+      `;
+
+      const form = document.getElementById('bkfForm');
+      form.querySelectorAll('[data-date]').forEach(btn => btn.addEventListener('click', () => { document.getElementById('bkfEnquired').value = btn.dataset.date; }));
+      form.querySelectorAll('[data-type]').forEach(btn => btn.addEventListener('click', () => { const t = document.getElementById('bkfType'); t.value = btn.dataset.type; t.focus(); }));
+      // Clear a field's error as soon as it is changed.
+      form.addEventListener('input', (e) => {
+        const t = e.target;
+        if (t.getAttribute('aria-invalid')) t.removeAttribute('aria-invalid');
+        const map = { bkfName: 'name', bkfPhone: 'phone', bkfEmail: 'email', bkfDate: 'eventDate', bkfGuests: 'guestCount', bkfEnquired: 'enquiredAt', bkfChannel: 'entryChannel' };
+        const key = map[t.id] || map[t.name];
+        if (key) { const er = document.getElementById('bkfErr-' + key); if (er) er.textContent = ''; }
+      });
+
+      el.classList.add('is-open');
+      document.body.style.overflow = 'hidden';
+      setTimeout(() => document.getElementById('bkfName')?.focus(), 30);
+    }
+
+    function closeBookingForm() {
+      const el = document.getElementById('bookingForm');
+      if (!el) return;
+      el.classList.remove('is-open');
+      document.body.style.overflow = '';
+      if (bkfState.lastFocus && document.contains(bkfState.lastFocus)) bkfState.lastFocus.focus();
+    }
+
+    function bkfShowErrors(fields, message) {
+      const ids = { name: 'bkfName', phone: 'bkfPhone', email: 'bkfEmail', eventDate: 'bkfDate', guestCount: 'bkfGuests', enquiredAt: 'bkfEnquired', venue: 'bkfVenue' };
+      document.querySelectorAll('#bkfForm .bkf-err').forEach(e => { e.textContent = ''; });
+      document.querySelectorAll('#bkfForm [aria-invalid]').forEach(e => e.removeAttribute('aria-invalid'));
+      let first = null;
+      Object.entries(fields || {}).forEach(([k, msg]) => {
+        const er = document.getElementById('bkfErr-' + k);
+        if (er) er.textContent = msg;
+        const input = document.getElementById(ids[k]) || (k === 'entryChannel' ? document.querySelector('input[name="bkfChannel"]') : null);
+        if (input) { input.setAttribute('aria-invalid', 'true'); first = first || input; }
+      });
+      const alert = document.getElementById('bkfAlert');
+      const n = Object.keys(fields || {}).length;
+      alert.innerHTML = message || n
+        ? `<div class="bkf-alert err" role="alert"><span><i class="fas fa-circle-exclamation" aria-hidden="true"></i> <strong>${n ? `Check ${n === 1 ? 'the highlighted field' : `the ${n} highlighted fields`}.` : 'Could not save.'}</strong> ${n ? '' : escapeHtml(message || '')}</span></div>`
+        : '';
+      (first || alert).scrollIntoView({ block: 'center', behavior: 'smooth' });
+      if (first) first.focus({ preventScroll: true });
+    }
+
+    async function saveBookingForm(confirmDuplicate = false) {
+      if (bkfState.saving) return;
+      const b = bkfState.booking;
+      const $v = (id) => (document.getElementById(id)?.value || '').trim();
+      const checked = (name) => [...document.querySelectorAll(`#bkfForm input[name="${name}"]:checked`)].map(i => i.value);
+
+      const payload = {
+        name: $v('bkfName'), phone: $v('bkfPhone'), email: $v('bkfEmail') || null,
+        entryChannel: checked('bkfChannel')[0] || '',
+        eventType: $v('bkfType') || null, eventDate: $v('bkfDate') || null,
+        guestCount: $v('bkfGuests') || null, venue: $v('bkfVenue') || null,
+        services: checked('bkfSvc'),
+      };
+      // The day they got in touch. Today means now; an earlier day means
+      // midday on it, so a time zone can never push it into the future.
+      const enq = $v('bkfEnquired');
+      const enqInput = document.getElementById('bkfEnquired');
+      if (enq && (!b || enq !== enqInput.dataset.original)) {
+        payload.enquiredAt = enq === bkfLocalDate() ? new Date().toISOString() : new Date(enq + 'T12:00:00').toISOString();
+      }
+      if (!b) {
+        payload.status = checked('bkfStatus')[0] || 'confirmed';
+        payload.notes = $v('bkfNotes') || null;
+        if (confirmDuplicate) payload.confirmDuplicate = true;
       }
 
-      if (res?._error) {
-        const detail = res.fields ? Object.values(res.fields).join(' ') : res.message;
-        Swal.fire({ icon: 'error', title: 'Could not save', text: detail, background: '#18181c', color: '#fff' });
+      // The three required fields are checked here first, so the obvious
+      // misses show instantly; the server checks everything again.
+      const local = {};
+      if (payload.name.length < 2) local.name = 'Enter the client\'s name.';
+      if (!/^(?:\+?254|0)[17]\d{8}$/.test(payload.phone.replace(/[\s()-]/g, ''))) local.phone = 'Enter a valid Kenyan number, e.g. 0712 345 678.';
+      if (!payload.entryChannel) local.entryChannel = 'Choose how they got in touch.';
+      if (Object.keys(local).length) { bkfShowErrors(local); return; }
+
+      const btn = document.getElementById('bkfSave');
+      const label = btn.innerHTML;
+      bkfState.saving = true;
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i>Saving…';
+      const res = b
+        ? await apiRequest('PUT', `/api/admin/bookings/${b.id}`, payload)
+        : await apiRequest('POST', '/api/admin/bookings', payload);
+      bkfState.saving = false;
+      btn.disabled = false;
+      btn.innerHTML = label;
+
+      // A recent enquiry already exists on this number. Not an error: a
+      // repeat client genuinely does book twice. Show it inside the form and
+      // let the person decide, without losing what they typed.
+      if (res?._error && res.status === 409 && res.duplicates?.length) {
+        bkfShowErrors({});
+        document.getElementById('bkfAlert').innerHTML = `
+          <div class="bkf-alert dup" role="alert">
+            <span><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> <strong>This number already has ${res.duplicates.length === 1 ? 'a recent enquiry' : `${res.duplicates.length} recent enquiries`}.</strong> Add this one only if it is a separate job.</span>
+            ${res.duplicates.map(d => `
+              <div class="bkf-dup-row">
+                <div><strong>${escapeHtml(d.name)}</strong><br><span>${escapeHtml(d.eventDate || 'No date')} · ${escapeHtml(d.status)} · added ${humanAge(Date.now() - new Date(d.createdAt || 0).getTime())}</span></div>
+                <button type="button" class="bkf-btn bkf-btn-ghost" data-open="${d.id}">Open it</button>
+              </div>`).join('')}
+            <div><button type="button" class="bkf-btn bkf-btn-gold" id="bkfAddAnyway"><i class="fas fa-plus" aria-hidden="true"></i>Add it anyway</button></div>
+          </div>`;
+        document.getElementById('bkfAddAnyway').addEventListener('click', () => saveBookingForm(true));
+        document.querySelectorAll('#bkfAlert [data-open]').forEach(x => x.addEventListener('click', () => { closeBookingForm(); openEnquiry(x.dataset.open); }));
+        document.getElementById('bkfAlert').scrollIntoView({ block: 'start', behavior: 'smooth' });
         return;
       }
+      if (res?._error) { bkfShowErrors(res.fields, res.message); return; }
 
-      if (res?.data) store.bookings.unshift(res.data);
+      if (b) store.bookings = store.bookings.map(x => x.id === b.id ? res.data : x);
+      else if (res?.data) store.bookings.unshift(res.data);
+      closeBookingForm();
       renderBookings();
-      Swal.fire({
-        icon: 'success', title: 'Booking added',
-        text: `${res.data?.name || 'The booking'} is now in the pipeline and counted in your numbers.`,
-        background: '#18181c', color: '#fff', timer: 2600, showConfirmButton: false,
-      });
+      if (b) {
+        showToast('Booking updated', 'success');
+        openEnquiry(b.id);
+      } else {
+        showToast(`${res.data?.name || 'Booking'} added. It now counts in your numbers.`, 'success');
+      }
     }
 
     function emptyState(hasAnyAtAll) {
@@ -7466,6 +7709,7 @@ async function duplicateMarketingBanner(id) {
       }
       const drawer = document.getElementById('enquiryDrawer');
       if (document.querySelector('.swal2-container') || (drawer && !drawer.classList.contains('hidden'))) return;
+      if (document.getElementById('bookingForm')?.classList.contains('is-open')) return;
       const list = visibleEnquiries();
       const cur  = list[enquiryCursor];
       switch (e.key) {
@@ -7894,6 +8138,12 @@ async function duplicateMarketingBanner(id) {
           </a>
         </div>
 
+        ${b.entryMode === 'staff-entered' ? `
+        <button type="button" onclick="editBookingDetails('${b.id}')" class="w-full mb-5 flex items-center justify-center gap-2 py-3 rounded-xl border border-yellow-500/40 bg-yellow-500/10 hover:bg-yellow-500/20 text-yellow-300 text-sm font-semibold transition">
+          <i class="fas fa-pen-to-square" aria-hidden="true"></i>Edit details
+          <span class="font-normal text-gray-400">· added by hand</span>
+        </button>` : ''}
+
         <div class="mb-5">
           <label for="enquiryStatusSelect" class="block text-xs text-gray-400 font-semibold mb-1.5">Status</label>
           <select id="enquiryStatusSelect" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 text-sm focus:border-purple-500 focus:outline-none">
@@ -8074,8 +8324,9 @@ async function duplicateMarketingBanner(id) {
           <div class="flex items-center gap-3 sm:text-right">
             ${full ? `<div><p class="text-lg font-bold ${i.netLoss ? 'text-red-400' : 'text-gray-500'}">${i.netLoss === null ? 'Not costed' : kesFull(i.netLoss)}</p>
               ${i.recoveredAmount ? `<p class="text-[11px] text-green-400">${kesFull(i.recoveredAmount)} recovered</p>` : ''}</div>` : ''}
-            <button type="button" onclick="openIncidentForm('${i.id}')" class="px-3 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-sm font-medium">${full ? 'Open' : (i.status === 'reported' ? 'Edit' : 'View')}</button>
+            <button type="button" onclick="openIncidentForm('${i.id}')" class="px-3 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-sm font-medium">${full ? 'Open' : (i.status === 'void' ? 'View' : 'Edit')}</button>
             ${full ? `<button type="button" onclick="showIncidentHistory('${i.id}')" class="px-3 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-sm" title="Who changed what"><i class="fas fa-clock-rotate-left"></i><span class="sr-only">History</span></button>` : ''}
+            ${canDeleteIncident(i) ? `<button type="button" onclick="deleteIncident('${i.id}')" class="px-3 py-2 rounded-lg bg-red-600/10 hover:bg-red-600/30 text-red-400 text-sm" title="Delete permanently"><i class="fas fa-trash"></i><span class="sr-only">Delete ${escapeHtml(i.reference || 'incident')}</span></button>` : ''}
           </div>
         </div>`;
       };
@@ -8111,7 +8362,9 @@ async function duplicateMarketingBanner(id) {
         i = Array.isArray(all) ? all.find(x => x.id === id) : null;
         if (!i) return;
       }
-      const readOnly = !full && i && i.status !== 'reported';
+      // The manager edits the details of any incident except a voided one.
+      // Costs, status and voids are owner-only and are not in their form.
+      const readOnly = !full && i && i.status === 'void';
       const v = (k, d = '') => (i && i[k] !== null && i[k] !== undefined ? i[k] : d);
       const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
       const bookingId = i ? i.bookingId : (opts.bookingId || '');
@@ -8125,7 +8378,7 @@ async function duplicateMarketingBanner(id) {
 
       const html = `
         <div class="text-left text-sm" id="incForm">
-          ${readOnly ? `<p class="mb-3 px-3 py-2 rounded-lg bg-blue-500/10 text-blue-200 text-xs">The owner has assessed this incident, so it can no longer be edited here. Ask them if something needs changing.</p>` : ''}
+          ${readOnly ? `<p class="mb-3 px-3 py-2 rounded-lg bg-blue-500/10 text-blue-200 text-xs">The owner voided this incident, so it can no longer be edited. Ask them to restore it if it should count.</p>` : ''}
           <p class="text-xs uppercase tracking-wider text-gray-500 font-bold mt-1">What happened</p>
           <div class="grid sm:grid-cols-2 gap-x-3">
             <div><label class="${lbl}" for="incKind">What happened</label><select id="incKind" class="${inp}" ${dis}>${opt(INC_KIND, v('kind', 'damage'))}</select></div>
@@ -8242,6 +8495,40 @@ async function duplicateMarketingBanner(id) {
         const drawer = document.getElementById('enquiryIncidents');
         if (drawer && drawer.dataset.bookingId) renderEnquiryIncidents(drawer.dataset.bookingId);
       }
+    }
+
+    // The owner can delete any incident; the manager only one the owner has
+    // not costed yet. The server enforces the same rule.
+    const canDeleteIncident = (i) => canRecordIncidents() && (isOwner() || i.status === 'reported');
+
+    async function deleteIncident(id) {
+      const i = store.incidents.find(x => x.id === id);
+      if (!i || !canDeleteIncident(i)) return;
+      const full = isOwner();
+      const costed = full && i.loss !== null && i.loss !== undefined;
+      const ok = await Swal.fire({
+        title: `Delete ${escapeHtml(i.reference || 'this incident')}?`,
+        html: `<p style="color:#d1d5db">${escapeHtml(i.item)} · ${escapeHtml(INC_KIND[i.kind] || i.kind)}, ${incDate(i.occurredOn)}</p>`
+          + `<p style="color:#9ca3af;margin-top:10px">This removes it and its change history for good.${costed ? ' Its cost will no longer count in Analytics.' : ''}</p>`
+          + (full ? `<p style="color:#9ca3af;margin-top:10px">To take a mistake out of the figures but keep a record of it, choose <strong>Void instead</strong>.</p>` : ''),
+        icon: 'warning', showCancelButton: true, showDenyButton: full && i.status !== 'void',
+        confirmButtonText: 'Delete permanently', confirmButtonColor: '#7a1616',
+        denyButtonText: 'Void instead', denyButtonColor: '#4b5563',
+        background: '#18181c', color: '#fff', focusCancel: true,
+      });
+      if (ok.isDenied) { openIncidentForm(id); return; }
+      if (!ok.isConfirmed) return;
+
+      const res = await apiRequest('DELETE', `/api/admin/incidents/${id}`);
+      if (res?._error) {
+        Swal.fire({ icon: 'error', title: 'Could not delete', text: res.message, background: '#18181c', color: '#fff' });
+        return;
+      }
+      store.incidents = store.incidents.filter(x => x.id !== id);
+      showToast(`${i.reference || 'Incident'} deleted`, 'success');
+      if (currentTab === 'incidents') renderIncidents();
+      const drawer = document.getElementById('enquiryIncidents');
+      if (drawer && drawer.dataset.bookingId) renderEnquiryIncidents(drawer.dataset.bookingId);
     }
 
     // Who changed what. Owner only; the server refuses anyone else.

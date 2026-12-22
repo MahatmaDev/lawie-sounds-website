@@ -1427,24 +1427,7 @@ app.post('/api/bookings', bookingLimiter, async (req, res) => {
   //
   // Non-fatal by design: an enquiry is revenue, and losing one because a service
   // name did not resolve would be far worse than an unattributed row.
-  if (Array.isArray(row.services) && row.services.length) {
-    try {
-      const { data: allSvcs } = await supabase.from('services').select('id, name');
-      const norm = (s) => String(s || '').trim().toLowerCase().replace(/s$/, '');
-      const links = [];
-      for (const wanted of row.services) {
-        const match = (allSvcs || []).find(s => norm(s.name) === norm(wanted));
-        if (match && !links.some(l => l.service_id === match.id)) {
-          links.push({ booking_id: data.id, service_id: match.id });
-        } else if (!match) {
-          console.warn(`[SERVICES] enquiry ${data.id} named "${wanted}", which matches no service.`);
-        }
-      }
-      if (links.length) await supabase.from('booking_services').insert(links);
-    } catch (e) {
-      console.error('[SERVICES] attribution failed (non-fatal):', e.message);
-    }
-  }
+  await linkBookingServices(data.id, row.services);
 
   // Record the promo redemption, if any. Deliberately AFTER the booking insert
   // and deliberately non-fatal: an enquiry is revenue, and losing one because a
@@ -4069,6 +4052,94 @@ app.get('/api/admin/bookings', adminAuth, async (req, res) => {
 const ENTRY_CHANNELS = ['web-form', 'whatsapp', 'phone', 'walk-in', 'referral', 'repeat', 'instagram', 'other'];
 const BOOKING_STATUSES = ['pending', 'confirmed', 'completed', 'cancelled'];
 
+// Links a booking to service rows by the names in bookings.services, so it
+// counts in per-service figures. With `replace`, links to services no longer
+// named are removed and new ones added; links that stay keep their quoted
+// price. Never throws: an unattributed booking beats a lost one.
+async function linkBookingServices(bookingId, names, { replace = false } = {}) {
+  try {
+    const list = Array.isArray(names) ? names : [];
+    if (!list.length && !replace) return;
+    const { data: allSvcs } = await supabase.from('services').select('id, name');
+    const norm = (s) => String(s || '').trim().toLowerCase().replace(/s$/, '');
+    const wantedIds = [];
+    for (const wanted of list) {
+      const match = (allSvcs || []).find(s => norm(s.name) === norm(wanted));
+      if (match && !wantedIds.includes(match.id)) wantedIds.push(match.id);
+      else if (!match) console.warn(`[SERVICES] booking ${bookingId} named "${wanted}", which matches no service.`);
+    }
+    let have = [];
+    if (replace) {
+      const { data: current } = await supabase.from('booking_services').select('service_id').eq('booking_id', bookingId);
+      have = (current || []).map(r => r.service_id);
+      const drop = have.filter(id => !wantedIds.includes(id));
+      if (drop.length) await supabase.from('booking_services').delete().eq('booking_id', bookingId).in('service_id', drop);
+    }
+    const add = wantedIds.filter(id => !have.includes(id)).map(service_id => ({ booking_id: bookingId, service_id }));
+    if (add.length) await supabase.from('booking_services').insert(add);
+  } catch (e) {
+    console.error('[SERVICES] attribution failed (non-fatal):', e.message);
+  }
+}
+
+// Reads the hand-entered booking fields from a request body. On create every
+// required field is checked; on update (`partial`) only the keys sent are.
+// Status is not handled here: changing it goes through the status route,
+// which also stamps the first response time.
+function readManualBooking(body, { partial = false } = {}) {
+  const errors = {};
+  const row = {};
+  const has = (k) => !partial || Object.prototype.hasOwnProperty.call(body, k);
+  const text = (v, max) => String(v ?? '').trim().slice(0, max);
+
+  if (has('name')) {
+    const name = text(body.name, 200);
+    if (name.length < 2) errors.name = 'Enter the client\'s name.';
+    else if (name.length > 120) errors.name = 'Name is too long.';
+    else row.name = name;
+  }
+  if (has('phone')) {
+    const digits = String(body.phone || '').trim().replace(/[\s()-]/g, '');
+    if (!/^(?:\+?254|0)[17]\d{8}$/.test(digits)) errors.phone = 'Enter a valid Kenyan number, e.g. 0712 345 678.';
+    else row.phone = digits.replace(/^\+/, '').replace(/^0/, '254');
+  }
+  if (has('email')) {
+    const email = text(body.email, 200);
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'That email address does not look right.';
+    else row.email = email || null;
+  }
+  if (has('eventDate')) {
+    const d = body.eventDate || null;
+    // Backdating is allowed: the point is to record jobs that already happened.
+    if (d && (!/^\d{4}-\d{2}-\d{2}$/.test(d) || isNaN(Date.parse(d)))) errors.eventDate = 'Choose a valid date.';
+    else row.event_date = d;
+  }
+  if (has('entryChannel')) {
+    const ch = text(body.entryChannel, 40);
+    if (!ENTRY_CHANNELS.includes(ch)) errors.entryChannel = 'Choose how they got in touch.';
+    else row.entry_channel = ch;
+  }
+  if (has('eventType'))  row.event_type = text(body.eventType, 80) || null;
+  if (has('venue'))      row.venue = text(body.venue, 200) || null;
+  if (has('notes'))      row.notes = text(body.notes, 5000) || null;
+  if (has('source'))     row.source = text(body.source, 120) || null;
+  if (has('specialRequests')) row.event_details = text(body.specialRequests, 5000) || null;
+  if (has('guestCount')) {
+    const g = body.guestCount;
+    if (g === null || g === undefined || g === '') row.guest_count = null;
+    else if (!/^\d{1,6}$/.test(String(g).trim())) errors.guestCount = 'Enter the number of guests, e.g. 150.';
+    else row.guest_count = Number(g);
+  }
+  if (has('services')) row.services = toTextArray(body.services);
+  if (has('enquiredAt') && body.enquiredAt) {
+    const parsed = new Date(body.enquiredAt);
+    if (Number.isNaN(parsed.getTime())) errors.enquiredAt = 'Choose a valid date.';
+    else if (parsed > new Date(Date.now() + 60000)) errors.enquiredAt = 'They cannot have got in touch in the future.';
+    else row.enquired_at = parsed.toISOString();
+  }
+  return { row, errors };
+}
+
 /**
  * QUICK ADD — the bookings the system never sees.
  *
@@ -4084,43 +4155,11 @@ const BOOKING_STATUSES = ['pending', 'confirmed', 'completed', 'cancelled'];
  * required field is a reason to do it after the event, which means never.
  */
 app.post('/api/admin/bookings', adminAuth, async (req, res) => {
-  const errors = {};
-  const name  = String(req.body.name  || '').trim();
-  const phone = String(req.body.phone || '').trim();
+  const body = req.body || {};
+  const { row: fields, errors } = readManualBooking(body);
 
-  if (name.length < 2)   errors.name = 'Enter the client\'s name.';
-  if (name.length > 120) errors.name = 'Name is too long.';
-
-  const phoneDigits = phone.replace(/[\s()-]/g, '');
-  if (!/^(?:\+?254|0)[17]\d{8}$/.test(phoneDigits)) {
-    errors.phone = 'Enter a valid Kenyan number, e.g. 0712 345 678.';
-  }
-  const normalisedPhone = phoneDigits.replace(/^\+/, '').replace(/^0/, '254');
-
-  // Backdating is allowed here, unlike the public form — the whole point is to
-  // record events that already happened. What is not allowed is a date so far
-  // out that it is obviously a typo in the year.
-  const eventDate = req.body.eventDate || null;
-  if (eventDate && !/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) errors.eventDate = 'Invalid date.';
-
-  const entryChannel = String(req.body.entryChannel || '').trim();
-  if (!ENTRY_CHANNELS.includes(entryChannel)) {
-    errors.entryChannel = `How did they get in touch? One of: ${ENTRY_CHANNELS.join(', ')}.`;
-  }
-
-  const status = req.body.status || 'confirmed';
+  const status = body.status || 'confirmed';
   if (!BOOKING_STATUSES.includes(status)) errors.status = 'Unknown status.';
-
-  // enquired_at defaults to now, but a job being typed up from a WhatsApp
-  // thread should carry the date of the message, not the date of the typing.
-  const now = new Date();
-  let enquiredAt = now;
-  if (req.body.enquiredAt) {
-    const parsed = new Date(req.body.enquiredAt);
-    if (Number.isNaN(parsed.getTime())) errors.enquiredAt = 'Invalid date.';
-    else if (parsed > new Date(now.getTime() + 60000)) errors.enquiredAt = 'They cannot have got in touch in the future.';
-    else enquiredAt = parsed;
-  }
 
   if (Object.keys(errors).length) {
     return res.status(400).json({ error: 'Please correct the highlighted fields.', fields: errors });
@@ -4131,11 +4170,11 @@ app.post('/api/admin/bookings', adminAuth, async (req, res) => {
   // saved — is the failure mode that quietly doubles the arrival rate. Warn
   // rather than refuse: a repeat client genuinely does book twice, so the
   // decision belongs to the person looking at both rows.
-  if (!req.body.confirmDuplicate) {
+  if (!body.confirmDuplicate) {
     const since = new Date(Date.now() - 90 * 86400000).toISOString();
     const { data: dupes } = await supabase.from('bookings')
       .select('id, name, event_date, status, created_at')
-      .eq('phone', normalisedPhone)
+      .eq('phone', fields.phone)
       .gte('created_at', since)
       .limit(3);
     if (dupes && dupes.length) {
@@ -4147,31 +4186,23 @@ app.post('/api/admin/bookings', adminAuth, async (req, res) => {
     }
   }
 
+  const now = new Date();
   const row = {
-    name,
-    phone:            normalisedPhone,
-    email:            String(req.body.email || '').trim() || null,
-    event_date:       eventDate,
-    event_type:       req.body.eventType || null,
-    venue:            req.body.venue     || null,
-    guest_count:      req.body.guestCount || null,
-    budget:           req.body.budget     || null,
-    services:         toTextArray(req.body.services),
-    event_details:    req.body.specialRequests || null,
-    notes:            req.body.notes || null,
-    source:           req.body.source || null,
-    // `channel` is "which page drove this" and there is no page — nobody
-    // clicked anything, somebody phoned. Left null rather than invented.
-    entry_channel:    entryChannel,
+    ...fields,
+    budget:        body.budget || null,
     status,
-    enquired_at:      enquiredAt.toISOString(),
+    // enquired_at defaults to now, but a job typed up from a WhatsApp thread
+    // should carry the date of the message, not the date of the typing.
+    enquired_at:   fields.enquired_at || now.toISOString(),
     // When a human typed it in — always now, never backdated. This is the
     // column that measures how far behind the record-keeping is running, and
     // it can only do that if it is never allowed to lie.
-    entered_at:       now.toISOString(),
-    entry_mode:       'staff-entered',
-    handled_by:       req.admin?.username || req.admin?.role || null,
+    entered_at:    now.toISOString(),
+    entry_mode:    'staff-entered',
+    handled_by:    req.admin?.username || req.admin?.role || null,
   };
+  // `channel` is "which page drove this" and there is no page — nobody
+  // clicked anything, somebody phoned. Left null rather than invented.
 
   // A booking entered as anything other than pending has, by definition,
   // already been responded to — someone spoke to this client before typing
@@ -4182,14 +4213,45 @@ app.post('/api/admin/bookings', adminAuth, async (req, res) => {
   const { data, error } = await insertBooking(row);
   if (error) return handleError(res, error);
 
+  // Hand-entered bookings count per service too, like website enquiries.
+  await linkBookingServices(data.id, row.services);
+
   await createNotification(
     'booking',
     'Booking added by hand',
-    `${name} (${normalisedPhone}) — ${row.event_type || 'Event'} on ${row.event_date || 'TBD'}, via ${entryChannel}`,
+    `${row.name} (${row.phone}) — ${row.event_type || 'Event'} on ${row.event_date || 'TBD'}, via ${row.entry_channel}`,
     data.id, 'bookings',
   );
 
   res.status(201).json({ success: true, data: map.booking(data) });
+});
+
+// Edit the details of a booking that was entered by hand. A website enquiry is
+// the client's own words and stays as they sent it; its status and notes are
+// still changed through their own routes. Status is not changed here either.
+app.put('/api/admin/bookings/:id', adminAuth, async (req, res) => {
+  if (!UUID_RE.test(req.params.id)) return res.status(404).json({ error: 'Booking not found' });
+  const { data: existing, error: readErr } = await supabase.from('bookings')
+    .select('id, entry_mode').eq('id', req.params.id).maybeSingle();
+  if (readErr) return handleError(res, readErr);
+  if (!existing) return res.status(404).json({ error: 'Booking not found' });
+  if (existing.entry_mode !== 'staff-entered') {
+    return res.status(403).json({ error: 'This enquiry came from the website form, so its details stay as the client sent them. Add corrections in the internal notes.' });
+  }
+
+  const { row, errors } = readManualBooking(req.body || {}, { partial: true });
+  if (Object.keys(errors).length) {
+    return res.status(400).json({ error: 'Please correct the highlighted fields.', fields: errors });
+  }
+  if (!Object.keys(row).length) return res.status(400).json({ error: 'Nothing to change.' });
+
+  const { data, error } = await updateBooking(req.params.id, row);
+  if (error) return handleError(res, error);
+  if (!data) return res.status(404).json({ error: 'Booking not found' });
+
+  if ('services' in row) await linkBookingServices(data.id, row.services, { replace: true });
+
+  res.json({ success: true, data: map.booking(data) });
 });
 
 app.patch('/api/admin/bookings/:id/status', adminAuth, async (req, res) => {
@@ -4282,9 +4344,14 @@ app.delete('/api/admin/employees/:id', adminAuth, ownerOrManager, async (req, re
 //   • Only the owner sees or sets money, the person on duty, the status and
 //     voids. The manager's view is stripped on the server, not hidden in the
 //     page, the same rule operationalAnalytics() follows.
-//   • A manager can correct the description of an incident they reported
-//     until the owner has assessed it; after that it is the owner's record.
-//   • There is no delete route. The database refuses deletes too.
+//   • The manager can edit the details (what, when, which item, cause, event,
+//     service) of any incident that is not voided. Costs, status and voids
+//     stay with the owner, and the server ignores them from anyone else.
+//   • Both can delete permanently. The owner can delete any incident; the
+//     manager only one the owner has not costed yet (status "reported"), so
+//     a loss figure can never disappear without the owner doing it. Voiding
+//     with a reason remains the way to take a mistake out of the figures
+//     while keeping its history.
 
 const INCIDENT_KINDS    = ['damage', 'loss', 'theft', 'breakdown'];
 const INCIDENT_CAUSES   = ['crew', 'client', 'venue', 'power_weather', 'transport', 'unknown'];
@@ -4453,11 +4520,8 @@ app.patch('/api/admin/incidents/:id', adminAuth, incidentStaff, async (req, res)
   if (readErr) return handleError(res, readErr);
   if (!existing) return res.status(404).json({ error: 'Incident not found' });
 
-  if (!full && existing.status !== 'reported') {
-    return res.status(403).json({ error: 'The owner has already assessed this incident. Ask them to make the change.' });
-  }
-  if (existing.status === 'void' && req.body?.status !== undefined && req.body.status !== 'void' && !full) {
-    return res.status(403).json({ error: 'Only the owner can restore a voided incident.' });
+  if (!full && existing.status === 'void') {
+    return res.status(403).json({ error: 'This incident was voided by the owner. Ask them to restore it first.' });
   }
 
   const { row, errors } = readIncident(req.body || {}, { full, existing });
@@ -4472,6 +4536,20 @@ app.patch('/api/admin/incidents/:id', adminAuth, incidentStaff, async (req, res)
   const { data, error } = await supabase.from('incidents').update(row).eq('id', req.params.id).select().maybeSingle();
   if (error) return incidentDbError(res, error);
   res.json({ success: true, data: incidentView(data, full) });
+});
+
+// Permanent delete. Its change history goes with it (ON DELETE CASCADE).
+app.delete('/api/admin/incidents/:id', adminAuth, incidentStaff, async (req, res) => {
+  if (!UUID_RE.test(req.params.id)) return res.status(404).json({ error: 'Incident not found' });
+  const { data: existing, error: readErr } = await supabase.from('incidents').select('id, status, reference').eq('id', req.params.id).maybeSingle();
+  if (readErr) return handleError(res, readErr);
+  if (!existing) return res.status(404).json({ error: 'Incident not found' });
+  if (req.admin.role !== 'admin' && existing.status !== 'reported') {
+    return res.status(403).json({ error: 'The owner has added a cost to this incident, so only the owner can delete it.' });
+  }
+  const { error } = await supabase.from('incidents').delete().eq('id', req.params.id);
+  if (error) return handleError(res, error);
+  res.json({ success: true, data: { id: existing.id, reference: existing.reference } });
 });
 
 // Who changed what, and when. Owner only: the history includes every cost.

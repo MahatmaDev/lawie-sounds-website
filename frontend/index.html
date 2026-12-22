@@ -38,7 +38,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
   <link rel="stylesheet" href="/css/theme.css?v=2026-12-14">
-  <link rel="stylesheet" href="/css/app.css?v=2026-12-23">
+  <link rel="stylesheet" href="/css/app.css?v=2026-12-15">
 
   <style>
     /* ══════════════════════════════════════════════════════════════
@@ -113,13 +113,6 @@
     @keyframes rise { to { opacity: 1; transform: none; } }
 
     /* WCAG 2.2.2: moving content longer than five seconds must be pausable. */
-    .landing-credit {
-      position: absolute; left: 72px; right: 72px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 1;
-      margin: 0; min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 8px;
-      font-size: 13px; color: rgba(247,242,232,.72);
-    }
-    .landing-credit .dev-credit { display: inline; margin: 0; }
-    .landing-credit .dev-credit a { color: var(--ivory); }
     .video-toggle {
       position: absolute; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 2;
       width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
@@ -211,8 +204,6 @@
       <a href="/gallery" class="choice choice-gallery"><i class="fas fa-images" aria-hidden="true"></i>Gallery</a>
     </nav>
   </div>
-
-  <p class="landing-credit">&copy; <span id="year">2026</span> Lawie Sounds · <span class="dev-credit">Website by <a href="https://www.linkedin.com/in/kelvin-ndegwa-409832289/" target="_blank" rel="noopener noreferrer author">Kelvin Ndegwa</a></span></p>
 
   <button type="button" class="video-toggle" id="videoToggle" aria-label="Pause background video" hidden>
     <i class="fas fa-pause" aria-hidden="true"></i>

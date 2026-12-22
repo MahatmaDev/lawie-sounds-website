@@ -662,9 +662,11 @@
 
   // Offline fallback only — the live list comes from /api/services.
   const FALLBACK_SERVICES = [
-    { slug: 'dj-mc-services', name: 'DJ & MC Services',      icon: 'fa-headphones' },
+    { slug: 'dj-services',    name: 'DJ Services',           icon: 'fa-headphones' },
+    { slug: 'mc-services',    name: 'MC Services',           icon: 'fa-microphone' },
     { slug: 'public-address', name: 'Public Address System', icon: 'fa-volume-high' },
-    { slug: 'power-lighting', name: 'Power & Lighting',      icon: 'fa-lightbulb' },
+    { slug: 'lighting',       name: 'Lighting',              icon: 'fa-lightbulb' },
+    { slug: 'power-supply',   name: 'Power Supply',          icon: 'fa-bolt' },
     { slug: 'led-screens',    name: 'LED Screens',           icon: 'fa-tv' },
     { slug: 'photography',    name: 'Photography',           icon: 'fa-camera' },
     { slug: 'live-streaming', name: 'Live Streaming',        icon: 'fa-video' },
@@ -1435,7 +1437,11 @@
   // ═════════════════════════ URL PREFILL ═════════════════════════
   const params = new URLSearchParams(location.search);
   let channel = 'booking-form';
-  const wantedSlugs = (params.get('service') || '').split(',').map((s) => s.trim()).filter(Boolean);
+  // Links shared before the combined services were split still arrive with
+  // the old addresses; they asked for both halves.
+  const RETIRED_SLUGS = { 'dj-mc-services': ['dj-services', 'mc-services'], 'power-lighting': ['lighting', 'power-supply'] };
+  const wantedSlugs = (params.get('service') || '').split(',').map((s) => s.trim()).filter(Boolean)
+    .flatMap((s) => RETIRED_SLUGS[s] || [s]);
 
   function applyServicePrefill() {
     if (!wantedSlugs.length) return;
@@ -1450,7 +1456,6 @@
   }
 
   const explicitChannel = (params.get('channel') || '').trim();
-  const selectedPackage = params.get('package') || null;
 
   // ═════════════════════════ WHATSAPP ═════════════════════════
   // The message the client sends us from their own WhatsApp. It goes out under
@@ -1568,7 +1573,7 @@
       const res = await fetch('/api/bookings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...data, channel: /^[a-z]+:[A-Za-z0-9_+:-]{1,80}$/.test(explicitChannel) ? explicitChannel : channel, selectedPackage, company: $('company').value }),
+        body: JSON.stringify({ ...data, channel: /^[a-z]+:[A-Za-z0-9_+:-]{1,80}$/.test(explicitChannel) ? explicitChannel : channel, company: $('company').value }),
         signal: AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined,
       });
       const json = await res.json().catch(() => null);
@@ -1657,10 +1662,6 @@
   if (params.get('event')) {
     const ev = params.get('event');
     if (!setRadio('eventType', ev)) { setRadio('eventType', 'Other'); $('eventOther').value = ev.slice(0, 60); $('eventOtherWrap').hidden = false; }
-  }
-  if (selectedPackage) {
-    $('prefillName').textContent = (wantedSlugs.length ? $('prefillName').textContent + ' — ' : '') + selectedPackage + ' package';
-    $('prefillNotice').hidden = false;
   }
   if (restored) $('draftNotice').hidden = false;
   loadLiveServices();

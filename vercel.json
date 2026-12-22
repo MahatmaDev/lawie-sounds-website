@@ -75,6 +75,8 @@
     { "src": "/gallery/?",  "dest": "/frontend/gallery.html" },
     { "src": "/review/?",   "dest": "/frontend/leave-review.html" },
     { "src": "/withdraw/?", "dest": "/frontend/review-withdraw.html" },
+    { "src": "/s/dj-mc-services(/gallery)?/?", "status": 301, "headers": { "Location": "/s/dj-services$1", "Cache-Control": "public, max-age=86400" }},
+    { "src": "/s/power-lighting(/gallery)?/?", "status": 301, "headers": { "Location": "/s/lighting$1",    "Cache-Control": "public, max-age=86400" }},
     { "src": "/s/([^/]+)/gallery/?", "dest": "/frontend/gallery.html?service=$1" },
     { "src": "/s/([^/]+)/?", "dest": "/frontend/service-detail.html?service=$1" },
 

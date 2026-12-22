@@ -111,9 +111,11 @@
   // Local images for services the dashboard has not been given a photograph
   // for yet. Absolute paths: this page is served from /services.
   const IMG_FALLBACK = {
-    'dj-mc-services': '/IMAGES/DJ and MC Services/1.jpg',
+    'dj-services':    '/IMAGES/DJ and MC Services/1.jpg',
+    'mc-services':    '/IMAGES/DJ and MC Services/2.jpg',
     'led-screens':    '/IMAGES/LED Screens/1.jpg',
-    'power-lighting': '/IMAGES/Power & Lighting/1.jpg',
+    'lighting':       '/IMAGES/Power & Lighting/3.jpg',
+    'power-supply':   '/IMAGES/Power & Lighting/4.jpg',
     'pyrotechnics':   '/IMAGES/Pyrotechnics/1.jpg',
     'photography':    '/IMAGES/Photography/1.jpg',
     'live-streaming': '/IMAGES/Live Streaming & Media/1.jpg',
@@ -124,9 +126,11 @@
 
   // Used only when the API is unreachable.
   const FALLBACK_SERVICES = [
-    { name:'DJ & MC Services',       slug:'dj-mc-services', shortDesc:'A DJ and MC who read the room and keep everyone dancing.' },
+    { name:'DJ Services',            slug:'dj-services',    shortDesc:'A DJ who reads the room and keeps everyone dancing.' },
+    { name:'MC Services',            slug:'mc-services',    shortDesc:'An MC who keeps your programme on time and your guests engaged.' },
     { name:'Public Address Systems', slug:'public-address', shortDesc:'Every speech heard clearly, even at the back.' },
-    { name:'Power & Lighting',       slug:'power-lighting', shortDesc:'Beautiful lighting and reliable power for the whole day.' },
+    { name:'Lighting',               slug:'lighting',       shortDesc:'Beautiful lighting that sets the mood, indoors or outdoors.' },
+    { name:'Power Supply',           slug:'power-supply',   shortDesc:'Reliable generator power for the whole day.' },
     { name:'LED Screens',            slug:'led-screens',    shortDesc:'Big, bright screens for slideshows and live video.' },
     { name:'Photography',            slug:'photography',    shortDesc:'Photos of the moments you were too busy to see.' },
     { name:'Live Streaming',         slug:'live-streaming', shortDesc:'Share the day live with family who cannot attend.' },
